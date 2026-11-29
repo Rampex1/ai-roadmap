@@ -211,6 +211,17 @@ test.describe('mastery check', () => {
     expect((await readState(page)).mastery.f0.mastered).toBe(false);
   });
 
+  test('a module mastered before lessons were auto-marked gets its lessons filled in on the module page', async ({ page }) => {
+    await fresh(page, '/foundations/f0/');
+    await page.evaluate((k) => {
+      const t = new Date().toISOString();
+      localStorage.setItem(k, JSON.stringify({ schemaVersion: 1, lessons: {}, exercises: {}, cards: {}, reviews: [], mastery: { f0: { best: 1, mastered: true, attempts: 1, lastItems: [], updatedAt: t } }, projects: {}, settings: {} }));
+    }, KEY);
+    await page.reload();
+    await expect(page.locator('[data-track-lesson]:not([data-done])')).toHaveCount(0);
+    await expect.poll(async () => Object.keys((await readState(page)).lessons).length).toBe(6);
+  });
+
   test('module overview links to the mastery check', async ({ page }) => {
     await page.goto('/foundations/f0/');
     const link = page.getByRole('link', { name: /mastery check/i }).first();

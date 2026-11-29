@@ -105,6 +105,7 @@ const prereqInfo = prereqs.map((p) => ({ id: p, course: byId.get(p)?.course ?? '
 
 <script>
   import { progress, type State } from '@/lib/progress';
+  import { markLessonsDone } from '@/lib/mastery';
   // Static page: show ✓ on lessons and practice items from the learner's saved progress.
   const paint = (s: State) => {
     for (const el of document.querySelectorAll<HTMLElement>('[data-track-lesson],[data-track-check],[data-track-project]')) {
@@ -113,8 +114,14 @@ const prereqInfo = prereqs.map((p) => ({ id: p, course: byId.get(p)?.course ?? '
     }
   };
   const store = progress();
-  paint(store.get());
   store.subscribe(paint);
+  paint(store.get());
+  // A module mastered before passing marked its lessons done: fill them in now.
+  const moduleId = document.querySelector<HTMLElement>('[data-track-check]')?.dataset.trackCheck;
+  const lessonIds = [...document.querySelectorAll<HTMLElement>('[data-track-lesson]')].map((el) => el.dataset.trackLesson!);
+  const s = store.get();
+  if (moduleId && s.mastery[moduleId]?.mastered && lessonIds.some((id) => !s.lessons[id]))
+    store.update((fresh) => (fresh.mastery[moduleId]?.mastered ? markLessonsDone(fresh, lessonIds, new Date()) : fresh));
 </script>
 
 <style>
