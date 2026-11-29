@@ -113,6 +113,14 @@ describe('recordCheck', () => {
     expect(st.mastery.m1.best).toBe(0.8);
   });
 
+  it('marks the module lessons done only on a pass, keeping earlier completion dates', () => {
+    const before = { ...emptyState(), lessons: { L1: { done: true as const, completedAt: 'x', updatedAt: 'x' } } };
+    expect(recordCheck(before, 'm1', ['a', 'b'], 1, t1, ['L1', 'L2']).lessons).toEqual(before.lessons);
+    const st = recordCheck(before, 'm1', ['a'], 1, t1, ['L1', 'L2']);
+    expect(st.lessons.L1.completedAt).toBe('x');
+    expect(st.lessons.L2).toEqual({ done: true, completedAt: t1.toISOString(), updatedAt: t1.toISOString() });
+  });
+
   it('keeps the best score, counts attempts and updates lastItems/updatedAt', () => {
     let st = recordCheck(emptyState(), 'm1', ['a', 'b', 'c', 'd'], 3, t1);
     st = recordCheck(st, 'm1', ['e', 'f', 'g', 'h'], 1, t2);

@@ -44,11 +44,16 @@ export function scoreCheck(correct: number, total: number): { score: number; pas
   return { score, passed: total > 0 && score >= PASS_MARK };
 }
 
-export function recordCheck(state: State, moduleId: string, items: string[], correct: number, now: Date): State {
+/** Passing also marks every lesson of the module done (earlier completions keep their dates). */
+export function recordCheck(state: State, moduleId: string, items: string[], correct: number, now: Date, lessonIds: string[] = []): State {
   const prev = state.mastery[moduleId];
   const { score, passed } = scoreCheck(correct, items.length);
+  const at = now.toISOString();
+  const lessons = { ...state.lessons };
+  if (passed) for (const id of lessonIds) lessons[id] ??= { done: true, completedAt: at, updatedAt: at };
   return {
     ...state,
+    lessons,
     mastery: {
       ...state.mastery,
       [moduleId]: {
@@ -56,7 +61,7 @@ export function recordCheck(state: State, moduleId: string, items: string[], cor
         mastered: (prev?.mastered ?? false) || passed,
         attempts: (prev?.attempts ?? 0) + 1,
         lastItems: items,
-        updatedAt: now.toISOString(),
+        updatedAt: at,
       },
     },
   };

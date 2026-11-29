@@ -185,6 +185,21 @@ test.describe('mastery check', () => {
     expect((await readState(page)).mastery.f0.attempts).toBe(1);
   });
 
+  test('passing marks the module lessons done, and the module page shows lessons and practice as done', async ({ page }) => {
+    await fresh(page, CHECK);
+    await answerAllRendered(page, true);
+    await expect.poll(async () => (await readState(page))?.lessons?.['foundations/f0/welcome']?.done).toBe(true);
+    await page.goto('/foundations/f0/homework/');
+    await page.getByRole('button', { name: 'Mark complete' }).click();
+    await expect(page.locator('[data-project-status]')).toContainText(/passed/i);
+    await page.goto('/foundations/f0/');
+    const lessons = page.locator('[data-track-lesson]');
+    expect(await lessons.count()).toBeGreaterThan(0);
+    await expect(page.locator('[data-track-lesson]:not([data-done])')).toHaveCount(0);
+    await expect(page.locator('[data-track-check="f0"]')).toHaveAttribute('data-done', '');
+    await expect(page.locator('[data-track-project]')).toHaveAttribute('data-done', '');
+  });
+
   test('answering every item wrongly fails and links back to the weak lesson', async ({ page }) => {
     await fresh(page, CHECK);
     await answerAllRendered(page, false);

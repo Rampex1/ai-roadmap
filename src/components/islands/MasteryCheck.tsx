@@ -6,7 +6,7 @@ import { QuizItemCard } from './Quiz';
 import { useProgress } from './useProgress';
 import { saveErrorText } from './saveError';
 
-export default function MasteryCheck({ moduleId, moduleTitle, items }: { moduleId: string; moduleTitle: string; items: PoolItem[] }) {
+export default function MasteryCheck({ moduleId, moduleTitle, items, lessonIds }: { moduleId: string; moduleTitle: string; items: PoolItem[]; lessonIds: string[] }) {
   const [state, store] = useProgress();
   const [sched, setSched] = useState<Scheduler | null>(null);
   const [results, setResults] = useState<Record<string, boolean>>({});
@@ -31,7 +31,7 @@ export default function MasteryCheck({ moduleId, moduleTitle, items }: { moduleI
 
   useEffect(() => {
     if (!done || !picked) return;
-    const r = store.update((s) => recordCheck(s, moduleId, picked.map((p) => p.id), correct, new Date()));
+    const r = store.update((s) => recordCheck(s, moduleId, picked.map((p) => p.id), correct, new Date(), lessonIds));
     setError(saveErrorText(r));
     resultRef.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -57,7 +57,7 @@ export default function MasteryCheck({ moduleId, moduleTitle, items }: { moduleI
           <h2>{passed ? 'Module mastered' : 'Not yet — keep going'}</h2>
           <p>
             You scored {correct} / {picked.length} ({Math.round(score * 100)}%).{' '}
-            {passed ? 'This module now counts as mastered.' : `You need ${Math.round(PASS_MARK * 100)}% to pass.`}
+            {passed ? 'This module now counts as mastered, and its lessons are marked complete.' : `You need ${Math.round(PASS_MARK * 100)}% to pass.`}
           </p>
           {!passed && weak.length > 0 && (
             <>

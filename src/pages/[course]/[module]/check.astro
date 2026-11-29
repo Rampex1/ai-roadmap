@@ -10,9 +10,10 @@ export async function getStaticPaths() {
 }
 const { id, title } = Astro.props as { id: string; title: string };
 const items = await quizPool((m) => m === id);
+const lessonIds = (await getCollection('docs', (e) => e.data.module === id)).map((e) => e.id);
 ---
 
 <StarlightPage frontmatter={{ title: `Mastery check: ${title}`, overview: true, tableOfContents: false, pagefind: false }}>
-  {items.length ? <MasteryCheck client:only="react" moduleId={id} moduleTitle={title} items={items} /> : <p>Lessons for this module are coming soon, so there is nothing to check yet.</p>}
+  {items.length ? <MasteryCheck client:only="react" moduleId={id} moduleTitle={title} items={items} lessonIds={lessonIds} /> : <p>Lessons for this module are coming soon, so there is nothing to check yet.</p>}
   <p><a href={`/${Astro.params.course}/${id}/`}>← Back to the module</a></p>
 </StarlightPage>

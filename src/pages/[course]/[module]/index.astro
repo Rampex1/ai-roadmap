@@ -52,12 +52,13 @@ const prereqInfo = prereqs.map((p) => ({ id: p, course: byId.get(p)?.course ?? '
         <ol class="mod-lessons">
           {lessons.map((l, i) => (
             <li>
-              <a class="mod-lesson" href={`/${l.id}/`}>
+              <a class="mod-lesson" href={`/${l.id}/`} data-track-lesson={l.id}>
                 <span class="mod-lesson-num" aria-hidden="true">{i + 1}</span>
                 <span class="mod-lesson-body">
                   <span class="mod-lesson-title">{l.data.title}</span>
                   {l.data.objectives?.[0] && <span class="mod-lesson-desc">{l.data.objectives[0]}</span>}
                 </span>
+                <span class="mod-done">✓ Done</span>
                 <span class="air-pill">{l.data.estMinutes} min</span>
               </a>
             </li>
@@ -75,13 +76,13 @@ const prereqInfo = prereqs.map((p) => ({ id: p, course: byId.get(p)?.course ?? '
       <section aria-labelledby="mod-practice">
         <h2 id="mod-practice">Practice</h2>
         <div class="mod-actions">
-          <a class="mod-action" href={`/${mod.data.course}/${id}/check/`}>
-            <span class="mod-action-title">Mastery check</span>
+          <a class="mod-action" href={`/${mod.data.course}/${id}/check/`} data-track-check={id}>
+            <span class="mod-action-title">Mastery check <span class="mod-done">✓ Done</span></span>
             <span class="mod-muted">12 mixed questions · pass at 80% · or use it to test out</span>
           </a>
           {homework.length ? (
-            <a class="mod-action" href={`/${mod.data.course}/${id}/homework/`}>
-              <span class="mod-action-title">Homework</span>
+            <a class="mod-action" href={`/${mod.data.course}/${id}/homework/`} data-track-project={homework[0].data.id}>
+              <span class="mod-action-title">Homework <span class="mod-done">✓ Done</span></span>
               <span class="mod-muted">{homework[0].data.title}</span>
             </a>
           ) : (
@@ -91,8 +92,8 @@ const prereqInfo = prereqs.map((p) => ({ id: p, course: byId.get(p)?.course ?? '
             </div>
           )}
           {capstone && (
-            <a class="mod-action" href={`/${mod.data.course}/${id}/capstone/`}>
-              <span class="mod-action-title">Capstone project</span>
+            <a class="mod-action" href={`/${mod.data.course}/${id}/capstone/`} data-track-project={capstone}>
+              <span class="mod-action-title">Capstone project <span class="mod-done">✓ Done</span></span>
               <span class="mod-muted">Required to complete the course</span>
             </a>
           )}
@@ -102,7 +103,24 @@ const prereqInfo = prereqs.map((p) => ({ id: p, course: byId.get(p)?.course ?? '
   </div>
 </StarlightPage>
 
+<script>
+  import { progress, type State } from '@/lib/progress';
+  // Static page: show ✓ on lessons and practice items from the learner's saved progress.
+  const paint = (s: State) => {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-track-lesson],[data-track-check],[data-track-project]')) {
+      const { trackLesson: l, trackCheck: c, trackProject: p } = el.dataset;
+      el.toggleAttribute('data-done', l ? !!s.lessons[l] : c ? !!s.mastery[c]?.mastered : !!s.projects[p!]?.passed);
+    }
+  };
+  const store = progress();
+  paint(store.get());
+  store.subscribe(paint);
+</script>
+
 <style>
+  .mod-done { display: none; color: var(--air-success); font-size: var(--sl-text-sm); font-weight: 600; white-space: nowrap; }
+  [data-done] .mod-done { display: inline; }
+  .mod-action[data-done] { border-style: solid; border-color: color-mix(in srgb, var(--air-success) 45%, transparent); }
   .mod h2 {
     margin: 2.5rem 0 0.875rem;
     line-height: 1.3;
