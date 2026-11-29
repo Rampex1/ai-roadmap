@@ -1,0 +1,18 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "dist-e2e/**",
+          "dist/**"
+        ],
+        "createdAt": "2026-11-29T02:08:56.214Z",
+        "reason": "Agent: every hit is Starlight's MobileTableOfContents .dropdown; its links inset text with padding-inline 1rem / padding-block 0.5rem, detector only sees the flush <ul>"
+      }
+    ]
+  }
+}
