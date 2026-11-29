@@ -19,6 +19,7 @@ const items: Item[] = (readdirSync(QUIZ_DIR, { recursive: true }) as string[])
   .flatMap((f) => parse(readFileSync(join(QUIZ_DIR, f), 'utf8')).items as Item[]);
 const byId = new Map(items.map((i) => [i.id, i]));
 const MCQ = items.find((i) => i.id.startsWith('f0-welcome') && i.type === 'mcq')!;
+const OUTPUT = items.find((i) => i.id.startsWith('f1-first-program') && i.type === 'output')!;
 
 function plain(md: string): string {
   const pieces = md
@@ -171,6 +172,39 @@ test.describe('FSRS cards and review', () => {
     await expect(page.locator('[data-review-empty]')).toBeVisible();
     await expect(page.getByRole('heading', { name: /nothing due right now/i })).toBeVisible();
     await expect(page.locator('[data-review]')).toHaveCount(0);
+  });
+});
+
+test.describe('overruling typed answers', () => {
+  test('"I was right" counts a wrong typed answer as correct', async ({ page }) => {
+    await fresh(page, '/foundations/f1/first-program/?quiz=all');
+    await answerAndCheck(page, OUTPUT, false);
+    await expect.poll(async () => (await readState(page))?.reviews?.[0]?.grade).toBe('Again');
+    const fs = fieldset(page, OUTPUT);
+    await fs.getByRole('button', { name: /i was right/i }).click();
+    await expect(feedback(fs)).toHaveAttribute('data-correct', 'true');
+    await expect(feedback(fs)).toContainText(/counted as correct/i);
+    await expect.poll(async () => (await readState(page))?.reviews?.[0]?.grade).toBe('Good');
+  });
+
+  test('wrong multiple-choice answers get no "I was right" button', async ({ page }) => {
+    await fresh(page, ALL);
+    await answerAndCheck(page, MCQ, false);
+    await expect(fieldset(page, MCQ).getByRole('button', { name: /i was right/i })).toHaveCount(0);
+  });
+
+  test('Settings counts every past typed miss as correct, and leaves multiple-choice misses alone', async ({ page }) => {
+    await fresh(page, '/foundations/f1/first-program/?quiz=all');
+    await answerAndCheck(page, OUTPUT, false);
+    await page.goto(ALL);
+    await answerAndCheck(page, MCQ, false);
+    await page.goto('/settings/');
+    const btn = page.locator('[data-forgive-typed]');
+    await expect(btn).toHaveText(/count 1 typed miss as correct/i);
+    await btn.click();
+    await expect(btn).toBeDisabled();
+    const grades = Object.fromEntries((await readState(page)).reviews.map((r: any) => [r.itemId, r.grade]));
+    expect(grades).toEqual({ [OUTPUT.id]: 'Good', [MCQ.id]: 'Again' });
   });
 });
 

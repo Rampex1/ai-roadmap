@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { emptyState, type State } from '@/lib/progress';
-import { getScheduler, applyAnswer, dueItems, retrievability } from '@/lib/srs';
+import { getScheduler, applyAnswer, dueItems, retrievability, markCorrect } from '@/lib/srs';
 
 type Scheduler = Awaited<ReturnType<typeof getScheduler>>;
 let s: Scheduler;
@@ -167,5 +167,29 @@ describe('dueItems review fixes', () => {
     const s = await getScheduler();
     const st = applyAnswer(s, emptyState(), 'gone', false, new Date(2026, 5, 1, 9, 0));
     expect(dueItems(st, new Date(2026, 5, 3), new Set(['other']))).toEqual([]);
+  });
+});
+
+describe('markCorrect', () => {
+  const dueOf = (st: State) => st.cards.q1.dueAt.getTime();
+  it("'last' turns the latest wrong answer into the card that a right answer would have made", () => {
+    const wrong = applyAnswer(s, applyAnswer(s, emptyState(), 'q1', true, day(1)), 'q1', false, day(5));
+    const right = applyAnswer(s, applyAnswer(s, emptyState(), 'q1', true, day(1)), 'q1', true, day(5));
+    const fixed = markCorrect(s, wrong, 'q1', 'last');
+    expect(dueOf(fixed)).toBe(dueOf(right));
+    expect(fixed.reviews.map((r) => r.grade)).toEqual(['Good', 'Good']);
+  });
+  it("'last' leaves earlier wrong answers alone; 'all' fixes every one", () => {
+    let st = applyAnswer(s, emptyState(), 'q1', false, day(1));
+    st = applyAnswer(s, st, 'q1', false, day(3));
+    expect(markCorrect(s, st, 'q1', 'last').reviews.map((r) => r.grade)).toEqual(['Again', 'Good']);
+    const all = markCorrect(s, st, 'q1', 'all');
+    expect(all.reviews.map((r) => r.grade)).toEqual(['Good', 'Good']);
+    expect(dueOf(all)).toBe(dueOf(applyAnswer(s, applyAnswer(s, emptyState(), 'q1', true, day(1)), 'q1', true, day(3))));
+  });
+  it('is a no-op when the item has no reviews or nothing to fix', () => {
+    const st = applyAnswer(s, emptyState(), 'q1', true, day(1));
+    expect(markCorrect(s, st, 'q1', 'all')).toBe(st);
+    expect(markCorrect(s, st, 'q2', 'last')).toBe(st);
   });
 });

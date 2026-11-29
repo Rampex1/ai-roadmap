@@ -29,13 +29,16 @@ export default function MasteryCheck({ moduleId, moduleTitle, items, lessonIds }
   const correct = Object.values(results).filter(Boolean).length;
   const { score, passed } = scoreCheck(correct, picked?.length ?? 0);
 
+  // Record once when the check finishes; an "I was right" afterwards rescores that same attempt.
+  const recorded = useRef(false);
   useEffect(() => {
     if (!done || !picked) return;
-    const r = store.update((s) => recordCheck(s, moduleId, picked.map((p) => p.id), correct, new Date(), lessonIds));
+    const r = store.update((s) => recordCheck(s, moduleId, picked.map((p) => p.id), correct, new Date(), lessonIds, !recorded.current));
     setError(saveErrorText(r));
-    resultRef.current?.focus();
+    if (!recorded.current) resultRef.current?.focus();
+    recorded.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [done]);
+  }, [done, correct]);
 
   if (!picked) return <p className="not-content" role="status">Preparing your check…</p>;
   if (!picked.length) return <p className="not-content">This module has no quiz items yet.</p>;
@@ -50,7 +53,7 @@ export default function MasteryCheck({ moduleId, moduleTitle, items, lessonIds }
       </p>
       <p className="air-check-progress" aria-live="polite">{answered} of {picked.length} answered</p>
       {picked.map((it, n) => (
-        <QuizItemCard key={it.id} item={it} n={n + 1} onGraded={(ok) => setResults((r) => (it.id in r ? r : { ...r, [it.id]: ok }))} />
+        <QuizItemCard key={it.id} item={it} n={n + 1} onGraded={(ok) => setResults((r) => (it.id in r && !ok ? r : { ...r, [it.id]: ok }))} />
       ))}
       {done && (
         <div ref={resultRef} tabIndex={-1} className={`air-card air-check-result ${passed ? 'is-pass' : 'is-fail'}`} data-check-result data-passed={String(passed)}>

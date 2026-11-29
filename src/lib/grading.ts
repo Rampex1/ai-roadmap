@@ -12,10 +12,16 @@ export type Response =
   | { type: 'order'; order: string[] }
   | { type: 'cloze'; value: string };
 
-/** Whitespace-insensitive: any run of spaces, tabs or line breaks counts as one space.
- *  ponytail: "a b" matches "a\nb"; give an item its own check if line breaks ever become the point (print end=/sep=). */
+/** Formatting-insensitive: " and ' are the same, any run of whitespace is one space, and spaces next to
+ *  punctuation or brackets don't count ("[ 1 4 7 ]" = "[1 4 7]", "3*4" = "3 * 4"). A space between two
+ *  words or numbers still counts, so "1 4 7" ≠ "147".
+ *  ponytail: line breaks count as spaces; give an item its own check if they ever become the point (print end=/sep=). */
 export function normalizeOutput(s: string): string {
-  return s.replace(/\s+/g, ' ').trim();
+  return s
+    .replace(/"/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/ (?=[^\p{L}\p{N}_ ])|(?<=[^\p{L}\p{N}_ ]) /gu, '');
 }
 
 export function grade(item: QuizItem, r: Response): boolean {

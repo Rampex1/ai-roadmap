@@ -117,8 +117,13 @@ describe('grade: output', () => {
   it('accepts multi-line output typed on one line', () => {
     expect(grade(output('Ready\n12\n3 * 4'), r('Ready 12 3 * 4'))).toBe(true);
   });
-  it('still notices missing or extra spaces inside a line', () => {
-    expect(grade(output('3 * 4'), r('3*4'))).toBe(false);
+  it('ignores spaces around punctuation and brackets, but not between numbers', () => {
+    expect(grade(output('[1 4 7]'), r('[ 1 4 7 ]'))).toBe(true);
+    expect(grade(output('3 * 4'), r('3*4'))).toBe(true);
+    expect(grade(output('[1 4 7]'), r('[147]'))).toBe(false);
+  });
+  it('treats double and single quotes alike', () => {
+    expect(grade(output("{'a': 10, 'b': 2, 'c': 3}"), r('{"a": 10, "b": 2, "c": 3}'))).toBe(true);
   });
   it('is case-sensitive', () => {
     expect(grade(output('True'), r('true'))).toBe(false);

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { grade, type Response } from '@/lib/grading';
-import { onAnswer } from '@/lib/answers';
+import { onAnswer, overrideAnswer } from '@/lib/answers';
 import { askTutor } from '@/lib/ask-tutor';
 import { saveErrorText } from './saveError';
 import type { PreparedItem } from '@/lib/quiz-data';
@@ -40,6 +40,7 @@ export function QuizItemCard({ item, n, onGraded, explain = false }: { item: Pre
   const [result, setResult] = useState<boolean | null>(null);
   const [live, setLive] = useState('');
   const [saveErr, setSaveErr] = useState<string | null>(null);
+  const [overruled, setOverruled] = useState(false);
   const feedbackRef = useRef<HTMLDivElement>(null);
   const answered = result !== null;
   useEffect(() => {
@@ -55,6 +56,17 @@ export function QuizItemCard({ item, n, onGraded, explain = false }: { item: Pre
       .then((r) => setSaveErr(saveErrorText(r)))
       .catch(() => setSaveErr('Could not update your review schedule.'));
     onGraded?.(ok);
+  };
+  // Typed answers can be marked wrong over a formatting difference the grader doesn't forgive.
+  const typed = item.type === 'output' || item.type === 'cloze' || item.type === 'numeric';
+  const overrule = () => {
+    setOverruled(true);
+    setResult(true);
+    setLive('Counted as correct.');
+    overrideAnswer(item.id)
+      .then((r) => setSaveErr(saveErrorText(r)))
+      .catch(() => setSaveErr('Could not update your review schedule.'));
+    onGraded?.(true);
   };
 
   const selected = resp?.type === 'mcq' ? [resp.choice] : resp?.type === 'multi' ? resp.choices : [];
@@ -72,14 +84,19 @@ export function QuizItemCard({ item, n, onGraded, explain = false }: { item: Pre
         </button>
       ) : (
         <div className={`air-feedback ${result ? 'is-correct' : 'is-wrong'}`} data-feedback data-correct={String(result)} tabIndex={-1} ref={feedbackRef}>
-          <p className="air-feedback-head">{result ? 'Correct!' : 'Not quite.'}</p>
+          <p className="air-feedback-head">{result ? (overruled ? 'Counted as correct.' : 'Correct!') : 'Not quite.'}</p>
           {item.optionsHtml &&
             selected.map((i) => (
               <p key={i} className="air-feedback-why">
                 <strong dangerouslySetInnerHTML={html(item.optionsHtml![i].textHtml)} />: <span dangerouslySetInnerHTML={html(item.optionsHtml![i].whyHtml)} />
               </p>
             ))}
-          {!result && <CorrectAnswer item={item} />}
+          {(!result || overruled) && <CorrectAnswer item={item} />}
+          {!result && typed && (
+            <button type="button" className="air-btn" onClick={overrule}>
+              I was right — count it
+            </button>
+          )}
           <div className="air-feedback-explain" dangerouslySetInnerHTML={html(item.explanationHtml)} />
           {saveErr && <p role="alert" className="air-callout air-callout-error">{saveErr}</p>}
           {explain && <button type="button" className="air-btn air-btn-ghost" onClick={() => askTutor({ question: item.prompt, prompt: `Can you explain this question? "${item.prompt}"` })}>

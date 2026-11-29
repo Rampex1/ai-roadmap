@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { emptyState, exportState, mergeImport, parseImport } from '@/lib/progress';
+import { getScheduler, markCorrect } from '@/lib/srs';
 import { useProgress } from './useProgress';
 import { saveErrorText } from './saveError';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default function Settings() {
+/** `typedIds`: quiz items answered by typing (output, fill-in, numeric), where formatting can cause a false miss. */
+export default function Settings({ typedIds }: { typedIds: string[] }) {
   const [state, store] = useProgress();
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
@@ -39,6 +41,14 @@ export default function Settings() {
     setMessage(r.ok ? { kind: 'ok', text: 'Progress reset.' } : { kind: 'error', text: saveErrorText(r)! });
   };
 
+  // Typed answers were once graded strictly on spacing and quotes; let the learner clear those misses.
+  const missed = [...new Set(state.reviews.filter((r) => r.grade === 'Again').map((r) => r.itemId))].filter((id) => typedIds.includes(id));
+  const doForgive = async () => {
+    const s = await getScheduler();
+    const r = store.update((st) => missed.reduce((acc, id) => markCorrect(s, acc, id, 'all'), st));
+    setMessage(r.ok ? { kind: 'ok', text: `Counted ${missed.length} typed ${missed.length === 1 ? 'question' : 'questions'} as answered correctly.` } : { kind: 'error', text: saveErrorText(r)! });
+  };
+
   const last = state.settings.lastExportAt;
   return (
     <div className="air-settings not-content">
@@ -57,6 +67,16 @@ export default function Settings() {
             <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; doImport(f); }} />
           </label>
         </div>
+      </section>
+      <section className="air-card">
+        <h2>Typed answers marked wrong</h2>
+        <p>
+          Typed answers used to be marked wrong over spacing or quote style. Count every typed question you missed as answered
+          correctly, so it isn't scheduled for extra review. Multiple-choice and ordering questions are not affected.
+        </p>
+        <button type="button" className="air-btn" onClick={doForgive} disabled={!missed.length} data-forgive-typed>
+          {missed.length ? `Count ${missed.length} typed ${missed.length === 1 ? 'miss' : 'misses'} as correct` : 'No typed misses to count'}
+        </button>
       </section>
       <section className="air-card">
         <h2>Reset</h2>

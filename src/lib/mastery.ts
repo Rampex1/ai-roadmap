@@ -52,8 +52,9 @@ export function markLessonsDone(state: State, lessonIds: string[], now: Date): S
   return { ...state, lessons };
 }
 
-/** Passing also marks every lesson of the module done (earlier completions keep their dates). */
-export function recordCheck(state: State, moduleId: string, items: string[], correct: number, now: Date, lessonIds: string[] = []): State {
+/** `newAttempt: false` rescores the latest attempt (an answer was overruled) without counting another.
+ *  Passing also marks every lesson of the module done (earlier completions keep their dates). */
+export function recordCheck(state: State, moduleId: string, items: string[], correct: number, now: Date, lessonIds: string[] = [], newAttempt = true): State {
   const prev = state.mastery[moduleId];
   const { score, passed } = scoreCheck(correct, items.length);
   const at = now.toISOString();
@@ -64,7 +65,7 @@ export function recordCheck(state: State, moduleId: string, items: string[], cor
       [moduleId]: {
         best: Math.max(prev?.best ?? 0, score),
         mastered: (prev?.mastered ?? false) || passed,
-        attempts: (prev?.attempts ?? 0) + 1,
+        attempts: (prev?.attempts ?? 0) + (newAttempt || !prev ? 1 : 0),
         lastItems: items,
         updatedAt: at,
       },
