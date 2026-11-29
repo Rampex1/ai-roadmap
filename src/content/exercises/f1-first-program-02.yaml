@@ -15,7 +15,7 @@ tests: |
   _buf = io.StringIO()
   with contextlib.redirect_stdout(_buf):
       exec(compile("".join(linecache.cache["<your code>"][2]), "<your code>", "exec"), {"__name__": "__main__"})
-  _out = _buf.getvalue().strip()
+  _out = " ".join(_buf.getvalue().split())  # spacing does not count
   assert _out == "Total minutes: 180", f"Expected 'Total minutes: 180', got {_out!r}"
 hints:
   - "Python names are case-sensitive. Is it `Print` or `print`?"

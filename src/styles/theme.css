@@ -517,6 +517,7 @@ textarea.air-text { max-width: none; font-family: var(--sl-font-mono); font-size
 .air-quiz-item > .air-btn { justify-self: start; }
 .air-feedback { padding: 14px 16px; border-radius: var(--air-radius); border: 1px solid var(--air-border); line-height: 1.6; }
 .air-feedback p { margin: 0 0 6px; }
+.air-feedback-answer pre { margin: 6px 0 8px; }
 .air-feedback.is-correct { border-color: color-mix(in srgb, var(--air-success) 45%, transparent); background: var(--air-success-soft); }
 .air-feedback.is-wrong { border-color: color-mix(in srgb, #b42318 40%, transparent); background: color-mix(in srgb, #b42318 7%, transparent); }
 .air-feedback-head { font-weight: 700; }

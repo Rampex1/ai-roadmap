@@ -9,7 +9,7 @@ prompt: |
   I am learning AI.
   ```
 
-  Spelling, capital letters and punctuation all count.
+  Spelling, capital letters and punctuation all count; extra spaces do not.
 starter: |
   # Write your two print lines below.
 solution: |
@@ -20,7 +20,7 @@ tests: |
   _buf = io.StringIO()
   with contextlib.redirect_stdout(_buf):
       exec(compile("".join(linecache.cache["<your code>"][2]), "<your code>", "exec"), {"__name__": "__main__"})
-  _lines = _buf.getvalue().splitlines()
+  _lines = [" ".join(l.split()) for l in _buf.getvalue().splitlines() if l.strip()]  # spacing and blank lines do not count
   assert len(_lines) == 2, f"Expected 2 lines of output, got {len(_lines)}: {_lines!r}"
   assert _lines[0] == "Hello, Python!", f"Line 1 should be 'Hello, Python!', got {_lines[0]!r}"
   assert _lines[1] == "I am learning AI.", f"Line 2 should be 'I am learning AI.', got {_lines[1]!r}"

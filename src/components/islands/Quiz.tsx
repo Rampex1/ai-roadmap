@@ -108,7 +108,7 @@ function isAnswerable(r: Response | null): boolean {
 function CorrectAnswer({ item }: { item: PreparedItem }) {
   let text: string | null = null;
   if (item.type === 'numeric') text = String(item.answer);
-  if (item.type === 'output') text = item.answer;
+  if (item.type === 'output') text = item.answer.trimEnd();
   if (item.type === 'cloze') text = item.accept?.[0] ?? null;
   if (item.type === 'order')
     return <p className="air-feedback-answer">Correct order: <span dangerouslySetInnerHTML={html(item.itemsHtml!.join(' → '))} /></p>;
@@ -123,7 +123,11 @@ function CorrectAnswer({ item }: { item: PreparedItem }) {
       </>
     );
   }
-  return text ? <p className="air-feedback-answer">Correct answer: <code>{text}</code></p> : null;
+  if (!text) return null;
+  // Multi-line output needs its line breaks shown, or "a\nb" reads as "a b".
+  return text.includes('\n')
+    ? <div className="air-feedback-answer">Correct answer:<pre><code>{text}</code></pre></div>
+    : <p className="air-feedback-answer">Correct answer: <code>{text}</code></p>;
 }
 
 function Input({ item, resp, setResp, disabled, announce }: { item: PreparedItem; resp: Response | null; setResp: (r: Response) => void; disabled: boolean; announce: (s: string) => void }) {

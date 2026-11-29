@@ -12,13 +12,10 @@ export type Response =
   | { type: 'order'; order: string[] }
   | { type: 'cloze'; value: string };
 
+/** Whitespace-insensitive: any run of spaces, tabs or line breaks counts as one space.
+ *  ponytail: "a b" matches "a\nb"; give an item its own check if line breaks ever become the point (print end=/sep=). */
 export function normalizeOutput(s: string): string {
-  return s
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .map((line) => line.replace(/[ \t]+/g, ' ').replace(/ +$/, ''))
-    .join('\n')
-    .trim();
+  return s.replace(/\s+/g, ' ').trim();
 }
 
 export function grade(item: QuizItem, r: Response): boolean {
@@ -50,9 +47,9 @@ export function grade(item: QuizItem, r: Response): boolean {
     }
     case 'cloze': {
       const it = item as Extract<QuizItem, { type: 'cloze' }>;
-      const v = r.value.trim();
+      const v = normalizeOutput(r.value);
       if (!v) return false;
-      if (it.accept?.some((a) => a.trim().toLowerCase() === v.toLowerCase())) return true;
+      if (it.accept?.some((a) => normalizeOutput(a).toLowerCase() === v.toLowerCase())) return true;
       return it.regex ? new RegExp(it.regex, 'i').test(v) : false;
     }
   }

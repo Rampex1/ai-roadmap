@@ -94,17 +94,12 @@ describe('grade: numeric', () => {
 });
 
 describe('normalizeOutput', () => {
-  it('converts CRLF to LF', () => {
-    expect(normalizeOutput('a\r\nb')).toBe('a\nb');
-  });
-  it('trims trailing whitespace on each line', () => {
-    expect(normalizeOutput('a  \nb\t')).toBe('a\nb');
-  });
-  it('trims leading and trailing blank space of the whole string', () => {
-    expect(normalizeOutput('\n\n  a\nb\n\n')).toBe('a\nb');
-  });
-  it('collapses runs of spaces and tabs within a line', () => {
+  it('treats any run of spaces, tabs and line breaks (LF or CRLF) as one space', () => {
     expect(normalizeOutput('a   b\t\tc \t d')).toBe('a b c d');
+    expect(normalizeOutput('a\r\nb\n\nc')).toBe('a b c');
+  });
+  it('trims the ends', () => {
+    expect(normalizeOutput('\n\n  a\nb  \n\n')).toBe('a b');
   });
   it('leaves an empty string empty', () => {
     expect(normalizeOutput('')).toBe('');
@@ -118,6 +113,12 @@ describe('grade: output', () => {
   });
   it('ignores whitespace differences and CRLF', () => {
     expect(grade(output('[1, 2]\nTrue'), r('  [1,   2]  \r\nTrue\r\n'))).toBe(true);
+  });
+  it('accepts multi-line output typed on one line', () => {
+    expect(grade(output('Ready\n12\n3 * 4'), r('Ready 12 3 * 4'))).toBe(true);
+  });
+  it('still notices missing or extra spaces inside a line', () => {
+    expect(grade(output('3 * 4'), r('3*4'))).toBe(false);
   });
   it('is case-sensitive', () => {
     expect(grade(output('True'), r('true'))).toBe(false);
@@ -154,6 +155,10 @@ describe('grade: cloze', () => {
   });
   it('matches accept entries case-insensitively and trimmed', () => {
     expect(grade(acc, r('  GrAdIeNt  '))).toBe(true);
+  });
+  it('ignores extra spaces inside a multi-word answer, for accept and regex', () => {
+    expect(grade(cloze({ accept: ['few shot'] }), r('few   shot'))).toBe(true);
+    expect(grade(cloze({ regex: '^(the )?gradient$' }), r('the  gradient'))).toBe(true);
   });
   it('rejects a non-matching answer', () => {
     expect(grade(acc, r('gradients descent'))).toBe(false);
