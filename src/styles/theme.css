@@ -512,7 +512,6 @@ textarea.air-text { max-width: none; font-family: var(--sl-font-mono); font-size
 :root[data-theme='dark'] .air-feedback.is-wrong .air-feedback-head { color: #fda29b; }
 .air-feedback-explain > :last-child { margin-bottom: 0; }
 .air-feedback:focus { outline: 2px solid var(--air-brand); outline-offset: 2px; }
-.air-review-source { margin: 0 0 6px; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
 .air-check-progress { font-weight: 600; color: var(--sl-color-gray-2); }
 .air-check-result.is-pass { border-color: color-mix(in srgb, var(--air-success) 45%, transparent); background: var(--air-success-soft); }
 .air-check-result.is-fail { border-color: var(--air-border-strong); }
@@ -605,22 +604,7 @@ textarea.air-text { max-width: none; font-family: var(--sl-font-mono); font-size
 .air-form label { font-weight: 600; font-size: var(--sl-text-sm); margin-bottom: -6px; }
 .air-form .air-btn { justify-self: start; }
 
-/* ---------- Glossary, resources, go deeper ---------- */
-.air-glossary { margin: 0; display: grid; gap: var(--air-space-3); }
-.air-gloss { padding: 16px 20px; border: 1px solid var(--air-border); border-radius: var(--air-radius-lg); background: var(--air-surface); }
-.air-gloss:has(h2:target) { border-color: var(--air-brand); box-shadow: 0 0 0 3px var(--air-brand-soft); }
-.air-gloss h2 { margin: 0; font-size: var(--sl-text-lg); font-weight: 700; scroll-margin-top: 6rem; }
-.air-gloss h2 a { color: var(--sl-color-white); text-decoration: none; }
-.air-gloss > p, .air-gloss-body { line-height: 1.6; }
-.air-gloss-short { margin: 0 0 8px; font-weight: 600; color: var(--sl-color-gray-2); }
-.air-gloss-body > :last-child { margin-bottom: 0; }
-.air-gloss-related { margin: 8px 0 0; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
-.air-res-group { margin-bottom: var(--air-space-5); }
-.air-res-group > h2 { font-size: var(--sl-text-xl); margin: 0 0 var(--air-space-3); }
-.air-res-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.air-res { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border: 1px solid var(--air-border); border-radius: var(--air-radius); background: var(--air-surface); }
-.air-res a { font-weight: 600; }
-.air-res-mods { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+/* ---------- Go deeper ---------- */
 .air-godeeper { margin-block: var(--air-space-5); padding: 14px 18px; border: 1px solid var(--air-border); border-radius: var(--air-radius); background: var(--air-surface); }
 .air-godeeper h2 { margin: 0 0 4px; font-size: var(--sl-text-base); }
 .air-godeeper p { margin: 0; }

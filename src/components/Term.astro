@@ -17,8 +17,8 @@ const inline = (s: string) => (PROPER.test(s) || /^\S*[A-Z]\S*[A-Z]|^[A-Z]{2}|^\
 const label = text ?? (cap ? entry.data.term : inline(entry.data.term));
 ---
 
-<a class="air-term" data-term={id} href={`/glossary/#${id}`} aria-describedby={tipId}
-  >{Astro.slots.has('default') ? <slot /> : label}<span class="air-term-tip" role="tooltip" id={tipId} aria-hidden="true">{entry.data.short}</span></a
+<span class="air-term" data-term={id} tabindex="0" aria-describedby={tipId}
+  >{Astro.slots.has('default') ? <slot /> : label}<span class="air-term-tip" role="tooltip" id={tipId} aria-hidden="true">{entry.data.short}</span></span
 >
 
 <script>
@@ -42,7 +42,7 @@ const label = text ?? (cap ? entry.data.term : inline(entry.data.term));
     text-decoration: underline dotted var(--air-brand);
     text-decoration-thickness: 1.5px;
     text-underline-offset: 0.2em;
-    cursor: pointer;
+    cursor: help;
     border-radius: 3px;
   }
   .air-term-tip {

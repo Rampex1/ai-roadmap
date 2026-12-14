@@ -46,15 +46,6 @@ export function markCorrect(s: Scheduler, state: State, itemId: string, which: '
 
 /** Cards due now. Skips cards already reviewed today (a second answer today wouldn't count) and,
  *  when `known` is given, cards whose quiz item no longer exists. */
-export function dueItems(state: State, now: Date, known?: Set<string>): string[] {
-  return Object.entries(state.cards)
-    .filter(([id]) => !known || known.has(id))
-    .filter(([, c]) => !(c.lastReviewAt && sameLocalDay(new Date(c.lastReviewAt), now)))
-    .filter(([, c]) => new Date(c.dueAt).getTime() <= now.getTime())
-    .sort(([, a], [, b]) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime())
-    .map(([id]) => id);
-}
-
 export function retrievability(s: Scheduler, card: Card | undefined, now: Date): number {
   if (!card?.lastReviewAt) return 0;
   const elapsedDays = Math.max(0, (now.getTime() - new Date(card.lastReviewAt).getTime()) / 86_400_000);

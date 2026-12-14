@@ -2,10 +2,10 @@
 title: How this course works
 module: f0
 order: 1
-estMinutes: 4
+estMinutes: 3
 objectives:
-  - "Explain why answering from memory and spaced review beat rereading"
-  - "Describe how lesson quizzes, the Review page and mastery checks work on this site"
+  - "Explain why answering from memory beats rereading"
+  - "Describe how lesson quizzes and mastery checks work on this site"
   - "Use the optional AI tutor without skipping the thinking"
 goDeeper: augmenting-long-term-memory
 ---
@@ -15,7 +15,7 @@ import courseMap from '@/assets/diagrams/course-map.svg';
 
 This is a crash course in AI: the concepts, the intuition and the judgement to work with AI systems,
 not the mechanics of building them by hand. You read short lessons, answer quizzes from memory, and
-let a spaced-review schedule keep what you learned. There is no homework and no code to write.
+prove each module with a mastery check. There is no homework and no code to write.
 
 <Figure
   src={courseMap}
@@ -30,31 +30,20 @@ link at the end of a lesson points to a longer source when you want more.
 
 ## Why quizzes, not rereading
 
-Three findings from learning science shape the site:
+Two findings from learning science shape the site:
 
 - <Term id="retrieval-practice" cap />: pulling an idea out of your own head strengthens it far more than
   rereading, which only makes the page *feel* familiar. Even a wrong attempt followed by the answer helps.
   So answer each quiz question **before** scrolling back up.
-- <Term id="spaced-repetition" cap />: memories fade within days, but each review at the right moment
-  slows the fade, so the gaps can grow from a day to weeks to months.
 - <Term id="interleaving" cap />: mixing topics forces you to work out *which* idea a question needs,
   which is the skill real problems demand.
 
-All three feel harder than rereading. That effort is the point.
+Both feel harder than rereading. That effort is the point.
 
 ## How the site uses them
 
 **Lesson quizzes.** Each lesson has a pool of questions and shows **5 at random** on each visit. After
 answering you see why every option is right or wrong; read it even when you were right.
-
-**Review.** The first time you answer a question, it becomes a review card. The **Review** page shows
-the cards due today, up to 50 per session, mixed across modules. The schedule comes from **FSRS**, an
-open-source algorithm that estimates, for each card, how quickly you forget it, and brings it back
-when your chance of recalling it drops to about **90%**. Two rules keep this honest:
-
-- Right counts as Good and wrong as Again; a wrong answer brings the card back soon.
-- Only your **first answer** to a question each day counts. Retries give feedback but don't change the
-  schedule.
 
 **Mastery checks.** Each module ends with a <Term id="mastery-check" />: **12 questions** drawn from all
 its lessons, interleaved and weighted towards the ones you are weakest on. Score **80% or more** and the
@@ -66,9 +55,8 @@ starts you from zero, so use **Export progress** in **Settings** now and then, a
 
 ## A routine you can keep
 
-Little and often beats long and rare. A good session: clear what is due on Review first, then read one
-new lesson and take its quiz from memory. Missing a day is fine; skipping review for many days lets
-cards pile up, and a pile is how people quit.
+Little and often beats long and rare. A good session: read one new lesson, take its quiz from memory,
+and stop while you still have energy. At the end of a module, take its mastery check.
 
 ## Using the AI tutor
 
@@ -79,7 +67,7 @@ paste passwords or API keys into a chat.
 
 ## Summary
 
-- Answering from memory, spaced review and mixing topics make learning last, because they are effortful.
-- Quizzes show 5 random questions; each answered question becomes a review card scheduled by FSRS.
+- Answering from memory and mixing topics make learning last, because they are effortful.
+- Lesson quizzes show 5 random questions, with an explanation for every option.
 - Mastery checks are 12 mixed questions with an 80% pass mark, and can be taken first to test out.
 - Progress is stored in your browser: export a backup from Settings.

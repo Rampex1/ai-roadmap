@@ -139,42 +139,6 @@ async function answerAllRendered(page: Page, correct: boolean) {
   return ids;
 }
 
-test.describe('FSRS cards and review', () => {
-  test('a wrong lesson answer creates a card graded Again, and it shows on /review/ once due', async ({ page }) => {
-    await fresh(page, ALL);
-    await answerAndCheck(page, MCQ, false);
-    await expect.poll(async () => (await readState(page))?.cards?.[MCQ.id]).toBeTruthy();
-    const s = await readState(page);
-    expect(s.cards[MCQ.id].dueAt).toBeTruthy();
-    expect(s.reviews).toContainEqual(expect.objectContaining({ itemId: MCQ.id, grade: 'Again' }));
-
-    await makeDue(page, MCQ.id);
-    await page.goto('/review/');
-    await expect(page.locator(`[data-review] fieldset[data-item-id="${MCQ.id}"]`)).toBeVisible();
-  });
-
-  test('answering the same item again the same day adds no second review entry', async ({ page }) => {
-    await fresh(page, ALL);
-    await answerAndCheck(page, MCQ, false);
-    await expect.poll(async () => (await readState(page))?.reviews?.length ?? 0).toBe(1);
-
-    await page.reload();
-    await answerAndCheck(page, MCQ, true);
-    // Give any (incorrect) write a moment to land before asserting nothing changed.
-    await page.waitForTimeout(300);
-    const s = await readState(page);
-    expect(s.reviews.filter((r: any) => r.itemId === MCQ.id)).toHaveLength(1);
-    expect(s.reviews).toHaveLength(1);
-  });
-
-  test('fresh state: /review/ shows "Nothing due right now"', async ({ page }) => {
-    await fresh(page, '/review/');
-    await expect(page.locator('[data-review-empty]')).toBeVisible();
-    await expect(page.getByRole('heading', { name: /nothing due right now/i })).toBeVisible();
-    await expect(page.locator('[data-review]')).toHaveCount(0);
-  });
-});
-
 test.describe('overruling typed answers', () => {
   test('"I was right" counts a wrong typed answer as correct', async ({ page }) => {
     await fresh(page, '/foundations/f1/first-program/?quiz=all');
@@ -260,10 +224,3 @@ test.describe('mastery check', () => {
   });
 });
 
-test('the review page stays small: quiz items load per module on demand', async ({ request }) => {
-  const html = await (await request.get('/review/')).text();
-  expect(html.length).toBeLessThan(150_000);
-  const map = await request.get('/quiz/f0.json');
-  expect(map.ok()).toBe(true);
-  expect((await map.json()).length).toBeGreaterThan(0);
-});

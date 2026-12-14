@@ -4,7 +4,7 @@ title: "Setup and how to learn here"
 order: 1
 prereqs: []
 objectives:
-  - "Explain how lessons, spaced review and mastery checks work on this site"
+  - "Explain how lessons, quizzes and mastery checks work on this site"
   - "Read terminal commands and paths, and spot a dangerous one"
   - "Explain what uv and a virtual environment do, and why notebooks need restart-and-run-all"
   - "Read git status, diff and log output to see what changed"

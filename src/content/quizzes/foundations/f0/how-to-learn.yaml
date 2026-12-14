@@ -13,21 +13,6 @@ items:
         why: Highlighting is a passive activity with little evidence of lasting benefit on its own.
       - text: Reread the chapter twice, slowly
         why: Rereading makes the text feel familiar, but you never practise recalling it.
-  - id: f0-how-to-learn-02
-    type: multi
-    prompt: "Which statements about this site's spaced review are true?"
-    explanation: "Cards are created when you first answer a question; the first answer each day is the only one that updates the schedule; review mixes cards from every module; wrong answers bring a card back sooner."
-    options:
-      - text: A wrong answer pushes the next review further into the future
-        why: The opposite. A wrong answer is graded Again, which brings the card back soon.
-      - text: Review only shows cards from the module you are studying now
-        why: Review mixes due cards from all modules, which also gives you interleaving.
-      - text: A review card is created the first time you answer a quiz question
-        correct: true
-        why: Questions you have never seen have no card yet.
-      - text: Only your first answer to a question each day updates its schedule
-        correct: true
-        why: Retries give feedback but are not recorded, so you can't pass a card from short-term memory.
   - id: f0-how-to-learn-03
     type: numeric
     prompt: "A mastery check has 12 questions and the pass mark is 80%. What is the smallest number of correct answers that passes?"
@@ -38,15 +23,15 @@ items:
     prompt: "Mixing different topics in one practice session, so you must work out which idea each question needs, is called ____."
     explanation: "Interleaving: practising A, C, B, A… rather than blocks of A then B. It feels harder but usually works better."
     accept: [ "interleaving", "interleaved practice", "interleave" ]
-  - id: f0-how-to-learn-06
+  - id: f0-how-to-learn-09
     type: order
-    prompt: "Put the steps of the suggested study session in order."
-    explanation: "Review first so due cards never pile up, then read one new lesson, take its quiz from memory, and stop while you still have energy."
+    prompt: "Put the steps of the suggested way through a module in order."
+    explanation: "Read a lesson, answer its quiz from memory before looking back, then read the explanations, which matter even when you were right. Once every lesson is done, the mastery check confirms the module."
     items:
-      - Clear the cards due on the Review page
       - Read one new lesson
-      - Take the lesson quiz from memory
-      - Stop and note where to start next time
+      - Answer its quiz from memory
+      - Read the explanation for each answer
+      - Take the module's mastery check
   - id: f0-how-to-learn-07
     type: mcq
     prompt: "You are confused by a quiz explanation. Which way of using the AI tutor helps you learn most?"

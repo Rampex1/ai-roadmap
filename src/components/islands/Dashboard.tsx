@@ -1,17 +1,15 @@
 import { COURSE_NAMES } from '@/lib/sidebar';
 import { nextLesson } from '@/lib/next-lesson';
-import { dueItems } from '@/lib/srs';
 import { courseComplete } from '@/lib/completion';
 import type { SiteLesson, SiteModule } from '@/lib/site-data';
 import { useProgress } from './useProgress';
 
 const BACKUP_DAYS = 7;
 
-export default function Dashboard({ modules, lessons, itemIds }: { modules: SiteModule[]; lessons: SiteLesson[]; itemIds: string[] }) {
+export default function Dashboard({ modules, lessons }: { modules: SiteModule[]; lessons: SiteLesson[] }) {
   const [state] = useProgress();
   const next = nextLesson(lessons, modules, state);
   const nextL = lessons.find((l) => l.id === next);
-  const due = dueItems(state, new Date(), new Set(itemIds)).length;
   const last = state.settings.lastExportAt;
   const needsBackup = !last || Date.now() - Date.parse(last) > BACKUP_DAYS * 86_400_000;
   const started = Object.keys(state.lessons).length + Object.keys(state.cards).length + Object.keys(state.mastery).length > 0;
@@ -30,15 +28,11 @@ export default function Dashboard({ modules, lessons, itemIds }: { modules: Site
             </div>
           </>
         ) : (
-          <p>You're all caught up on the lessons written so far. Review what's due, or start a track from the <a href="/roadmap/">roadmap</a>.</p>
+          <p>You're all caught up on the lessons written so far. Start a track from the <a href="/roadmap/">roadmap</a>.</p>
         )}
       </section>
 
       <div className="air-dash-grid">
-        <a className="air-dash-tile" href="/review/">
-          <span className="air-dash-num" data-due-count>{due}</span>
-          <span className="air-dash-tile-label">review{due === 1 ? '' : 's'} due today</span>
-        </a>
         <a className="air-dash-tile" href="/roadmap/">
           <span className="air-dash-num">{Object.values(state.mastery).filter((m) => m.mastered).length}</span>
           <span className="air-dash-tile-label">modules mastered of {modules.length}</span>

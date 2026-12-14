@@ -1,8 +1,0 @@
----
-import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import ReviewSession from '@/components/islands/ReviewSession';
----
-
-<StarlightPage frontmatter={{ title: 'Review', description: 'Spaced review of quiz items that are due today', overview: true, tableOfContents: false }}>
-  <ReviewSession client:only="react" />
-</StarlightPage>

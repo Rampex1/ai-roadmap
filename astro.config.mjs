@@ -36,9 +36,6 @@ export default defineConfig({
       sidebar: [
         { label: 'Dashboard', link: '/' },
         { label: 'Roadmap', link: '/roadmap/' },
-        { label: 'Review', link: '/review/' },
-        { label: 'Glossary', link: '/glossary/' },
-        { label: 'Resources', link: '/resources/' },
         { label: 'Settings', link: '/settings/' },
         ...courses
           .filter(([, slug]) => hasContent(slug))

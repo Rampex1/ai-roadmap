@@ -41,28 +41,7 @@ async function completeWelcome(page: Page) {
   await expect.poll(async () => (await readState(page))?.lessons?.[LESSON_ID]?.done).toBe(true);
 }
 
-// Answer the first mcq on the how-to-learn lesson (creating an FSRS card), then move its due date into the past.
-async function makeOneCardDue(page: Page) {
-  await fresh(page, `${LESSON}?quiz=all`);
-  const fs = page.locator('fieldset[data-item-id][data-type="mcq"]').first();
-  const id = (await fs.getAttribute('data-item-id'))!;
-  await fs.getByRole('radio').first().check();
-  await fs.getByRole('button', { name: /^check\b/i }).click();
-  await expect(fs.locator('[data-feedback]')).toBeVisible();
-  await expect.poll(async () => (await readState(page))?.cards?.[id]).toBeTruthy();
-  await page.evaluate(
-    ({ k, id, due }) => {
-      const s = JSON.parse(localStorage.getItem(k)!);
-      // Simulate time passing: the review happened days ago, and the card is now due.
-      s.cards[id] = { ...s.cards[id], dueAt: due, lastReviewAt: new Date(Date.parse(due) - 3 * 86_400_000).toISOString() };
-      localStorage.setItem(k, JSON.stringify(s));
-    },
-    { k: KEY, id, due: new Date(Date.now() - 2 * DAY).toISOString() },
-  );
-}
-
 const continueLink = (page: Page) => page.getByRole('link', { name: /continue/i });
-const dueCount = (page: Page) => page.locator('[data-due-count]');
 const courseProgress = (page: Page, c: string) => page.locator(`[data-course-progress="${c}"]`);
 const percent = async (page: Page, c: string) => Number((await courseProgress(page, c).innerText()).match(/(\d+)%/)![1]);
 const backupReminder = (page: Page) =>
@@ -88,7 +67,7 @@ test.describe('dashboard /', () => {
     await completeWelcome(page);
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/ai roadmap|dashboard/i);
-    await expect(page.locator('[data-due-count]')).toBeVisible(); // the dashboard island has rendered
+    await expect(courseProgress(page, 'foundations')).toBeVisible(); // the dashboard island has rendered
     if (await continueLink(page).count()) {
       const href = await continueLink(page).first().getAttribute('href');
       expect(href).not.toBe(LESSON);
@@ -96,19 +75,6 @@ test.describe('dashboard /', () => {
     } else {
       await expect(page.getByText(/all caught up|nothing to continue|start a track/i).first()).toBeVisible();
     }
-  });
-
-  test('reviews due count is 0 on fresh state', async ({ page }) => {
-    await fresh(page, '/');
-    await expect(dueCount(page)).toHaveText('0');
-  });
-
-  test('reviews due count is 1 with one due card and links to /review/', async ({ page }) => {
-    await makeOneCardDue(page);
-    await page.goto('/');
-    await expect(dueCount(page)).toHaveText('1');
-    const link = page.locator('a[href="/review/"][data-due-count], a[href="/review/"]:has([data-due-count])');
-    await expect(link.first()).toBeVisible();
   });
 
   test('shows a percentage progress element for each of the four courses', async ({ page }) => {

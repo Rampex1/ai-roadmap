@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { emptyState, type State } from '@/lib/progress';
-import { getScheduler, applyAnswer, dueItems, retrievability, markCorrect } from '@/lib/srs';
+import { getScheduler, applyAnswer, retrievability, markCorrect } from '@/lib/srs';
 
 type Scheduler = Awaited<ReturnType<typeof getScheduler>>;
 let s: Scheduler;
@@ -96,38 +96,6 @@ describe('applyAnswer', () => {
   });
 });
 
-describe('dueItems', () => {
-  const now = day(10, 12);
-
-  it('returns an empty list when there are no cards', () => {
-    expect(dueItems(emptyState(), now)).toEqual([]);
-  });
-
-  it('returns due items earliest first and excludes future ones', () => {
-    const state: State = {
-      ...emptyState(),
-      cards: {
-        late: card(day(9)) as any,
-        future: card(day(11)) as any,
-        earliest: card(day(2)) as any,
-        mid: card(day(5)) as any,
-      },
-    };
-    expect(dueItems(state, now)).toEqual(['earliest', 'mid', 'late']);
-  });
-
-  it('includes an item due exactly now', () => {
-    const state: State = { ...emptyState(), cards: { exact: card(now) as any, soon: card(new Date(now.getTime() + 1)) as any } };
-    expect(dueItems(state, now)).toEqual(['exact']);
-  });
-
-  it('works with cards produced by applyAnswer', () => {
-    const st = applyAnswer(s, emptyState(), 'q1', false, day(1));
-    expect(dueItems(st, day(1))).toEqual([]);
-    expect(dueItems(st, day(300))).toEqual(['q1']);
-  });
-});
-
 describe('retrievability', () => {
   it('is 0 when there is no card', () => {
     expect(retrievability(s, undefined, day(10))).toBe(0);
@@ -148,25 +116,6 @@ describe('retrievability', () => {
     const later = retrievability(s, c, new Date(2027, 6, 1));
     expect(soon).toBeGreaterThan(0.8);
     expect(later).toBeLessThan(soon);
-  });
-});
-
-describe('dueItems review fixes', () => {
-  it('skips a card already reviewed today even when its learning step is due', async () => {
-    const { getScheduler, applyAnswer, dueItems } = await import('@/lib/srs');
-    const { emptyState } = await import('@/lib/progress');
-    const s = await getScheduler();
-    const morning = new Date(2026, 5, 1, 9, 0);
-    const st = applyAnswer(s, emptyState(), 'q', false, morning);
-    expect(dueItems(st, new Date(2026, 5, 1, 18, 0))).toEqual([]);
-    expect(dueItems(st, new Date(2026, 5, 2, 9, 0))).toEqual(['q']);
-  });
-  it('ignores cards whose item is not in the known set', async () => {
-    const { getScheduler, applyAnswer, dueItems } = await import('@/lib/srs');
-    const { emptyState } = await import('@/lib/progress');
-    const s = await getScheduler();
-    const st = applyAnswer(s, emptyState(), 'gone', false, new Date(2026, 5, 1, 9, 0));
-    expect(dueItems(st, new Date(2026, 5, 3), new Set(['other']))).toEqual([]);
   });
 });
 

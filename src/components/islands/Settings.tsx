@@ -80,7 +80,7 @@ export default function Settings({ typedIds }: { typedIds: string[] }) {
       </section>
       <section className="air-card">
         <h2>Reset</h2>
-        <p>Remove all lessons, reviews and mastery records. Tutor settings are kept.</p>
+        <p>Remove all lesson, quiz and mastery records. Tutor settings are kept.</p>
         <button type="button" className="air-btn air-btn-danger" onClick={doReset}>Reset progress</button>
       </section>
       {message && (
