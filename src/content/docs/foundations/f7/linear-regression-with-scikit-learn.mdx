@@ -14,6 +14,10 @@ import Term from '@/components/Term.astro';
 
 Three models cover much of everyday ML, and all follow lesson 1's `fit` / `predict` pattern.
 
+import { Experiment } from "@/components/islands/Labs";
+
+<Experiment client:only="react" id="linear-regression-with-scikit-learn" />
+
 ## Linear regression
 
 <Term id="linear-regression" cap /> predicts a number as a weighted sum of the features plus a bias,

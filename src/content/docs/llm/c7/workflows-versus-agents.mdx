@@ -16,6 +16,10 @@ import Term from '@/components/Term.astro';
 An LLM application can be built in two broad ways, and picking the wrong one either wastes money or
 makes the system hard to trust.
 
+import { Scenario } from "@/components/islands/Scenario";
+
+<Scenario client:only="react" id="workflows-versus-agents" />
+
 ## Workflow or agent?
 
 An <Term id="agent-workflow" /> is a path fixed in code. A library assistant might classify a request,

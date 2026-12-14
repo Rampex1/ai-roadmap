@@ -1,0 +1,9 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
+import { Labs } from '@/components/islands/Labs';
+
+---
+<StarlightPage frontmatter={{title:'Playground',overview:true,tableOfContents:false}}>
+  <Labs client:only="react"  />
+</StarlightPage>

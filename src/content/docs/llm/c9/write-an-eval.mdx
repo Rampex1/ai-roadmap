@@ -16,6 +16,10 @@ import Term from '@/components/Term.astro';
 An **evaluation** (eval) is a repeatable measurement of an LLM application on a fixed set of inputs.
 Without one, "the new prompt seems better" is a guess.
 
+import { Scenario } from "@/components/islands/Scenario";
+
+<Scenario client:only="react" id="write-an-eval" />
+
 ## Start from the user outcome
 
 Take a library policy assistant. It should answer when the supplied policy supports an answer, decline

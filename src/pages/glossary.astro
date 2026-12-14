@@ -1,0 +1,9 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
+import { Dictionary } from '@/components/islands/Study';
+const terms = (await getCollection('glossary')).map(g=>g.data).sort((a,b)=>a.term.localeCompare(b.term));
+---
+<StarlightPage frontmatter={{title:'Glossary',overview:true,tableOfContents:false}}>
+  <Dictionary client:only="react" terms={terms} />
+</StarlightPage>

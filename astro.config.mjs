@@ -36,10 +36,14 @@ export default defineConfig({
       sidebar: [
         { label: 'Dashboard', link: '/' },
         { label: 'Roadmap', link: '/roadmap/' },
+        { label: 'Review', link: '/review/' },
+        { label: 'Playground', link: '/playground/' },
+        { label: 'Insights', link: '/insights/' },
+        { label: 'Glossary', link: '/glossary/' },
         { label: 'Settings', link: '/settings/' },
         ...courses
           .filter(([, slug]) => hasContent(slug))
-          .map(([label, directory]) => ({ label, items: [{ autogenerate: { directory } }] })),
+          .map(([label, directory]) => ({ label, items: [{ autogenerate: { directory } }], collapsed: true })),
       ],
     }),
     react(),

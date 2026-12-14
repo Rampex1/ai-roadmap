@@ -2,6 +2,7 @@
 import Default from '@astrojs/starlight/components/Footer.astro';
 import { getCollection, getEntry } from 'astro:content';
 import LessonComplete from '@/components/islands/LessonComplete';
+import Guide from "@/components/islands/Guide";
 import Quiz from '@/components/islands/Quiz';
 import { prepareItems } from '@/lib/quiz-data';
 import { courseOf } from '@/lib/sidebar';
@@ -17,6 +18,7 @@ const items = quiz ? await prepareItems(quiz.data.items) : [];
 const moduleLessons = isLesson ? (await getCollection('docs', (e) => (e.data as any).module === data.module && !(e.data as any).overview)).map((e) => e.id) : [];
 ---
 
+{isLesson && <Guide client:only="react" items={items.filter(i=>i.type==="mcq").slice(0,3)} />}
 {goDeeper && (
   <aside class="air-godeeper not-content" aria-labelledby="air-godeeper-title">
     <h2 id="air-godeeper-title">Go deeper</h2>

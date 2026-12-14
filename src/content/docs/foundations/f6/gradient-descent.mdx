@@ -19,6 +19,8 @@ import zigzagImg from '@/assets/diagrams/f6-zigzag.svg';
 In [F4](/foundations/f4/derivatives-and-learning/) you saw why a *small* step against the gradient lowers
 the loss. How big can a step be?
 
+<GradientDescent client:only="react" />
+
 ## The algorithm
 
 <Term id="gradient-descent" cap /> repeats one update:
@@ -83,7 +85,7 @@ A loss that suddenly shoots up, then turns into `inf` and `nan`, almost always m
 is too large.
 :::
 
-<GradientDescent client:only="react" />
+
 
 ## One learning rate, two curvatures
 

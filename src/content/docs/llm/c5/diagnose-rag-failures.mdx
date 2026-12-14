@@ -15,6 +15,10 @@ import Term from '@/components/Term.astro';
 
 A wrong answer could mean the passage was never indexed, not retrieved, dropped by the packer or ignored by the model. Each has a different fix, and the answer alone cannot tell them apart, so measure each stage on its own.
 
+import { Scenario } from "@/components/islands/Scenario";
+
+<Scenario client:only="react" id="diagnose-rag-failures" />
+
 ## Build a small annotated set
 
 Take 30 to 100 real questions and record, for each, the **supporting chunk IDs** a careful human would cite and an **acceptable answer**, or **abstain** when the documents do not answer it. Include unanswerable questions on purpose; without them, a system that never abstains looks perfect.

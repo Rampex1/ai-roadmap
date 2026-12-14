@@ -17,6 +17,10 @@ import treeImg from '@/assets/diagrams/f8-decision-tree.svg';
 This module covers the model family that dominates real-world work on **tabular data**, the spreadsheets and
 database tables most companies run on. It starts with a model you could draw on a napkin.
 
+import { Experiment } from "@/components/islands/Labs";
+
+<Experiment client:only="react" id="decision-trees" />
+
 ## A tree is a flowchart
 
 A <Term id="decision-tree" /> asks one yes/no question about one feature at each **node** and follows the answer

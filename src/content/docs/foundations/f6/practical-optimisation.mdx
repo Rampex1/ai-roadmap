@@ -15,6 +15,10 @@ import Term from '@/components/Term.astro';
 
 This lesson collects the unglamorous habits that regularly decide whether a model trains at all.
 
+import { Experiment } from "@/components/islands/Labs";
+
+<Experiment client:only="react" id="practical-optimisation" />
+
 ## Feature scaling
 
 Features on very different scales (floor area 40 to 200 m², rooms 1 to 6) give very different

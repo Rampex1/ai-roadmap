@@ -22,6 +22,10 @@ tens of millions of vectors.
 small part of the data and sometimes miss a true neighbour. The question is always how much recall you
 give up for how much speed and memory.
 
+import { Experiment } from "@/components/islands/Labs";
+
+<Experiment client:only="react" id="approximate-search" />
+
 ## IVF: search only nearby clusters
 
 An **inverted file index** (IVF) runs k-means to find `nlist` centroids (say 1,000 for a million vectors)

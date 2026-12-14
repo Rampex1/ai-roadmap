@@ -15,6 +15,10 @@ import Term from '@/components/Term.astro';
 Every gradient so far used *all* the data: for a million images, a million passes per step, over
 thousands of steps. The fix: estimate the gradient from a small random sample.
 
+import { Experiment } from "@/components/islands/Labs";
+
+<Experiment client:only="react" id="stochastic-gradient-descent" />
+
 ## The loss is an average
 
 Almost every training loss averages per-example losses, so its gradient averages per-example gradients:

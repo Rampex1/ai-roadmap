@@ -24,6 +24,10 @@ The optimisers in real libraries fix both with one idea: **remember the past**.
   caption="The problem to fix: consecutive steps in y point in opposite directions, while steps in x all point the same way."
 />
 
+import { Experiment } from "@/components/islands/Labs";
+
+<Experiment client:only="react" id="momentum-and-adam" />
+
 ## Momentum
 
 Average the recent gradients and the zigzag's opposite steps cancel while the consistent ones add up.

@@ -19,6 +19,10 @@ import rocImg from '@/assets/diagrams/f7-roc.svg';
 also 95% accurate, and catches no fraud at all. Running example: 2,000 transactions, about 11%
 fraudulent (class 1).
 
+import { Experiment } from "@/components/islands/Labs";
+
+<Experiment client:only="react" id="classification-metrics" />
+
 ## Accuracy and its trap
 
 ```python

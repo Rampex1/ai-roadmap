@@ -1,0 +1,9 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
+import { Review } from '@/components/islands/Study';
+const index = Object.fromEntries((await getCollection('quizzes')).flatMap(q=>q.data.items.map(i=>[i.id,q.id])));
+---
+<StarlightPage frontmatter={{title:'Review',overview:true,tableOfContents:false}}>
+  <Review client:only="react" index={index} />
+</StarlightPage>
