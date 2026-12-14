@@ -56,22 +56,6 @@ items:
     answer: 340
     tol: 0
     explanation: "The window for a prediction on day $t$ is $(t, t+60]$. It has fully passed when $t + 60 \\le 400$, so $t \\le 340$."
-  - id: a1-framing-the-problem-06
-    type: multi
-    prompt: "Which of these labels typically arrive weeks or more after the prediction? Select all that apply."
-    options:
-      - text: "Whether a customer cancels within 30 days"
-        correct: true
-        why: "By definition the label is unknown until the 30 days have passed."
-      - text: "Whether a user clicks a search result"
-        why: "Clicks arrive within seconds or minutes."
-      - text: "Whether a loan is repaid"
-        correct: true
-        why: "Defaults happen months or years after the loan is issued."
-      - text: "Whether a card payment was fraudulent, from customer disputes"
-        correct: true
-        why: "Disputes can take weeks or months to arrive."
-    explanation: "Label delay ranges from seconds (clicks) to years (loan default). Long delays make training data stale and slow down monitoring and experiments."
   - id: a1-framing-the-problem-07
     type: mcq
     prompt: "A lender trains a default model only on loans issued in the last three months, using \"has defaulted so far\" as the label. What goes wrong?"
@@ -86,11 +70,6 @@ items:
       - text: "Loans should be the unit of prediction, not borrowers"
         why: "Here they already are; the problem is label maturity."
     explanation: "Only use rows whose labels have matured: older than the label window, or than a high percentile of the delay distribution."
-  - id: a1-framing-the-problem-08
-    type: cloze
-    prompt: "The time between making a prediction and being able to know its true label is called label ____."
-    accept: [ "delay", "label delay", "lag", "latency" ]
-    explanation: "Label delay. It limits how fresh training data can be and how quickly you can measure model quality."
   - id: a1-framing-the-problem-09
     type: mcq
     prompt: "A health system predicts each patient's health-care costs next year and offers extra care to those with the highest predictions. Which framing problem does F11 warn about here?"
@@ -119,14 +98,3 @@ items:
         correct: true
         why: "The unit is user x item, and the decision uses only the top of the ranked list."
     explanation: "Pick the framing whose output plugs directly into the decision. Here the decision is a top-10 list per visitor."
-  - id: a1-framing-the-problem-11
-    type: output
-    prompt: "Customers are labelled as churned if they have no login in the window (snapshot, snapshot + 30 days]. What does this print?"
-    code: |
-      from datetime import date, timedelta
-      snapshot = date(2026, 3, 1)
-      logins = {"a": [date(2026, 3, 31)], "b": [date(2026, 3, 1)], "c": [date(2026, 4, 1)]}
-      end = snapshot + timedelta(days=30)
-      print(sorted(c for c, ds in logins.items() if not any(snapshot < d <= end for d in ds)))
-    answer: "['b', 'c']"
-    explanation: "The window is 2 March to 31 March inclusive. a logs in on 31 March (inside). b only on 1 March, the snapshot itself, which is excluded. c only on 1 April, after the window."

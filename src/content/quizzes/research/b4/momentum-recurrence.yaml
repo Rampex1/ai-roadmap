@@ -60,33 +60,39 @@ items:
         correct: true
       - text: Keep only the final loss
         why: Loss does not reconstruct the state.
-  - id: b4-momentum-recurrence-06
-    type: cloze
-    prompt: The running gradient state in this recurrence is ______.
-    accept:
-      - velocity
-      - momentum
-      - momentum state
-      - velocity state
-      - momentum buffer
-    explanation: The update uses accumulated gradient information.
-  - id: b4-momentum-recurrence-07
-    type: order
-    prompt: Order one step.
-    items:
-      - Read the old velocity
-      - Combine it with the gradient
-      - Scale the new velocity by the rate
-      - Subtract the step from the parameter
-    explanation: The parameter uses the updated state.
-  - id: b4-momentum-recurrence-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def momentum_step(value, velocity, gradient, beta, rate):
-          next_velocity = beta*velocity + gradient
-          return value-rate*next_velocity,next_velocity
-
-      print(momentum_step(4, 2, 0, 0.5, 1))
-    answer: (3.0, 1.0)
-    explanation: Old velocity still contributes one even with zero current gradient.
+  - id: b4-adam-bias-correction-01
+    type: mcq
+    prompt: What does v average?
+    explanation: It is a raw second moment.
+    options:
+      - text: Squared gradients
+        why: It is a raw second moment.
+        correct: true
+      - text: Centred gradient variance
+        why: The mean is not subtracted.
+      - text: Parameter magnitudes
+        why: It tracks gradients.
+  - id: b4-adam-bias-correction-02
+    type: mcq
+    prompt: Why correct early estimates?
+    explanation: Their weights initially sum to less than one.
+    options:
+      - text: Zero initialisation shrinks the raw averages
+        why: Their weights initially sum to less than one.
+        correct: true
+      - text: The true gradient must always be zero initially
+        why: The data gradient can be nonzero.
+      - text: It changes the training targets
+        why: It only changes the update.
+  - id: b4-adam-bias-correction-04
+    type: mcq
+    prompt: Which moments are carried into the next update?
+    explanation: Correction is applied when producing a direction.
+    options:
+      - text: Raw exponential averages
+        why: Correction is applied when producing a direction.
+        correct: true
+      - text: Only the corrected direction
+        why: It cannot reconstruct both states.
+      - text: The corrected averages as the accumulator
+        why: That changes the recurrence.

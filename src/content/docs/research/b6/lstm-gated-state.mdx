@@ -1,42 +1,48 @@
 ---
-title: Trace the gates of an LSTM cell
+title: LSTM gates and padding masks
 module: b6
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Compute a cell update from activated gates
-  - Explain how a retained cell state provides a direct memory path
+  - Explain what the LSTM forget, input and output gates do, and why the cell state helps memory
+  - Choose the right denominator for a masked token loss, and recognise what a loss mask does not do
 goDeeper: d2l-lstm-chapter
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-An LSTM maintains a hidden output and a separate <Term id="lstm-gated-state" />. With activated forget gate f and input gate i, candidate g and output gate o, the cell update is c_new = f·c_old + i·g. The hidden output is o·tanh(c_new). Gates are computed from the current input and previous hidden output; this fixture takes the activated values as inputs.
+Plain RNNs struggle to remember far back because [their gradients vanish](/research/b6/unroll-a-recurrent-state/).
+The LSTM fixed much of that with gated memory. Training on batches of sequences also raises a practical
+issue that still matters for transformers: padding.
 
-A forget gate close to one preserves information along the direct cell path. A small input gate suppresses new content. The output gate can hide retained information from the exposed hidden state. This path can help credit assignment, though gating does not guarantee long-range learning.
+## LSTM gates
 
-For c_old=2, f=0.5, i=1, g=0.5 and o=0, the cell becomes 1.5 and hidden output is zero. The memory update and exposed state are deliberately separate in the interface.
+An LSTM keeps a separate memory, the <Term id="lstm-gated-state" /> $c$, next to its hidden output $h$.
+Three *gates*, each a number between 0 and 1 computed from the current input and previous $h$, control
+it: forget $f$, input $i$ and output $o$. With a candidate update $g$:
 
-## Worked example
+$$
+c_{\text{new}} = f\,c_{\text{old}} + i\,g, \qquad h = o \tanh(c_{\text{new}})
+$$
 
-A surviving cell state need not be exposed.
+A forget gate near 1 keeps memory along a mostly additive path, so information and gradients survive
+longer; this helps but does not guarantee long-range learning. A small input gate blocks new content,
+and the output gate can hide memory from $h$. With $c_{\text{old}} = 2$, $f = 0.5$, $i = 1$, $g = 0.5$
+and $o = 0$, the cell becomes 1.5 but $h$ is 0: kept, not shown.
 
-```python
-def lstm_from_gates(cell,forget,insert,candidate,expose):
-    from math import tanh
-    next_cell = forget*cell + insert*candidate
-    return next_cell,expose*tanh(next_cell)
+## Masking padding in the loss
 
-print(lstm_from_gates(2,0.5,1,0.5,0))
-```
+Sequences in a batch have different lengths, so shorter ones are padded to a common width. A
+<Term id="mask-padded-token-loss" text="token-loss mask" /> excludes padding (and sometimes prompt
+tokens) from the loss. For a per-token mean, sum the valid losses and divide by the number of **valid**
+tokens, not the padded width: losses 1 and 5 plus a padded 99 give $(1 + 5)/2 = 3$. Averaging each
+sequence's mean instead gives every sequence equal weight, which differs when lengths differ, so choose
+deliberately.
 
-```text title="Output"
-(1.5, 0.0)
-```
+A loss mask does not stop an RNN updating its state on padding, nor attention reading padded positions.
+Those need their own masks.
 
-Keep the memory state and visible hidden output separate when tracing an LSTM.
+## Summary
 
-## Try it
-
-<CodeExercise id="b6-lstm-gated-state-01" />
+- The LSTM cell state is gated memory: forget keeps, input writes, output exposes.
+- Divide a masked token loss by the count of valid tokens; state and attention need separate masks.

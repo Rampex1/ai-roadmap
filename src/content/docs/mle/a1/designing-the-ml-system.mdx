@@ -1,192 +1,109 @@
 ---
-title: "Designing the ML system end to end"
+title: "Designing the ML system and the one-page design doc"
 module: a1
 order: 4
-estMinutes: 13
+estMinutes: 5
 objectives:
-  - "Sketch the components of a production ML system and name which Track A module covers each"
-  - "Choose between batch and online prediction from latency, freshness and cost requirements"
-  - "Compute point-in-time correct features and explain training-serving skew"
-  - "Plan a training cadence, a defence against feedback loops and the layers of monitoring"
+  - "Name the parts of a production ML system and choose between batch and online prediction"
+  - "Recognise training-serving skew, features that leak the future and feedback loops, and their defences"
+  - "Turn latency, cost, privacy, fairness and explainability concerns into checkable requirements with fallbacks"
+  - "Judge whether a one-page ML design doc covers what a reviewer needs before any model is built"
 goDeeper: dmls-book
 ---
 import Term from '@/components/Term.astro';
 import Figure from '@/components/Figure.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 import mapImg from '@/assets/diagrams/a1-system-map.svg';
 
-A well-known 2015 Google paper, "Hidden Technical Debt in Machine Learning Systems" (Sculley and
-colleagues), has a figure in which the ML model is a tiny black box surrounded by much larger boxes:
-data collection, feature extraction, configuration, serving infrastructure, monitoring. The point
-stands: in a production system, the model is a small part of the code and a smaller part of the work.
-This lesson is a map of the whole system, and of the rest of Track A.
+In production the model is a small part of the code and a smaller part of the work. This lesson maps
+the whole system (and the rest of Track A), then puts the constraints on one page for review.
 
 ## The map
 
 <Figure src={mapImg} alt="A loop of boxes. Data sources feed a feature pipeline. Features go to a training pipeline, which produces a versioned model, and to serving. Serving, either batch or online, returns predictions to the product, which makes a decision. Outcomes of decisions are logged and become new labels in the data sources. Monitoring watches the data, the predictions and the outcomes." caption="An ML system is a loop. Predictions drive decisions, decisions create the next round of data." />
 
-Walk round the loop, with the fraud system as the example:
+For fraud: **data sources** (A3) feed a **feature pipeline**. A **training pipeline** selects matured
+labels, trains and checks against the baseline (A2, A4, A5), producing a versioned **model artefact**
+with its metrics and <Term id="model-card" />. **Serving** returns scores (A8, A11); the product turns
+them into a **decision** (block, review, approve). **Feedback** (disputes, reviewer verdicts) becomes the
+next labels, and **monitoring** watches every step (A10). Testing, CI/CD and team processes (A6, A7, A9,
+A12) sit around the loop.
 
-1. **Data sources.** Transaction records, device and account data, past disputes (the labels). Who owns
-   each source, how fresh is it, and can its format change without warning? *(A3 Data management.)*
-2. **Feature pipeline.** Turns raw records into model inputs: "number of transactions on this card in
-   the last hour", "amount relative to the customer's average". Must compute the same values in
-   training and in serving (more below).
-3. **Training pipeline.** Selects matured labels, builds the training table, trains, evaluates against
-   the baseline and the success threshold, and records everything so a result can be reproduced.
-   *(A2 Deep learning practice and transfer learning, A4 Experiment tracking and tuning, A5 Evaluation.)*
-4. **Model artefact.** A versioned file plus its metadata: data version, code version, metrics, a
-   <Term id="model-card" />. You must be able to say exactly which model made a given prediction.
-5. **Serving.** Gets features, runs the model, returns a score, batch or online. *(A8 Serving with
-   FastAPI, Docker and ONNX; A11 Scaling.)*
-6. **Decision.** The product turns the score into an action: block, send to review, approve. Thresholds
-   and business rules often live here, outside the model.
-7. **Feedback.** Outcomes (disputes, reviewer verdicts) are logged and joined back to predictions,
-   becoming the next training labels.
-8. **Monitoring.** Watches every step: is data arriving, has it shifted, are predictions sensible, are
-   outcomes as good as expected? *(A10 Monitoring and drift.)*
+## Batch or online?
 
-Around the loop sit engineering practices: code that is structured and reviewed (A6 Software
-engineering for ML), tests for data, features and models (A7 Testing), automatic checks and deployment
-on every change (A9 CI/CD), and the people and processes that decide what ships (A12 Teams and
-responsible deployment). The Track A capstone builds a small version of this whole loop.
+<Term id="batch-prediction" cap /> scores everyone on a schedule and stores the results: cheaper and
+easy to retry. <Term id="online-prediction" cap /> scores one case on request within a latency budget.
+Choose batch unless the decision needs information that only exists at request time. A weekly call list
+gains nothing from millisecond answers; a fraud check at the till can't be batch, because the payment
+didn't exist last night.
 
-## Serving: batch or online?
+Size the load early: 10 million requests a day is $10^7 / 86{,}400 \approx 116$ per second on average,
+and peaks are several times higher.
 
-The biggest early design choice is *when* predictions are made.
+## Where systems go wrong
 
-| | Batch prediction | Online prediction |
-|---|---|---|
-| When | on a schedule, for everyone (nightly, weekly) | on request, for one case, when needed |
-| Output | a table of scores, stored and looked up | a response to an API call |
-| Latency | the job can take hours | the request has a budget (often milliseconds) |
-| Freshness | features as of the last run | features as of now |
-| Typical use | churn scores for a weekly call list, nightly recommendations | card fraud at payment time, search ranking |
-| Cost and complexity | lower: one job, easy to retry | higher: always-on service, must handle peaks |
+- **Features that leak the future.** Training features must be the values known *at prediction time*.
+  If a balance was £40 on 10 March and £900 on 20 March, a prediction made on 15 March must use £40.
+  Computing features from today's tables uses £900 (A3 covers point-in-time joins).
+- **<Term id="training-serving-skew" text="Training-serving skew" />.** Two pieces of code implement
+  "the same" feature differently (time zones, missing values), so production inputs differ from training
+  ones. Use one shared implementation and test that the pipelines agree (A7).
+- **<Term id="feedback-loop" text="Feedback loops" />.** A blocked payment never gets a fraud label, so
+  the next model never learns from the cases the old one was surest about. Keep a small random
+  **holdout** that gets independent review, and log the score, decision, model version and features of
+  every prediction.
+- **Unchecked retraining.** However often you retrain, label delay sets a floor on freshness, and every
+  new model must beat the current one and the baseline before it deploys, or "automatic retraining"
+  becomes "automatic regression".
 
-Choose <Term id="batch-prediction" /> unless the decision needs information that only exists at request
-time. A weekly retention call list gains nothing from millisecond answers. A fraud check at payment
-time cannot be batch: the transaction did not exist last night. Many systems mix the two: features
-that change slowly are computed in batch, and the final <Term id="online-prediction" /> combines them
-with a few real-time signals.
+Monitor in layers, from fastest to slowest: system health (seconds), data quality, drift in inputs and
+predictions (<Term id="distribution-shift" />, available before labels), model quality once labels
+mature (weeks), business outcomes (months). The slower the labels, the more you rely on the fast layers.
 
-A quick load estimate belongs in the design. Ten million transactions a day is
-$10^7 / 86{,}400 \approx 116$ requests per second on average, and peaks can be several times higher.
-That number, together with the latency budget, decides how much serving capacity you need.
+## Requirements are numbers with owners
 
-## Features at the right moment
+"Fast and fair" is not a requirement. A requirement says what is measured, the limit and who agreed.
 
-The features a model is trained on must be the values that *would have been known* at prediction time.
-A common bug is to compute training features from today's database tables, which already contain the
-future. Here a balance table records each change, and we want the balance at the moment of each
-prediction:
+- **Latency:** state percentiles, not the mean. Requests averaging 47 ms can still have a p99 (the
+  time 99% of requests beat) of about 400 ms, failing a "p99 under 100 ms" budget.
+- **Cost:** compute, storage, labelling (often the largest item) and engineers, compared with lesson 1's
+  value estimate.
+- **Privacy:** use only the personal data the task needs, with a lawful basis
+  ([F11 privacy](/foundations/f11/privacy/)).
+- **Fairness:** which groups, which metric, the largest acceptable gap. A model without protected
+  attributes can still use postcode as a <Term id="proxy-variable" text="proxy" />
+  ([F11 measuring fairness](/foundations/f11/measuring-fairness/)).
+- **Explainability:** who needs reasons? Credit refusals often legally require them, which can rule
+  out model types, so settle this early.
 
-```python
-import pandas as pd
+Then list **failure modes** (service down, malformed inputs, an upstream field renamed, drift, unfair
+errors), how you notice each and what happens meanwhile. **Always have a fallback** that works without
+the model, usually lesson 1's rule, and **fail safe**: decide in advance whether an outage blocks or
+allows (for fraud, perhaps allow small payments and hold large ones).
 
-# Each row: a customer's account balance changed at this time.
-balances = pd.DataFrame({
-    "customer": ["a", "a", "a", "b", "b"],
-    "time": pd.to_datetime(["2026-03-01", "2026-03-10", "2026-03-20", "2026-03-05", "2026-03-25"]),
-    "balance": [100, 40, 900, 500, 20],
-})
-# Each row: we made a prediction about this customer at this time.
-preds = pd.DataFrame({
-    "customer": ["a", "b"],
-    "time": pd.to_datetime(["2026-03-15", "2026-03-15"]),
-})
+## The one-page ML design doc
 
-# Wrong: the latest balance in the table, whenever it happened.
-latest = balances.sort_values("time").groupby("customer")["balance"].last()
-print(preds.assign(balance=preds["customer"].map(latest)))
+Before building, write one page with these headings:
 
-# Right: the last balance known strictly before each prediction time.
-pit = pd.merge_asof(preds.sort_values("time"), balances.sort_values("time"),
-                    on="time", by="customer", allow_exact_matches=False)
-print(pit)
-```
+1. **Problem and objective:** the goal and the metric that should move.
+2. **Decision and users:** what the predictions drive, who acts, the capacity.
+3. **ML task:** target, unit, prediction time, label, label delay, proxy gaps.
+4. **Data:** sources, owners, personal data, how labels arrive.
+5. **Metrics and success criteria:** offline metric, online metrics, guardrails, the bar set in advance.
+6. **Baselines:** trivial, heuristic and simple model, with numbers.
+7. **System sketch:** batch or online, feature freshness, retraining, logging, monitoring.
+8. **Risks and requirements:** the requirements above and the failure-mode table.
+9. **Rollout:** shadow mode (the model runs but its decisions aren't applied), then an A/B test, then
+   gradual rollout, with stop criteria.
+10. **Open questions** and who will answer them.
 
-```text title="Output"
-  customer       time  balance
-0        a 2026-03-15      900
-1        b 2026-03-15       20
-  customer       time  balance
-0        a 2026-03-15       40
-1        b 2026-03-15      500
-```
-
-`pd.merge_asof` matches each prediction to the most recent earlier row for the same customer
-(`by="customer"`); `allow_exact_matches=False` excludes a change at exactly the prediction time. The
-"wrong" version uses balances from 5 and 10 days in the future. This kind of **point-in-time correctness** is what feature stores and careful data
-pipelines exist to guarantee.
-
-Here a balance is available as soon as it occurs. In general, also require its ingestion time (when the
-row reached your system) to be at or before the prediction time: see
-[Join features at decision time](/mle/a3/join-point-in-time-features/) in A3. Excluding exact ties is a
-cautious choice when you cannot be sure which event came first; A3 keeps them (≤).
-
-The related production bug is <Term id="training-serving-skew" />: the features computed in serving
-differ from those computed in training, because two pieces of code implement "the same" feature
-differently (time zones, missing-value handling, a different window). The model then sees inputs it was
-never trained on. The best defence is a single implementation of each feature, used by both pipelines,
-and tests that compare them (A7 Testing).
-
-## Training cadence
-
-How often should you retrain?
-
-- **Once**, if the world is stable: a model that reads digits on forms may stay good for years.
-- **On a schedule** (weekly, monthly), if the world drifts steadily: fraud patterns, prices, tastes.
-- **When triggered** by monitoring: retrain when drift or a performance drop is detected.
-
-Two constraints from earlier lessons apply. Label delay sets a floor on freshness: with 30-day labels,
-even daily retraining learns from data at least a month old. And every retrained model must pass the
-same evaluation gate as the first one, against the current model as well as the baseline, or "automatic
-retraining" becomes "automatic regression".
-
-## Feedback loops
-
-The system changes the data it learns from. A fraud model that blocks a transaction prevents the fraud,
-so you never see whether it *was* fraud: blocked transactions have no label. Train the next model only
-on transactions that went through, and it never learns from the cases the old model was surest about.
-This is the <Term id="feedback-loop" /> from [F11](/foundations/f11/why-responsible-ai/), and it shows
-up in lending (outcomes only for approved loans), recommendations (feedback only on items shown) and
-moderation.
-
-Defences to plan from day one:
-
-- **A holdout:** a small random share of cases where the model's decision is not applied, or is
-  reviewed by a person instead, so unbiased labels keep arriving.
-- **Logging:** record the score, the decision, the model version and the features used, for every
-  prediction. You cannot fix later what you did not log.
-- **Awareness in evaluation:** when comparing models offline, remember that historical labels were
-  shaped by the old model's decisions.
-
-## Monitoring, in layers
-
-Plan what you will watch before launch, from fastest to slowest signal:
-
-1. **System health:** is the service up, how many errors, what latency? Seconds.
-2. **Data quality:** missing columns, nulls, values out of range, volumes. Minutes to hours.
-3. **Drift:** have input distributions or the prediction distribution moved
-   (<Term id="distribution-shift" />)? Hours to days, and available *before* labels arrive.
-4. **Model quality:** precision, recall, cost once labels have matured. Weeks, because of label delay.
-5. **Business outcome:** fraud losses, complaints. Months.
-
-The slower the label, the more you rely on the fast layers to warn you early.
-
-## Try it
-
-<CodeExercise id="a1-designing-the-ml-system-01" />
+Nothing on it depends on the algorithm: the doc settles what must be true of *any* model.
 
 ## Summary
 
-- The model is a small part of an ML system: data sources, features, training, artefacts, serving,
-  decisions, feedback and monitoring form a loop. Track A covers each part in turn.
-- Prefer batch prediction unless the decision needs information that only exists at request time.
-- Features must be computed as of the prediction time; one implementation shared by training and
-  serving prevents training-serving skew.
-- Retraining cadence depends on how fast the world changes, limited by label delay, and every new model
-  must pass the evaluation gate.
-- Predictions shape future labels; keep a holdout and log every prediction. Monitor in layers, from
-  system health to business outcomes.
+- An ML system is a loop: data, features, training, artefact, serving, decision, feedback, monitoring.
+  Prefer batch prediction unless the decision needs request-time information.
+- Compute features as of prediction time with one shared implementation; keep a holdout and log every
+  prediction; gate every retrained model; monitor in layers.
+- Requirements are measurable limits with owners. State latency as percentiles, and give every failure
+  mode a fallback that fails safe.
+- A one-page design doc, reviewed before modelling, catches problems while they cost minutes, not weeks.

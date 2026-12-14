@@ -1,52 +1,50 @@
 ---
-title: Train with paired image and text embeddings
+title: "Image–text models: the CLIP loss and retrieval evaluation"
 module: b10
 order: 2
-estMinutes: 8
+estMinutes: 3
 objectives:
-  - Read a cross-modal similarity matrix in two directions
-  - Compute a symmetric paired objective
+  - "Read an image–caption similarity matrix in both directions and explain the symmetric contrastive loss"
+  - "Recognise pairing problems such as shuffled order and duplicate valid matches"
+  - "Interpret recall at k for cross-modal retrieval and judge whether it was reported fully"
 goDeeper: clip-paper
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-For a batch with aligned image-caption pairs, the similarity matrix has one image per row and one caption per column. With one known match per example, the diagonal supplies positive indices after both lists have been ordered consistently. A <Term id="symmetric-image-text-loss" /> averages image-to-text row losses and text-to-image column losses.
+CLIP-style models embed images and captions into the same space, so that a picture and its description
+land close together. That shared space gives search in either direction, and zero-shot classification:
+compare an image with captions such as "a photo of a dog" and "a photo of a cat". The training loss is
+the [contrastive loss](/research/b10/contrastive-logit-loss/) applied in two directions.
 
-A model can retrieve captions well from images and still confuse images when queried with text. Training both directions exposes both decisions. Multiple valid captions or near-identical images need a loss and evaluation set that acknowledge multiple matches rather than counting them all as negatives.
+## The symmetric contrastive loss
 
-This exercise consumes a square matrix of already computed similarities. Reusing the scalar loss ensures the directions share temperature and numerical conventions.
+A batch of $N$ image–caption pairs gives an $N \times N$ similarity matrix. Row $i$ compares image $i$
+with every caption; column $j$ compares caption $j$ with every image. If both lists are in the same order,
+the true matches sit on the diagonal. The <Term id="symmetric-image-text-loss" /> applies the contrastive
+loss to every row (image to text) and every column (text to image), and averages the $2N$ losses.
 
-## Worked example
+Training both directions matters because a model can find captions for an image well and still confuse
+images when given a caption. Two pitfalls: if one list is reordered, the diagonal no longer holds the
+matches and training silently learns the wrong labels; and if a batch holds two valid captions for one
+image, the loss treats a correct match as a negative.
 
-A strong diagonal makes both matching directions easier.
+## Measuring retrieval
 
-```python
-def symmetric_loss(matrix,temperature):
-    if not matrix or any(len(row)!=len(matrix) for row in matrix):
-        raise ValueError("expected a nonempty square batch")
-    from math import exp,log
-    if temperature<=0:
-        raise ValueError("temperature must be positive")
-    def contrastive_row(scores,positive,temperature):
-        high=max(scores)
-        scaled=[(score-high)/temperature for score in scores]
-        return log(sum(exp(value) for value in scaled))-scaled[positive]
-    n=len(matrix)
-    row_losses=[contrastive_row(row,i,temperature) for i,row in enumerate(matrix)]
-    column_losses=[contrastive_row(list(column),i,temperature) for i,column in enumerate(zip(*matrix))]
-    return sum(row_losses+column_losses)/(2*n)
+Evaluate image-to-text and text-to-image separately, on data not used for pretraining or model selection.
+The common metric is <Term id="cross-modal-recall" />: a query is a **hit** if at least one relevant item
+appears in its top $k$ results, and recall at $k$ is the fraction of judged queries that hit. With $k = 1$,
+if only one of two judged queries ranks a correct match first, recall at 1 is 0.5.
 
-print(round(symmetric_loss([[2,0],[0,2]],1),6))
-```
+A hit says nothing about how many relevant items were found after the first, and some papers use the same
+name for "fraction of all relevant items retrieved", so check the definition. A full report states $k$,
+the number of judged queries, how ties were broken and results on hard slices, such as images that look
+alike but mean different things.
 
-```text title="Output"
-0.126928
-```
+## Summary
 
-Check both modality orderings before assuming the diagonal is correct.
-
-## Try it
-
-<CodeExercise id="b10-symmetric-image-text-loss-01" />
+- The symmetric loss scores each image against all captions and each caption against all images, with
+  matches on the diagonal.
+- Pair order and duplicate valid matches can silently corrupt the labels.
+- Recall at $k$ counts queries with at least one relevant item in the top $k$; report both directions and
+  the denominator.

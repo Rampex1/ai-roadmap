@@ -4,6 +4,8 @@ title: "Probability, statistics and information theory basics"
 order: 6
 prereqs: ["f4"]
 objectives:
-  - "Work with random variables, distributions and expectation"
-  - "Estimate parameters and quantify uncertainty"
-  - "Compute entropy, cross-entropy and KL divergence"
+  - "Reason with conditional probability and Bayes' theorem, and spot the base-rate fallacy"
+  - "Interpret distributions through their mean, variance and the normal curve"
+  - "Judge how precise a result is with standard errors, confidence intervals and the bootstrap"
+  - "Read p-values and A/B tests without the common misinterpretations"
+  - "Explain entropy, cross-entropy and KL divergence, and why cross-entropy is the classifier loss"

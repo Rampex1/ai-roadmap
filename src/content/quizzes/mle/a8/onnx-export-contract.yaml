@@ -10,7 +10,7 @@ items:
       - text: Every concrete batch size forever
         why: The dynamic axis permits varying batch sizes.
       - text: The batch size alone when width is declared fixed
-        why: This fixture permits the opposite.
+        why: Here the batch axis is the dynamic one and the width is fixed.
   - id: a8-onnx-export-contract-02
     type: mcq
     prompt: Why verify tensor dtype?
@@ -47,41 +47,51 @@ items:
       - text: Support and numerical performance can vary by backend
         why: Deployment runtime choices affect behaviour.
         correct: true
-  - id: a8-onnx-export-contract-05
-    type: multi
-    prompt: Which belong in an export report?
-    explanation: They affect runtime compatibility. They define the graph interface.
+  - id: a8-container-build-and-startup-01
+    type: mcq
+    prompt: What does readiness add to liveness?
+    explanation: Traffic should wait for the artifact.
     options:
-      - text: Only the container port
-        why: Networking does not describe tensors.
-      - text: Opset and execution provider
-        why: They affect runtime compatibility.
+      - text: Evidence the model is initialised and compatible
+        why: Traffic should wait for the artifact.
         correct: true
-      - text: Input and output names and dtypes
-        why: They define the graph interface.
+      - text: A guarantee that every future prediction is correct
+        why: Readiness is a health check.
+      - text: The deployed dataset labels
+        why: Those may be unavailable.
+  - id: a8-container-build-and-startup-02
+    type: mcq
+    prompt: Why pin the base image and libraries?
+    explanation: Reproducibility needs stable dependencies.
+    options:
+      - text: A mutable tag can resolve to different runtime contents
+        why: Reproducibility needs stable dependencies.
         correct: true
-  - id: a8-onnx-export-contract-06
-    type: cloze
-    prompt: An axis whose size is supplied at runtime is ______.
-    accept:
-      - dynamic
-    explanation: A dynamic dimension can accept more than one concrete size.
-  - id: a8-onnx-export-contract-07
-    type: order
-    prompt: Order an export check that prespecifies the reference samples before producing the export.
-    items:
-      - Freeze reference samples
-      - Export the trained graph
-      - Load it in the target runtime
-      - Compare outputs and decisions
-    explanation: Parity uses the actual exported implementation.
-  - id: a8-onnx-export-contract-08
+      - text: Pinned versions remove the need for checks
+        why: Verification still matters.
+      - text: They guarantee smaller output probabilities
+        why: Build versions do not define scores.
+  - id: a8-container-build-and-startup-03
+    type: mcq
+    prompt: When should model digest verification happen?
+    explanation: The instance must not serve wrong bytes.
+    options:
+      - text: On the first user request after routing
+        why: That can delay or expose failure to users.
+      - text: Only after a rollback
+        why: Verification applies to each load.
+      - text: Before readiness
+        why: The instance must not serve wrong bytes.
+        correct: true
+  - id: a8-container-build-and-startup-08
     type: output
     prompt: What does this print?
     code: |
-      def valid_tensor_contract(name, dtype, shape, width):
-          return name == "features" and dtype == "float32" and len(shape) == 2 and shape[0] > 0 and shape[1] == width
+      def startup_status(process_alive, loaded_digest, expected_digest, schema_valid):
+          live = bool(process_alive)
+          ready = live and schema_valid and loaded_digest is not None and loaded_digest == expected_digest
+          return {"live":live,"ready":ready}
 
-      print(valid_tensor_contract("features", "float32", (2, 3), 2))
+      print(startup_status(True, "same", "same", False)["ready"])
     answer: "False"
-    explanation: The feature width is three and the expected width is two.
+    explanation: A matching digest does not override schema failure.

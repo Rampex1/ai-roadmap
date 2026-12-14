@@ -1,52 +1,38 @@
 ---
-title: "Measuring fairness: rates per group"
+title: "Measuring fairness and its trade-offs"
 module: f11
 order: 3
-estMinutes: 15
+estMinutes: 6
 objectives:
-  - "Build a confusion matrix per group and compute selection rate, true positive rate, false positive rate and precision from it"
-  - "Define demographic parity, equal opportunity and equalized odds, and compute the gap for each"
-  - "Choose which fairness criterion fits a given decision, and explain what each one ignores"
+  - "Read selection rate, true positive rate, false positive rate and precision from a per-group confusion matrix"
+  - "Explain demographic parity, equal opportunity, equalized odds and calibration, and choose which fits a given decision"
+  - "Explain why, when base rates differ, no imperfect model can satisfy every fairness criterion at once"
+  - "Compare data, training and threshold mitigations and what each costs"
 goDeeper: attacking-discrimination-ml
 ---
 import Term from '@/components/Term.astro';
 import Figure from '@/components/Figure.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 import cmImg from '@/assets/diagrams/f11-confusion-matrix.svg';
 
-"Is the model fair?" is too vague to answer. "Does the model approve qualified applicants from both
-groups at the same rate?" is a question you can answer with a few lines of numpy. This lesson turns
-fairness into numbers: a few rates computed **separately for each group**, and a few ways of comparing
-them.
+"Is the model fair?" is too vague. "Does it approve qualified applicants from both groups at the same
+rate?" can be answered. This lesson turns fairness into rates computed **separately for each group**, and
+shows why you cannot make them all equal at once. The running example is loan approval: an applicant
+would repay or default, and the model approves or rejects.
 
-The running example is loan approval. Each applicant has an actual outcome $y$ (1 if they would repay,
-0 if they would default) and a prediction $\hat{y}$ (1 = approve, 0 = reject). The hat means "predicted".
-Every applicant also belongs to a group $A$, such as a gender or an age band.
+## Rates per group
 
-## The confusion matrix, per group
-
-For binary predictions, every person lands in one of four cells of a <Term id="confusion-matrix" />:
+Every person lands in one cell of a <Term id="confusion-matrix" />. Build one matrix per group:
 
 <Figure src={cmImg} alt="A two by two confusion matrix: actual positive and predicted positive is a true positive, actual positive and predicted negative a false negative, actual negative and predicted positive a false positive, actual negative and predicted negative a true negative. TPR is computed along the actual positive row, FPR along the actual negative row, and precision down the predicted positive column." caption="The four cells and the rates built from them. Compute one matrix per group." />
 
-The rates are conditional probabilities, exactly as in [F5's conditional probability lesson](/foundations/f5/conditional-probability/),
-each computed inside one group:
+| Rate | Formula | Loan meaning |
+|---|---|---|
+| **Selection rate** | $(TP + FP) / n$ | share of applicants approved |
+| **True positive rate** (TPR) | $TP / (TP + FN)$ | share of good payers approved |
+| **False positive rate** (FPR) | $FP / (FP + TN)$ | share of defaulters approved |
+| **Precision** | $TP / (TP + FP)$ | share of approvals that repay |
 
-| Rate | Formula | Conditional probability | Loan meaning |
-|---|---|---|---|
-| **Selection rate** | $\frac{TP + FP}{n}$ | $P(\hat{y} = 1)$ | share of applicants approved |
-| **True positive rate** (TPR, recall) | $\frac{TP}{TP + FN}$ | $P(\hat{y} = 1 \mid y = 1)$ | share of good payers who get approved |
-| **False positive rate** (FPR) | $\frac{FP}{FP + TN}$ | $P(\hat{y} = 1 \mid y = 0)$ | share of defaulters who get approved |
-| **False negative rate** (FNR) | $\frac{FN}{TP + FN} = 1 - \text{TPR}$ | $P(\hat{y} = 0 \mid y = 1)$ | share of good payers wrongly rejected |
-| **Precision** (PPV) | $\frac{TP}{TP + FP}$ | $P(y = 1 \mid \hat{y} = 1)$ | share of approvals that repay |
-
-The TPR is the "sensitivity" from [Bayes' theorem](/foundations/f5/bayes-theorem/), and precision is the
-posterior that lesson warned about: it depends on the **base rate**, the share of actual positives in
-the group.
-
-### A worked example
-
-Ten applicants per group:
+Here $n$ is the group's size. A group's **base rate** is its share of actual positives (good payers).
 
 ```python
 import numpy as np
@@ -69,94 +55,63 @@ A TP FN FP TN: 5 1 1 3 | selection 0.6 TPR 0.83 FPR 0.25
 B TP FN FP TN: 2 2 1 5 | selection 0.3 TPR 0.5 FPR 0.17
 ```
 
-Overall accuracy is 80% for A and 70% for B, which sounds close. But a good payer from group A is
-approved $5/6 \approx 83\%$ of the time, and a good payer from group B only $2/4 = 50\%$. That gap is
-invisible in accuracy and is exactly what applicants experience.
+Accuracy is 80% for A and 70% for B, which sounds close. But a good payer from A is approved 83% of the
+time, and one from B only 50%: a gap accuracy hides, and exactly what applicants feel.
 
-## Three fairness criteria
+## Fairness criteria
 
-Each criterion says some rate should be (roughly) equal across groups. In probability notation, with
-$a$ and $b$ two groups:
+Each criterion says some rate should be roughly equal across groups:
 
-### Demographic parity (independence)
+- **<Term id="demographic-parity" cap />**: equal **selection rates** (0.6 versus 0.3 above). It ignores
+  who would repay, so it fits when you distrust the labels, or want proportional access, such as who sees
+  a job advert.
+- **Equal opportunity**: equal **TPR** (0.83 versus 0.50), so qualified people have the same chance. It
+  fits when approval is a benefit and you trust the labels.
+- **<Term id="equalized-odds" cap />**: equal TPR **and** equal FPR, so both errors fall evenly. It fits
+  when both hurt, as with fraud flags or criminal risk scores.
+- **<Term id="calibration" text="Calibration" /> within groups**: a score means the same in every group.
+  If 70% of A applicants scored 0.7 repay but only 47% of B applicants do, the score misleads about B.
 
-<Term id="demographic-parity" cap /> asks for equal **selection rates**:
+Read gaps with care: with only 4 actual positives (group B), one person moves the TPR by 25 points, so
+report counts next to rates, and pick the criterion **before** you look.
 
-$$
-P(\hat{y} = 1 \mid A = a) = P(\hat{y} = 1 \mid A = b)
-$$
+## You cannot have them all
 
-It ignores $y$ entirely. In the example the selection rates are 0.6 and 0.3, so the **demographic parity
-difference** is $0.6 - 0.3 = 0.3$ and the ratio is $0.3 / 0.6 = 0.5$. In US employment, a long-standing
-rule of thumb (the "four-fifths rule") treats a selection-rate ratio below 0.8 as a sign of possible
-adverse impact worth investigating; it is a screening heuristic, not a definition of fairness.
+In 2016 ProPublica [analysed the COMPAS risk score](https://www.propublica.org/article/machine-bias-risk-assessments-in-criminal-sentencing),
+used in some US courts. Among defendants who did **not** reoffend, Black defendants had been labelled
+higher risk nearly twice as often as White ones (44.9% versus 23.5%): unequal false positive rates. The
+maker replied that a given score meant similar reoffending rates in both groups. Both held for the same
+data, and researchers ([Kleinberg and colleagues](https://arxiv.org/abs/1609.05807);
+[Chouldechova](https://arxiv.org/abs/1703.00056)) showed why: **if base rates differ and the model is
+imperfect, equal precision (or calibration) and equal error rates cannot all hold.**
 
-**When it fits:** when you believe the outcome labels themselves are biased, or when the goal is
-proportional access (for example, who is shown a job advert). **What it ignores:** if base rates really
-differ, forcing equal selection usually means approving people with different chances of repaying.
+A worked example. Group A has 500 good payers in 1,000; group B has 200. Give the model TPR 0.8 and
+precision 0.8 in both. In A that means 400 true approvals and 100 false ones among 500 defaulters: FPR
+0.20. In B, 160 true and 40 false among 800 defaulters: FPR 0.05. Selection rates (0.5 and 0.2) differ
+too, so demographic parity fails as well. Raise B's FPR to 0.20 to match, and B's precision drops to 0.5.
+Whichever pair you fix, another rate moves.
 
-### Equal opportunity
-
-**Equal opportunity** asks for equal **true positive rates**: qualified people have the same chance of
-being approved, whatever their group.
-
-$$
-P(\hat{y} = 1 \mid y = 1, A = a) = P(\hat{y} = 1 \mid y = 1, A = b)
-$$
-
-In the example, TPRs are 0.83 and 0.50: a gap of 0.33.
-
-**When it fits:** when a positive decision is a benefit (a loan, a job, a scholarship) and you trust the
-labels. **What it ignores:** what happens to the negatives.
-
-### Equalized odds (separation)
-
-<Term id="equalized-odds" cap /> asks for equal TPR **and** equal FPR. It conditions on the true outcome, so
-the model's errors are spread evenly: the same miss rate and the same false-alarm rate in every group.
-In the example the FPRs are 0.25 and 0.17, so both gaps are non-zero. A common single number is the
-larger of the two gaps, here $\max(0.33, 0.08) = 0.33$.
-
-**When it fits:** when both kinds of error harm people, as in risk scores used in criminal justice or
-fraud flags. **What it ignores:** whether a given score means the same thing in each group, which is the
-next lesson's topic, calibration.
-
-:::note[Group fairness versus individual fairness]
-All three criteria are **group** fairness: they compare averages over groups. **Individual** fairness
-says similar people should be treated similarly. It is appealing but needs a definition of "similar",
-which is itself a value judgement. This module sticks to group metrics, which are what audits use in
-practice.
+:::caution[A choice, not a bug]
+**Someone must choose** which criterion matters for this decision, a value judgement about which errors
+hurt whom. Make it explicitly and write it down.
 :::
 
-## Reading the numbers carefully
+## Mitigation: three places to intervene
 
-- **Small groups make noisy rates.** A TPR based on 4 positives (group B above) can swing by 25 points if
-  one person changes. In real audits, report the counts next to the rates, and use the
-  [bootstrap from F5](/foundations/f5/estimation-and-the-bootstrap/) to put an interval on each gap.
-- **Pick the criterion before you look.** With several metrics and several groups, some gap will look
-  large by chance. Decide which harm matters for the decision first.
-- **Fairness is about decisions, not just scores.** The same score with a different threshold gives
-  different rates. Every number in this lesson is for one threshold.
-- **Intersections matter.** Gender Shades found the largest errors for darker-skinned women, a group that
-  looks less extreme when you check gender alone or skin type alone. Check combinations when you have the
-  data.
+| Stage | Idea | Trade-off |
+|---|---|---|
+| **Pre-processing** | Fix the data: collect more for small groups, reweight examples, choose a better target | often the real fix, but slow |
+| **In-processing** | Add a fairness penalty or constraint to the training loss | needs control of training; usually costs some accuracy |
+| **Post-processing** | Use a **different threshold per group** | works on any model, but uses group at decision time |
 
-:::tip[Libraries exist, but compute it once by hand]
-Toolkits such as Fairlearn (with its `MetricFrame`) compute all of these per group. Writing them yourself
-once, as below, means you will know exactly what the library reports and where the edge cases are, such
-as a group with no positives.
-:::
-
-<CodeExercise id="f11-measuring-fairness-01" />
-
-<CodeExercise id="f11-measuring-fairness-02" />
+Lowering B's threshold approves more of B's good payers, raising its TPR, but also more defaulters: B's
+FPR rises and its precision falls. Treating groups differently can also be legally restricted, so this is
+the organisation's decision, not just the engineer's.
 
 ## Summary
 
-- Compute a confusion matrix per group. Selection rate, TPR, FPR and precision are conditional
-  probabilities within that group.
-- **Demographic parity**: equal selection rates. **Equal opportunity**: equal TPR. **Equalized odds**:
-  equal TPR and equal FPR.
-- Report gaps (differences) or ratios. In the example, the demographic parity difference is 0.3 and the
-  equal opportunity gap is 0.33, while accuracy differs by only 10 points.
-- Each criterion encodes a view of which errors matter; choose for the decision at hand, and report counts
-  because small groups give noisy rates.
+- Compute selection rate, TPR, FPR and precision per group.
+- Demographic parity equalises selection rates, equal opportunity TPR, equalized odds TPR and FPR;
+  calibration asks that a score mean the same in every group.
+- With different base rates and an imperfect model these cannot all hold, as COMPAS showed. Choose explicitly.
+- Mitigations act on the data, the training or the thresholds, and each trades something away.

@@ -19,12 +19,6 @@ items:
     answer: 3
     tol: 0
     explanation: "The square is smallest (zero) at w = 3. The minimum value is 1, but argmin asks where it happens, which is w = 3."
-  - id: f6-what-is-optimisation-03
-    type: numeric
-    prompt: "For $L(w) = (w - 3)^2 + 1$, what is $\\min_w L(w)$?"
-    answer: 1
-    tol: 0
-    explanation: "min returns the value of the function at its lowest point: (3 - 3)² + 1 = 1."
   - id: f6-what-is-optimisation-04
     type: mcq
     prompt: "You want the parameters that **maximise** a function $g(\\boldsymbol{\\theta})$, but your library only minimises. What do you minimise?"
@@ -94,17 +88,6 @@ items:
       - text: "x²"
         correct: true
         why: Its second derivative is 2, never negative.
-  - id: f6-what-is-optimisation-09
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      f = np.array([5, 2, 4, 1, 3, 0])
-      inner = f[1:-1]
-      is_min = (inner < f[:-2]) & (inner < f[2:])
-      print(np.nonzero(is_min)[0] + 1, np.argmin(f))
-    answer: "[1 3] 5"
-    explanation: "Interior points 2 (index 1) and 1 (index 3) are lower than both neighbours. The last value 0 is the smallest overall but has only one neighbour, so it is not counted as an interior local minimum, yet argmin finds it at index 5."
   - id: f6-what-is-optimisation-10
     type: mcq
     prompt: "Which loss is **not** convex in its parameters?"

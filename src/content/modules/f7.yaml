@@ -4,6 +4,7 @@ title: "Classical ML"
 order: 8
 prereqs: ["f5", "f6"]
 objectives:
-  - "Train and evaluate linear and logistic regression"
-  - "Use train/validation/test splits and cross-validation"
-  - "Diagnose overfitting with bias and variance"
+  - "Frame a task as supervised or unsupervised, regression or classification, and read scikit-learn's fit/predict code"
+  - "Use train, validation and test sets and cross-validation to diagnose overfitting and choose hyperparameters honestly"
+  - "Choose classification metrics and a decision threshold from the cost of each kind of mistake"
+  - "Recognise data leakage and explain how pipelines guard against it"

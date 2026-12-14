@@ -89,16 +89,3 @@ items:
         why: A vote is evidence of agreement only.
       - text: Each sample checked a different source
         why: Sampling alone does not retrieve sources.
-  - id: c1-limits-and-mitigations-09
-    type: output
-    prompt: What does this print when exact checking requires a unanimous vote?
-    code: |
-      answers = ["22", "22", "21"]
-      print(answers[0] if len(set(answers)) == 1 else "abstain")
-    answer: "abstain"
-    explanation: The set has two unique values, so the rule abstains.
-  - id: c1-limits-and-mitigations-10
-    type: cloze
-    prompt: Supplying source passages and requiring the model to base its answer on them is called ______.
-    accept: [ "grounding", "source grounding", "retrieval grounding", "grounded generation" ]
-    explanation: Grounding ties the generated answer to supplied evidence.

@@ -11,18 +11,6 @@ items:
         why: Labels are needed for that conclusion.
       - text: That every returned score is wrong
         why: Successful predictions require separate assessment.
-  - id: a10-monitor-service-and-data-02
-    type: mcq
-    prompt: Is a valid review outcome a failed request here?
-    explanation: The service returned its documented outcome.
-    options:
-      - text: No, review is an accepted decision
-        why: The service returned its documented outcome.
-        correct: true
-      - text: Yes, all fallback decisions are unavailable responses
-        why: Availability and policy differ.
-      - text: Only if the version changed
-        why: Version does not define failure.
   - id: a10-monitor-service-and-data-03
     type: mcq
     prompt: Why report metrics by version?
@@ -35,18 +23,6 @@ items:
         why: Windows still matter.
       - text: It guarantees equal traffic proportions
         why: Assignment can vary.
-  - id: a10-monitor-service-and-data-04
-    type: mcq
-    prompt: What denominator is needed for service failure rate?
-    explanation: Failures are among attempts.
-    options:
-      - text: All attempted requests in the window
-        why: Failures are among attempts.
-        correct: true
-      - text: Only successful requests
-        why: That excludes the failed population.
-      - text: Only known positive labels
-        why: Those are for predictive metrics.
   - id: a10-monitor-service-and-data-05
     type: multi
     prompt: Which are useful without labels?
@@ -60,35 +36,58 @@ items:
         correct: true
       - text: Final accuracy for pending outcomes
         why: Accuracy needs labels.
-  - id: a10-monitor-service-and-data-06
-    type: cloze
-    prompt: A bounded traffic interval is an observation ______.
-    accept:
-      - window
-      - serving window
-    explanation: Signals can be compared across defined windows.
-  - id: a10-monitor-service-and-data-07
-    type: order
-    prompt: Order a serving report.
-    items:
-      - Define time window and version
-      - Collect status and routing outcomes
-      - Aggregate attempts and other counts
-      - Compare against an operational baseline
-    explanation: Counts and scope precede interpretation.
-  - id: a10-monitor-service-and-data-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def window_counts(rows):
-          output = {}
-          for version, status, review in rows:
-              counts = output.setdefault(version, {"attempted":0,"failed":0,"reviewed":0})
-              counts["attempted"] += 1
-              counts["failed"] += status != "ok"
-              counts["reviewed"] += status == "ok" and review
-          return output
-
-      print(window_counts([("v1", "ok", False)])["v1"]["reviewed"])
-    answer: "0"
-    explanation: The successful outcome was not a review.
+  - id: a10-measure-input-drift-01
+    type: mcq
+    prompt: Why normalise separate histograms?
+    explanation: The comparison concerns distribution proportions.
+    options:
+      - text: Counts may all be negative
+        why: Inputs are nonnegative counts.
+      - text: Normalisation supplies labels
+        why: It only converts counts to mass.
+      - text: Request volumes can differ
+        why: The comparison concerns distribution proportions.
+        correct: true
+  - id: a10-measure-input-drift-02
+    type: mcq
+    prompt: What is the distance for disjoint categorical distributions?
+    explanation: All mass differs across the union.
+    options:
+      - text: One
+        why: All mass differs across the union.
+        correct: true
+      - text: Zero
+        why: Zero requires identical masses.
+      - text: Unknown whenever categories differ
+        why: The union supports missing category values.
+  - id: a10-measure-input-drift-03
+    type: mcq
+    prompt: What can a large input distance establish?
+    explanation: It is descriptive of that feature and window.
+    options:
+      - text: The measured feature distribution changed
+        why: It is descriptive of that feature and window.
+        correct: true
+      - text: The model must be retrained immediately
+        why: Quality implications need investigation.
+      - text: The true label rules changed for sure
+        why: Input distributions cannot prove concept drift.
+  - id: a10-measure-input-drift-05
+    type: multi
+    prompt: Which explain a distribution change without proven quality loss?
+    explanation: Different cohorts can have different feature distributions. The same raw input can be represented differently.
+    options:
+      - text: A traffic mix shift
+        why: Different cohorts can have different feature distributions.
+        correct: true
+      - text: A preprocessing rollout
+        why: The same raw input can be represented differently.
+        correct: true
+      - text: A proven score decline without any evaluation
+        why: A decline first needs outcome evidence.
+  - id: a10-monitor-service-and-data-09
+    type: numeric
+    prompt: "A feature's shares in the reference window are A 0.6, B 0.4, C 0. In the current window they are A 0.4, B 0.2, C 0.4. What is the total variation distance?"
+    answer: 0.4
+    tol: 0.001
+    explanation: "The absolute differences are 0.2, 0.2 and 0.4, summing to 0.8. Half of that is 0.4."

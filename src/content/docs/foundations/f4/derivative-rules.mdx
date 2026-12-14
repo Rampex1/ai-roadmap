@@ -1,100 +1,78 @@
 ---
-title: "Derivative rules, exponentials and logarithms"
+title: "Derivative rules, exp, log and numerical checks"
 module: f4
-order: 3
-estMinutes: 14
+order: 2
+estMinutes: 4
 objectives:
-  - "Differentiate polynomials with the power, constant multiple and sum rules"
-  - "Apply the product and quotient rules to simple functions"
-  - "State the derivatives of e^x and ln x, and explain why these functions appear throughout ML"
+  - "Recognise the power, sum and product rules and the derivatives of e^x and ln x"
+  - "Explain why exponentials and logs appear throughout ML, including log-probabilities"
+  - "Explain how a central difference checks a derivative, and why h should not be tiny"
 goDeeper: 3b1b-essence-calculus
 ---
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-Working out every <Term id="derivative" /> from the limit definition would be slow. Instead, a
-handful of rules, each proved once from the definition, cover almost every function you will meet.
-This lesson keeps the rules light: you need to recognise them and use them on small examples, because
-in practice libraries like PyTorch apply them for you.
+A handful of rules cover almost every function, and libraries like PyTorch apply them for you. You
+need to recognise them, know why $e^x$ and $\ln x$ are everywhere, and know how to check a derivative.
 
-## The basic rules
+## The rules
 
-| Rule | Function | Derivative |
+| Function | Derivative | In words |
 |---|---|---|
-| Constant | $c$ | $0$ |
-| Power | $x^n$ | $n\,x^{n-1}$ |
-| Constant multiple | $c\,f(x)$ | $c\,f'(x)$ |
-| Sum | $f(x) + g(x)$ | $f'(x) + g'(x)$ |
+| $c$ | $0$ | a constant does not change |
+| $x^n$ | $n\,x^{n-1}$ | bring the power down, reduce it by one |
+| $c\,f(x)$ | $c\,f'(x)$ | constant factors ride along |
+| $f(x) + g(x)$ | $f'(x) + g'(x)$ | differentiate term by term |
+| $f(x)\,g(x)$ | $f'(x)\,g(x) + f(x)\,g'(x)$ | product rule: *not* $f'g'$ |
+| $e^x$ | $e^x$ | its own derivative |
+| $\ln x$ | $\frac{1}{x}$ | defined only for $x > 0$ |
 
-Here $c$ and $n$ stand for fixed numbers. In words:
+Here $c$ and $n$ are fixed numbers. Example: $3x^4 - 2x + 5$ has derivative $12x^3 - 2$.
 
-- A constant does not change, so its rate of change is 0.
-- **Power rule:** bring the power down in front, then reduce the power by one. $x^2 \to 2x$ (matching
-  the last lesson), $x^3 \to 3x^2$, and $x = x^1 \to 1$. It works for any power, including negative
-  and fractional ones: $\sqrt{x} = x^{1/2} \to \frac{1}{2}x^{-1/2} = \frac{1}{2\sqrt{x}}$, and
-  $\frac{1}{x} = x^{-1} \to -x^{-2}$.
-- Constant factors ride along, and a sum is differentiated term by term.
+:::caution[Common slip]
+$\frac{d}{dx}e^x$ is $e^x$, **not** $x\,e^{x-1}$. The power rule is for a fixed power; in $e^x$ the
+variable *is* the power.
+:::
 
-**Worked example.** $f(x) = 3x^4 - 2x + 5$.
+## Why $e^x$ and $\ln x$ are everywhere in ML
 
-$$
-f'(x) = 3 \cdot 4x^3 - 2 \cdot 1 + 0 = 12x^3 - 2
-$$
+$e \approx 2.718$, and $e^x$ (`np.exp`) is always positive. $\ln x$ (`np.log`) undoes it.
 
-At $x = 1$ the slope is $12 - 2 = 10$.
+- **Scores into probabilities.** $e^z$ turns any score into a positive number. The sigmoid
+  ([next lesson](/foundations/f4/chain-rule/)) and softmax are built this way.
+- **Cheap derivatives.** $e^x$ and $\ln x$ have short derivatives, so log-based losses have short,
+  cheap gradients.
+- **Logs turn products into sums:** $\ln(ab) = \ln a + \ln b$.
 
-## Product and quotient rules
-
-When two functions are multiplied, the derivative is *not* the product of the derivatives. The
-**product rule** is
-
-$$
-\big(f(x)\,g(x)\big)' = f'(x)\,g(x) + f(x)\,g'(x)
-$$
-
-Intuition: picture a rectangle with sides $f$ and $g$. If both sides grow a little, the area grows by
-(change in $f$) × $g$ plus $f$ × (change in $g$), plus a tiny corner piece that vanishes in the limit.
-
-The **quotient rule**, for one function divided by another, is
-
-$$
-\left(\frac{f(x)}{g(x)}\right)' = \frac{f'(x)\,g(x) - f(x)\,g'(x)}{g(x)^2}
-$$
-
-**Worked example.** $\frac{x}{1 + x^2}$: here $f = x$, $f' = 1$, $g = 1 + x^2$, $g' = 2x$:
-
-$$
-\frac{1 \cdot (1 + x^2) - x \cdot 2x}{(1 + x^2)^2} = \frac{1 - x^2}{(1 + x^2)^2}
-$$
-
-You will use the quotient rule rarely. It is listed so you recognise it.
-
-## The exponential function $e^x$
-
-The number $e \approx 2.71828$ is chosen to make one thing true: the function $e^x$ is its own
-derivative.
-
-$$
-\frac{d}{dx} e^x = e^x
-$$
-
-At every point, the slope of $e^x$ equals its height. It grows in proportion to its size, which is
-the definition of exponential growth. In NumPy it is `np.exp`, and it is always positive:
+That last one matters because the probability of a whole dataset is a product of many small numbers,
+which underflows to 0.0. Adding logs stays usable:
 
 ```python
 import numpy as np
-print(np.exp([-2.0, 0.0, 2.0]))
-print(np.log([0.5, 1.0, np.e, 100.0]))
+
+p = np.full(1000, 0.01)     # 1000 independent events, each with probability 0.01
+print(np.prod(p))           # multiply the probabilities
+print(np.sum(np.log(p)))    # add their logs instead
 ```
 
 ```text title="Output"
-[0.13533528 1.         7.3890561 ]
-[-0.69314718  0.          1.          4.60517019]
+0.0
+-4605.17018598809
 ```
 
-**Product rule with $e^x$.** For $x^2 e^x$: $f = x^2$, $f' = 2x$, $g = e^x$, $g' = e^x$, so the
-derivative is $2x\,e^x + x^2 e^x$. You can check a result like this numerically by computing a secant
-slope over a tiny interval on both sides (lesson 5 explains why this works so well):
+Because $\ln$ is increasing, making $\ln p$ bigger is the same as making $p$ bigger. That is why
+losses such as cross-entropy (F5) are written with logs.
+
+## Checking a derivative numerically
+
+A computer cannot take a limit, but it can use a small $h$. The **central difference**,
+a <Term id="finite-difference" /> approximation, samples one step on each side:
+
+$$
+f'(x) \approx \frac{f(x + h) - f(x - h)}{2h}
+$$
+
+It beats the one-sided $\frac{f(x + h) - f(x)}{h}$ because the errors on the two sides mostly cancel.
+Here it checks the product rule on $x^2 e^x$:
 
 ```python
 import math
@@ -115,62 +93,23 @@ rule:    8.154845
 numeric: 8.154845
 ```
 
-## The natural logarithm $\ln x$
+Nobody trains with this: it costs two function calls per input, hopeless for a million parameters.
+It is for **gradient checking**: comparing a hand-derived or coded derivative against the numerical
+one. A gradient with a wrong sign still runs; it just trains badly. Good habits:
 
-$\ln x$ (`np.log` in NumPy) undoes $e^x$: $\ln(e^x) = x$ and $e^{\ln x} = x$. It is defined only for
-$x > 0$. Its derivative is
-
-$$
-\frac{d}{dx}\ln x = \frac{1}{x}
-$$
-
-Two properties of logs do a lot of work in ML:
-
-- $\ln(ab) = \ln a + \ln b$: logs turn **products into sums**.
-- $\ln$ is increasing, so making $\ln p$ bigger is the same as making $p$ bigger.
-
-## Why exponentials and logs are everywhere in ML
-
-- **Turning scores into probabilities.** $e^z$ is positive for every $z$, so it can turn any score
-  into a positive number. The sigmoid $\frac{1}{1 + e^{-z}}$ (next lesson) and softmax (F9) are built
-  this way.
-- **Products of probabilities underflow.** The probability of a whole dataset is a product of many
-  small numbers, which quickly becomes 0.0 in floating point. Adding logs instead is stable:
-
-```python
-import numpy as np
-
-p = np.full(1000, 0.01)     # 1000 independent events, each with probability 0.01
-print(np.prod(p))           # multiply the probabilities
-print(np.sum(np.log(p)))    # add their logs instead
-```
-
-```text title="Output"
-0.0
--4605.17018598809
-```
-
-The true product is $10^{-2000}$, far smaller than the smallest positive float (about $5 \times 10^{-324}$), so it
-rounds to 0.0 and every comparison is lost. The sum of logs is a perfectly ordinary number. This is
-why ML losses such as cross-entropy (F5) are written with logs.
-
-- **Simple derivatives.** Because $\frac{d}{dx}\ln x = \frac{1}{x}$ and $e^x$ is its own derivative,
-  the gradients of log-based losses come out short and cheap to compute.
-
-:::caution[Common slip]
-$\frac{d}{dx}e^x$ is $e^x$, **not** $x\,e^{x-1}$. The power rule is for $x^n$ with a fixed power; in
-$e^x$ the variable *is* the power.
-:::
-
-## Try it
-
-<CodeExercise id="f4-derivative-rules-01" />
-
-<CodeExercise id="f4-derivative-rules-02" />
+- Use $h$ around $10^{-5}$. Much smaller is *worse*: floats keep about 16 digits, so $f(x + h)$ and
+  $f(x - h)$ become nearly equal and their difference is mostly rounding noise, which dividing by a
+  tiny $h$ blows up.
+- Check at several random points, not one special value (a missing factor of $x$ is invisible at
+  $x = 1$).
+- Compare with **relative error**, the difference divided by the size of the values. Around $10^{-6}$
+  or below is a pass; $10^{-2}$ or more is almost certainly a bug.
 
 ## Summary
 
-- Power rule $x^n \to n x^{n-1}$; constants vanish; constant factors and sums pass straight through.
-- Product rule: $(fg)' = f'g + fg'$. Quotient rule: $(f/g)' = (f'g - fg')/g^2$.
-- $\frac{d}{dx}e^x = e^x$ and $\frac{d}{dx}\ln x = \frac{1}{x}$.
-- $e^x$ makes scores positive; $\ln$ turns products into sums and keeps tiny probabilities usable.
+- Power rule $x^n \to n x^{n-1}$; constants vanish; sums and constant factors pass through; products
+  use $f'g + fg'$.
+- $\frac{d}{dx}e^x = e^x$ and $\frac{d}{dx}\ln x = \frac{1}{x}$. Logs turn products into sums and keep
+  tiny probabilities usable.
+- The central difference $\frac{f(x + h) - f(x - h)}{2h}$ checks derivatives; use $h \approx 10^{-5}$
+  and several points.

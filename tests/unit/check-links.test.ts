@@ -24,7 +24,7 @@ const BASE: Record<string, string> = {
   '_astro/app.js': 'console.log(1)',
   '_astro/style.css': 'body{}',
   'img/logo.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>',
-  'homework/f0.ipynb': '{}',
+  'data/f0.csv': 'a,b',
 };
 
 function dist(extra: Record<string, string>): string {
@@ -61,7 +61,7 @@ describe('checkLinks', () => {
   });
 
   it('accepts a link to an exact file', async () => {
-    expect(await errorsFor(linksPage('<a href="/about.html">a</a><a href="/homework/f0.ipynb">nb</a>'))).toEqual([]);
+    expect(await errorsFor(linksPage('<a href="/about.html">a</a><a href="/data/f0.csv">csv</a>'))).toEqual([]);
   });
 
   it('accepts links with a #hash', async () => {

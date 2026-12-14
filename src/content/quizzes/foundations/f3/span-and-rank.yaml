@@ -27,12 +27,6 @@ items:
       - text: (1, 2, 3), (2, 4, 6)
         correct: true
         why: The second is twice the first.
-  - id: f3-span-and-rank-03
-    type: numeric
-    prompt: "What is the rank of $\\begin{pmatrix} 1 & 2 & 3 \\\\ 2 & 4 & 6 \\end{pmatrix}$?"
-    answer: 1
-    tol: 0
-    explanation: "The second row is twice the first, so there is only one independent row (and so one independent column)."
   - id: f3-span-and-rank-04
     type: numeric
     prompt: "A matrix has shape $5 \\times 3$. What is the largest rank it can have?"
@@ -62,12 +56,6 @@ items:
         why: A row can be a combination of other rows without being zero.
       - text: It is invertible, because 3 is close to 4
         why: Square matrices need full rank to be invertible.
-  - id: f3-span-and-rank-07
-    type: numeric
-    prompt: "In the basis $\\mathbf{b}_1 = (1, 0)$, $\\mathbf{b}_2 = (1, 1)$, the vector $(5, 2)$ has coordinates $(c_1, c_2)$. What is $c_1$?"
-    answer: 3
-    tol: 1e-9
-    explanation: "$c_1(1, 0) + c_2(1, 1) = (c_1 + c_2, c_2) = (5, 2)$, so $c_2 = 2$ and $c_1 = 3$."
   - id: f3-span-and-rank-08
     type: mcq
     prompt: "A data matrix $X$ has 1000 rows and 6 columns, but `np.linalg.matrix_rank(X)` is 5. What is the most likely cause?"

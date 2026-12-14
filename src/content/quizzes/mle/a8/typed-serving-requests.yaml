@@ -47,47 +47,52 @@ items:
         why: That belongs to transport.
       - text: Parsing transport headers
         why: Dependency on HTTP is intrinsic there.
-  - id: a8-typed-serving-requests-05
-    type: multi
-    prompt: Which belong in a public schema?
-    explanation: Clients can build valid requests. These affect adapter behaviour.
+  - id: a8-serve-versioned-predictions-01
+    type: mcq
+    prompt: What status represents a ready service returning a review decision here?
+    explanation: Review is a documented outcome.
     options:
-      - text: A secret environment variable value
-        why: Credentials do not belong in the API contract.
-      - text: Named fields and ranges
-        why: Clients can build valid requests.
+      - text: "200"
+        why: Review is a documented outcome.
         correct: true
-      - text: Shape and type policy
-        why: These affect adapter behaviour.
+      - text: "503"
+        why: That indicates unavailability.
+      - text: "400"
+        why: The request is valid.
+  - id: a8-serve-versioned-predictions-02
+    type: mcq
+    prompt: Why distinguish 503 from review?
+    explanation: They require different follow-up.
+    options:
+      - text: Clients must tell unavailable service from an intentional policy decision
+        why: They require different follow-up.
         correct: true
-  - id: a8-typed-serving-requests-06
-    type: cloze
-    prompt: A documented input shape and types form a request ______.
-    accept:
-      - schema
-      - contract
-    explanation: The schema states the expected request representation.
-  - id: a8-typed-serving-requests-07
-    type: order
-    prompt: Order one prediction request.
-    items:
-      - Receive request body
-      - Validate shape and types
-      - Transform and predict
-      - Return versioned response
-    explanation: Only valid input reaches inference.
-  - id: a8-typed-serving-requests-08
+      - text: Both statuses always mean the same thing
+        why: One is an error and one is an outcome.
+      - text: Review requires returning false probability estimates
+        why: Score can be absent.
+  - id: a8-serve-versioned-predictions-03
+    type: mcq
+    prompt: Why avoid echoing raw request fields?
+    explanation: Limit the response contract to needed fields.
+    options:
+      - text: They may include unnecessary or sensitive data
+        why: Limit the response contract to needed fields.
+        correct: true
+      - text: The model cannot handle text anywhere
+        why: Response content is separate.
+      - text: A version requires every input value
+        why: Identity is independent of request content.
+  - id: a8-serve-versioned-predictions-08
     type: output
     prompt: What does this print?
     code: |
-      def parse_serving_request(payload):
-          if not isinstance(payload,dict) or set(payload) != {"visits","tenure_days"}:
-              raise ValueError("unexpected request shape")
-          visits, tenure = payload["visits"], payload["tenure_days"]
-          if type(visits) is not int or not 0 <= visits <= 1000 or type(tenure) is not int or not 0 <= tenure <= 36500:
-              raise ValueError("invalid feature value")
-          return [visits,tenure]
+      def prediction_response(ready, score, threshold, version):
+          if not ready:
+              return 503, {"error":"model_unavailable"}
+          decision = "review" if score is None else "urgent" if score >= threshold else "standard"
+          return 200, {"decision":decision,"score":score,"model_version":version}
 
-      print(parse_serving_request({"visits": 10, "tenure_days": 50})[1])
-    answer: "50"
-    explanation: Index one is tenure_days.
+      print(prediction_response(False, None, 0.5, "v3")[0])
+    answer: "503"
+    explanation: The unready service returns 503.

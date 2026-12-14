@@ -47,25 +47,6 @@ items:
       - text: Use the same target splits and metric
         why: The candidate regimes face comparable cases.
         correct: true
-  - id: a2-freeze-and-fine-tune-05
-    type: multi
-    prompt: Which should be checked when a backbone is frozen?
-    explanation: Only intended variables should update. Evaluation mode can keep feature behaviour fixed.
-    options:
-      - text: Optimiser membership
-        why: Only intended variables should update.
-        correct: true
-      - text: Module mode and stateful buffers
-        why: Evaluation mode can keep feature behaviour fixed.
-        correct: true
-      - text: Only the parameter file extension
-        why: The extension does not establish configuration.
-  - id: a2-freeze-and-fine-tune-06
-    type: cloze
-    prompt: Reusing a pretrained representation on another task is ______ learning.
-    accept:
-      - transfer
-    explanation: It carries features learned from a source dataset into a target task.
   - id: a2-freeze-and-fine-tune-07
     type: order
     prompt: Order one gradual fine-tuning comparison.
@@ -75,16 +56,40 @@ items:
       - Unfreeze selected groups and set learning rates
       - Compare both regimes on shared validation cases
     explanation: The head first adapts to the target output space.
-  - id: a2-freeze-and-fine-tune-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def learning_rate_plan(groups, head_rate, backbone_rate):
-          rates = {"head": head_rate, "backbone": backbone_rate}
-          if set(groups.values()) - rates.keys():
-              raise ValueError("unknown parameter group")
-          return {name: rates[group] for name, group in groups.items() if rates[group] > 0}
-
-      print(learning_rate_plan({"a":"head","b":"backbone"}, 0.02, 0.001))
-    answer: "{'a': 0.02, 'b': 0.001}"
-    explanation: Both groups have a positive rate.
+  - id: a2-checkpoints-and-augmentation-02
+    type: mcq
+    prompt: When should augmentation happen relative to splitting?
+    explanation: Derived examples should stay with their source.
+    options:
+      - text: After grouping and splitting original sources
+        why: Derived examples should stay with their source.
+        correct: true
+      - text: Before a random row split regardless of origin
+        why: This can place variants across splits.
+      - text: Only after final deployment
+        why: Augmentation is often a training input.
+  - id: a2-checkpoints-and-augmentation-03
+    type: mcq
+    prompt: Which augmentation can change a label?
+    explanation: The resulting arrow points right.
+    options:
+      - text: A harmless illumination change in this task
+        why: The direction may stay intact.
+      - text: Loading the original input unchanged
+        why: That preserves the original representation.
+      - text: Flipping an image with a left-arrow label
+        why: The resulting arrow points right.
+        correct: true
+  - id: a2-checkpoints-and-augmentation-05
+    type: multi
+    prompt: Which make an augmentation experiment interpretable?
+    explanation: It controls evaluation difficulty. It makes the manipulation reproducible.
+    options:
+      - text: Record transform configuration and seed
+        why: It makes the manipulation reproducible.
+        correct: true
+      - text: Swap both the split and metric silently
+        why: This confounds the comparison.
+      - text: Use the same validation cases
+        why: It controls evaluation difficulty.
+        correct: true

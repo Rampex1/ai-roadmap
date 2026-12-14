@@ -5,20 +5,6 @@ items:
     answer: 13836
     tol: 0
     explanation: 16,384 − 2,048 − 500 = 13,836. Reserve the output first, then fit the prompt.
-  - id: c1-context-windows-02
-    type: mcq
-    prompt: Why is "about 4 characters per token" a poor way to enforce a hard context limit?
-    explanation: The ratio holds roughly for English prose but varies widely for code, numbers, JSON and other languages, and between tokenisers. Count with the model's own tokeniser.
-    options:
-      - text: The ratio varies a lot with the kind of text and the tokeniser, so count with the model's tokeniser
-        correct: true
-        why: Code, numbers and many languages need far more tokens per character.
-      - text: Tokens are always exactly one word
-        why: Tokens are subword pieces.
-      - text: The ratio is exact but only for code
-        why: It is a rough rule for English prose.
-      - text: Characters do not count towards the window
-        why: Everything is counted in tokens, which come from characters.
   - id: c1-context-windows-03
     type: output
     prompt: What does this print?
@@ -62,12 +48,6 @@ items:
         why: The middle was the weakest position.
       - text: Duplicate every document to fill the window
         why: Irrelevant or repeated text is a distraction.
-  - id: c1-context-windows-06
-    type: numeric
-    prompt: Using TTFT = input ÷ prefill rate and total = TTFT + output ÷ decode rate, how many seconds does a request with 6,000 input tokens and 300 output tokens take, at 3,000 tokens/s prefill and 60 tokens/s decode?
-    answer: 7
-    tol: 0.01
-    explanation: TTFT = 6,000 / 3,000 = 2 s; decode = 300 / 60 = 5 s; total 7 s.
   - id: c1-context-windows-07
     type: mcq
     prompt: You want to make an assistant feel faster. Which change usually helps most?
@@ -112,12 +92,3 @@ items:
     answer: 7.5
     tol: 0.001
     explanation: Per request 0.003 + 0.0015 + 0.003 = 0.0075 dollars; times 1,000 is 7.50.
-  - id: c1-context-windows-11
-    type: order
-    prompt: Order these prompt parts for prefix reuse in an app where instructions and tools are shared across all users, reference documents are fixed per topic, and history is specific to each conversation.
-    explanation: Place the app-wide prefix first, then the topic-specific prefix and the conversation history. The newest message goes last.
-    items:
-      - Fixed instructions and tool definitions
-      - Reference documents for the current topic
-      - Conversation history so far
-      - The new user message

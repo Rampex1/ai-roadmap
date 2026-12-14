@@ -1,43 +1,61 @@
 ---
-title: Build a Gaussian VAE objective
+title: "VAEs and GANs: two ways to learn a generator"
 module: b9
 order: 1
-estMinutes: 8
+estMinutes: 3
 objectives:
-  - Compute the diagonal-Gaussian KL term
-  - Distinguish reconstruction likelihood from posterior regularisation
+  - "Explain the two terms of the VAE objective (the ELBO) and what the reparameterisation trick is for"
+  - "Explain how a GAN's generator and discriminator are trained against each other"
+  - "Explain why GAN papers use the non-saturating generator loss"
 goDeeper: vae-original-paper
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A variational autoencoder uses an encoder distribution q(z|x) to approximate an otherwise difficult posterior and a decoder p(x|z) to score reconstruction. The ELBO adds expected reconstruction log likelihood and subtracts a KL divergence from the encoder distribution to the prior. Minimise negative ELBO if your training loop expects a loss.
+A generative model learns to produce new samples, such as images, that look like its training data. Each
+family is defined by its training objective, so reading the objective is how you read the paper. This
+lesson covers variational autoencoders (VAEs) and GANs; the next covers diffusion models.
 
-For a diagonal Gaussian posterior with mean μ and log variance ℓ and prior N(0,I), the <Term id="gaussian-vae-objective" /> is half the sum of exp(ℓ)+μ²−1−ℓ across latent coordinates. For mean zero and log variance zero, the posterior equals the prior and this term becomes zero. Parameterising log variance keeps its exponential positive.
+## Variational autoencoders
 
-For reparameterisation, draw ε from a standard normal independently and compute z = μ + exp(ℓ/2)ε. This moves sampling noise outside the learned arguments so gradients can flow through μ and ℓ. Keep likelihood units and reduction explicit; averaging one term by latent width while summing the other changes their relative weight.
+A VAE has an encoder that maps an input $x$ to a distribution over a short code $z$, written
+$q(z \mid x)$, and a decoder $p(x \mid z)$ that turns a code back into data. Training maximises the <Term id="elbo" />
+(evidence lower bound), a lower bound on how likely the model finds the data:
 
-## Worked example
+$$
+\text{ELBO} = \mathbb{E}_{q(z \mid x)}\big[\log p(x \mid z)\big] - \mathrm{KL}\big(q(z \mid x)\,\|\,p(z)\big)
+$$
 
-Only the second coordinate has nonzero mean.
+The first term rewards good reconstructions. The second, a <Term id="kl-divergence" />, keeps the codes
+close to a simple prior $p(z)$, usually a standard normal, so that decoding a random draw from the prior
+gives realistic data. With a Gaussian encoder (mean $\mu_j$ and log variance $\ell_j$ for each code
+coordinate $j$), this <Term id="gaussian-vae-objective" /> has a closed form,
+$\tfrac12\sum_j (e^{\ell_j} + \mu_j^2 - 1 - \ell_j)$, which is zero exactly when the encoder matches the
+prior.
 
-```python
-def gaussian_kl(mean,log_variance):
-    from math import expm1
-    if len(mean)!=len(log_variance):
-        raise ValueError("misaligned posterior dimensions")
-    return 0.5*sum(expm1(logvar)+mu*mu-logvar for mu,logvar in zip(mean,log_variance))
+Sampling $z$ would block gradients, so VAEs use the **reparameterisation trick**: draw standard normal
+noise $\varepsilon$ separately and set $z = \mu + e^{\ell/2}\varepsilon$. Gradients then flow through
+$\mu$ and $\ell$.
 
-print(gaussian_kl([0,2],[0,0]))
-```
+## GANs
 
-```text title="Output"
-2.0
-```
+A GAN trains two networks against each other. The generator $G$ turns random noise $z$ into a sample;
+the discriminator $D$ is a classifier that scores how real a sample looks. $D$ learns to label real data
+1 and generated data 0, while $G$ learns to make $D$ call its samples real. Each step updates one
+network: the discriminator step treats generated samples as fixed inputs, and the generator step passes
+gradients back through $D$ without changing $D$'s weights.
 
-State how reconstruction and KL terms are reduced before comparing objectives.
+The original generator loss, $\log(1 - D(G(z)))$, has a flaw: early on $D$ easily rejects fakes, and the
+gradient almost vanishes, so $G$ barely learns. The <Term id="adversarial-generator-losses" /> minimises
+$-\log D(G(z))$ instead. It has the same goal but a strong gradient exactly when $G$ is losing, and most
+papers use it.
 
-## Try it
+A low discriminator loss says nothing about sample quality or diversity. GANs can collapse onto a few
+kinds of output, so judge them on held-out quality and coverage.
 
-<CodeExercise id="b9-gaussian-vae-objective-01" />
+## Summary
+
+- A VAE maximises reconstruction minus a KL to the prior; reparameterisation lets gradients through the
+  sampling.
+- A GAN alternates discriminator and generator updates; the non-saturating loss keeps the generator
+  learning early on.

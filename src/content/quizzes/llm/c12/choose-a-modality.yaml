@@ -60,36 +60,39 @@ items:
       - text: Timestamped text for spoken-word search
         why: It supports retrieval over speech.
         correct: true
-  - id: c12-choose-a-modality-06
-    type: cloze
-    prompt: An input that combines media types is ______.
-    accept:
-      - multimodal
-      - multi-modal
-      - "multi modal"
-    explanation: Multiple modalities can supply complementary information.
-  - id: c12-choose-a-modality-07
-    type: order
-    prompt: Order representation selection.
-    items:
-      - Identify the evidence the task needs
-      - Check which representations preserve it
-      - Choose an available representation
-      - Retain provenance for inspection
-    explanation: The required evidence determines the choice.
-  - id: c12-choose-a-modality-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def choose_input(media, need_layout, has_transcript):
-          if media == "text":
-              return "text"
-          if media not in {"image", "audio"}:
-              raise ValueError("unsupported media")
-          if not need_layout and has_transcript:
-              return "transcript"
-          return media
-
-      print(choose_input("audio", False, True))
-    answer: transcript
-    explanation: The available transcript suffices under the given requirements.
+  - id: c12-rank-across-modalities-01
+    type: mcq
+    prompt: What makes text/image similarity meaningful?
+    explanation: Their training aligns the two representations.
+    options:
+      - text: Only the same filename
+        why: Filenames do not define embeddings.
+      - text: Compatible aligned encoders
+        why: Their training aligns the two representations.
+        correct: true
+      - text: Only equal vector lengths
+        why: Dimension does not align coordinate meanings.
+  - id: c12-rank-across-modalities-02
+    type: mcq
+    prompt: What is dot product for two unit embeddings?
+    explanation: The lengths multiply to one.
+    options:
+      - text: Their cosine similarity
+        why: The lengths multiply to one.
+        correct: true
+      - text: Always zero
+        why: Their directions can align.
+      - text: A calibrated probability
+        why: A dot product is not a probability by default.
+  - id: c12-rank-across-modalities-03
+    type: mcq
+    prompt: Which is a useful hard negative?
+    explanation: It probes whether the relevant detail is captured.
+    options:
+      - text: Two lookalike schedules for different dates
+        why: It probes whether the relevant detail is captured.
+        correct: true
+      - text: An unrelated blank row only
+        why: Unrelated cases are often easier to separate.
+      - text: A duplicated correct answer labelled correct
+        why: That does not test confusion.

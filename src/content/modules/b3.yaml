@@ -4,7 +4,7 @@ title: "Backprop by hand"
 order: 4
 prereqs: ["b2"]
 objectives:
-  - Accumulate gradient contributions when a graph node has several consumers
-  - Derive and implement dense-layer gradients for a batched loss
-  - Compute stable softmax cross-entropy and its logit gradient
-  - Verify a manual gradient with centred differences
+  - Explain how backprop multiplies local derivatives and adds contributions from reused nodes
+  - Recognise the dense-layer gradient formulas and check them by shape
+  - Explain the softmax cross-entropy gradient and how it is kept numerically stable
+  - Judge how to verify a gradient with centred differences

@@ -4,6 +4,7 @@ title: "Linear algebra"
 order: 4
 prereqs: ["f2"]
 objectives:
-  - "Compute with vectors, matrices and matrix products"
-  - "Explain linear maps, rank, eigenvectors and SVD"
-  - "Read linear-algebra notation used in ML"
+  - "Explain vectors, dot products and cosine similarity, and why embeddings are compared by direction"
+  - "Read a matrix as a linear map, predict the shapes in matrix code, and explain why linear layers need activations"
+  - "Explain the determinant, inverse, rank and least squares in terms of what a matrix does to space"
+  - "Describe what eigenvectors, the SVD and PCA do, and spot common PCA pitfalls"

@@ -1,43 +1,51 @@
 ---
-title: Update a conjugate prior and predict
+title: Priors, posteriors and point estimates
 module: b2
 order: 1
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Derive posterior parameters from Bernoulli counts
-  - Use the posterior predictive probability for one new draw
+  - Explain how a Beta prior updates to a posterior with Bernoulli counts, and what the predictive probability is
+  - Distinguish the MLE, the MAP estimate and the posterior mean, and say what any single number loses
 goDeeper: cs229-bayesian-notes
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A Beta prior for a Bernoulli probability $\theta$ has density proportional to $\theta^{\alpha-1}(1-\theta)^{\beta-1}$, where $\alpha$ and $\beta$ are positive. For $s$ successes and $f$ failures the likelihood contributes $\theta^s(1-\theta)^f$. By [Bayes' theorem](/foundations/f5/bayes-theorem/) the posterior is proportional to likelihood times prior, and multiplying adds exponents: the posterior is $\text{Beta}(\alpha+s, \beta+f)$. The Beta prior is a <Term id="beta-bernoulli-prediction" /> for the Bernoulli likelihood.
+Probabilistic ML treats unknown parameters as uncertain quantities with distributions. Papers report
+posteriors, MAP estimates and predictive probabilities, and these are different things.
 
-A predictive probability integrates the probability of the next success against the posterior. For one Bernoulli draw it is the posterior mean, $(\alpha+s)/(\alpha+\beta+s+f)$. For a sequence of future draws, their outcomes share uncertainty about $\theta$. Do not generally treat them as independent with the same marginal predictive probability.
+## Updating a Beta prior
 
-An all-success sample does not force the predictive probability to one with positive prior shape parameters. The prior has more influence with few observations than with a large sample. State the prior and the conditional independence assumption when reporting the result.
+Take a coin with unknown success probability $\theta$. A $\text{Beta}(\alpha, \beta)$ prior has
+density proportional to $\theta^{\alpha-1}(1-\theta)^{\beta-1}$; the positive numbers $\alpha$ and
+$\beta$ act like imagined earlier successes and failures. After $s$ successes and $f$ failures,
+[Bayes' theorem](/foundations/f5/bayes-theorem/) multiplies the prior by the likelihood
+$\theta^s(1-\theta)^f$, and the exponents add: the posterior is $\text{Beta}(\alpha+s, \beta+f)$. The
+Beta is a <Term id="beta-bernoulli-prediction" /> for this likelihood: the posterior stays in the same
+family, so updating is just adding counts.
 
-## Worked example
+The probability that the **next** draw succeeds averages $\theta$ over the posterior, which gives the
+posterior mean $(\alpha+s)/(\alpha+\beta+s+f)$. A $\text{Beta}(2,2)$ prior with 3 successes and 1
+failure becomes $\text{Beta}(5,3)$ and predicts $5/8 = 0.625$. Even a run of only successes never
+predicts exactly 1, and the prior matters most when data are few.
 
-Three successes and one failure update each prior shape.
+## Point estimates
 
-```python
-def beta_predictive(alpha,beta,successes,failures):
-    if alpha <= 0 or beta <= 0 or successes < 0 or failures < 0:
-        raise ValueError("invalid prior or observation counts")
-    posterior = (alpha+successes,beta+failures)
-    return posterior,posterior[0]/sum(posterior)
+Three single numbers summarise the same data:
 
-print(beta_predictive(2,2,3,1))
-```
+- The [maximum likelihood](/foundations/f5/information-theory/) estimate (MLE) uses the likelihood
+  alone: the observed fraction $s/(s+f)$, which can be 0 or 1 after a few draws.
+- The <Term id="point-and-distribution-estimates" /> is the posterior's peak (likelihood times prior).
+  For $\text{Beta}(a,b)$ with $a, b > 1$ it is $(a-1)/(a+b-2)$. $\text{Beta}(1,1)$ is flat and has no
+  unique peak.
+- The posterior mean is $a/(a+b)$.
 
-```text title="Output"
-((5, 3), 0.625)
-```
+For a skewed $\text{Beta}(2,5)$ the peak is 0.2 and the mean about 0.29. Any single number throws away
+the spread: two posteriors with the same mean can be very differently certain. Pick the summary that
+fits the decision, and keep the whole posterior when uncertainty matters.
 
-Record the prior, posterior and prediction as distinct objects.
+## Summary
 
-## Try it
-
-<CodeExercise id="b2-beta-bernoulli-prediction-01" />
+- Beta prior plus Bernoulli counts gives a Beta posterior: add successes to $\alpha$, failures to $\beta$.
+- The next-draw probability is the posterior mean.
+- MLE, MAP and posterior mean differ; none captures uncertainty.

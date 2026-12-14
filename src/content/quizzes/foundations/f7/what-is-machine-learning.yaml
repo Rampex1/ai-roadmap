@@ -31,18 +31,6 @@ items:
       - text: "Predicting tomorrow's maximum temperature"
         why: "Temperature is a number, so this is regression."
     explanation: "Classification predicts a category, even when the categories are written as numbers like 0 to 9."
-  - id: f7-what-is-machine-learning-03
-    type: mcq
-    prompt: "A shop has purchase histories but no labels, and wants to find groups of customers who buy similar things. Which kind of learning fits?"
-    options:
-      - text: "Supervised classification"
-        why: "Classification needs a label for each training row, and there is none."
-      - text: "Unsupervised learning, for example clustering"
-        correct: true
-        why: "There is only X, no y, and the goal is to find structure."
-      - text: "Supervised regression"
-        why: "Regression needs a numeric label for each training row."
-    explanation: "No label column means unsupervised learning; finding groups is clustering."
   - id: f7-what-is-machine-learning-04
     type: output
     prompt: "What does this print?"
@@ -64,28 +52,6 @@ items:
       - text: "It is a private attribute you should not read"
         why: "A leading underscore marks private names in Python. A trailing one in scikit-learn marks learned values, which you are meant to read."
     explanation: "Anything ending in `_` (coef_, intercept_, mean_) is set by `fit`. Asking for it before fitting raises an error."
-  - id: f7-what-is-machine-learning-06
-    type: mcq
-    prompt: "Where do you set the number of neighbours for a k-nearest neighbours classifier in scikit-learn?"
-    options:
-      - text: "As an argument to predict"
-        why: "predict takes the new rows only."
-      - text: "As an argument to fit"
-        why: "fit takes the data (X and y), not the model's settings."
-      - text: "In the constructor: KNeighborsClassifier(n_neighbors=7)"
-        correct: true
-        why: "Settings chosen before training are hyperparameters and go in the constructor."
-    explanation: "Hyperparameters go in the constructor; data goes to fit and predict."
-  - id: f7-what-is-machine-learning-07
-    type: order
-    prompt: "Put the steps of a basic supervised learning project in order."
-    items:
-      - "Collect a table of examples with features and labels"
-      - "Split off rows the model will not see while learning"
-      - "Fit the model on the remaining rows"
-      - "Predict labels for the held-out rows"
-      - "Compare those predictions with the true held-out labels"
-    explanation: "Collect, split, fit, predict, evaluate. The split must come before fitting, so the held-out rows play no part in training."
   - id: f7-what-is-machine-learning-08
     type: cloze
     prompt: "A deliberately trivial model, such as always predicting the training mean, that every real model should beat is called a ____ model."
@@ -113,9 +79,3 @@ items:
       print(m.predict(np.zeros((2, 1))))
     answer: "[3. 3.]"
     explanation: "DummyRegressor predicts the training mean, (1 + 2 + 3 + 6) / 4 = 3, for every row, ignoring the features."
-  - id: f7-what-is-machine-learning-11
-    type: numeric
-    prompt: "A table has 500 rows and 12 columns. One column is the label and the rest are features. What is $d$, the number of features, in the shape $(n, d)$ of $X$?"
-    answer: 11
-    tol: 0
-    explanation: "X holds the 11 feature columns, so its shape is (500, 11); the label column becomes y, of length 500."

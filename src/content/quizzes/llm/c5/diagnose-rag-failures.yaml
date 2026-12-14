@@ -25,13 +25,13 @@ items:
         why: That is a closed-book run; it tests what the model knows without evidence.
   - id: c5-diagnose-rag-failures-03
     type: mcq
-    prompt: How is an unanswerable case scored in this exercise’s evidence recall?
+    prompt: How is an unanswerable question handled when you compute evidence recall?
     explanation: Evidence recall divides by the number of required IDs. An unanswerable question has none, so the ratio is undefined. It is excluded from the mean and scored instead on whether the system abstained.
     options:
       - text: One if the model cites something
         why: Citing something does not create required evidence; for an unanswerable question a citation is itself suspicious.
       - text: Its recall is undefined
-        why: With zero required IDs the denominator is zero, so the function returns None and the case is reported separately.
+        why: With zero required IDs the denominator is zero, so the question is left out of the mean and scored on whether the system abstained.
         correct: true
       - text: Zero by definition
         why: Zero would mean required evidence existed and was missed, which would unfairly drag down the mean.
@@ -47,27 +47,6 @@ items:
         why: Embedding dimension is a property of the encoder and has nothing to do with citations.
       - text: Only the context-length limit
         why: Fitting in the window says nothing about whether the cited passages support the claims.
-  - id: c5-diagnose-rag-failures-05
-    type: multi
-    prompt: Which labels help diagnose RAG?
-    explanation: Expected answers or an abstain label let you score generation, including correct refusals. Annotated supporting passages let you score retrieval and packing with evidence recall, independently of the answer.
-    options:
-      - text: Annotated supporting passages
-        why: They define the required IDs, so recall@k and evidence recall can be computed for retrieval and packing.
-        correct: true
-      - text: Expected answers or abstention
-        why: They let you grade the final reply, including whether the system correctly abstained on unanswerable questions.
-        correct: true
-      - text: Only the date the corpus was scraped
-        why: A date is useful metadata but cannot tell you whether an answer or retrieval was right.
-  - id: c5-diagnose-rag-failures-06
-    type: cloze
-    prompt: Substituting annotated evidence is known as an ______ context run.
-    accept:
-      - oracle
-      - oracle-context
-      - oracle context
-    explanation: The name comes from the "oracle" that knows the right evidence. By making retrieval perfect, the run shows the best the current prompt and model can do.
   - id: c5-diagnose-rag-failures-07
     type: order
     prompt: Trace evidence from retrieval through packing to the final answer. Order the checks by the stage they diagnose, starting with the annotation that defines the required passages.
@@ -77,17 +56,6 @@ items:
       - Measure coverage of packed evidence
       - Judge answer correctness and support
     explanation: Every recall needs the required IDs first. The checks then follow the data through the pipeline, so the first one that drops shows where the evidence was lost.
-  - id: c5-diagnose-rag-failures-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def evidence_recall(required, observed):
-          gold = set(required)
-          return len(gold.intersection(observed)) / len(gold) if gold else None
-
-      print(evidence_recall(["a", "b", "c", "d"], ["d", "a", "a"]))
-    answer: "0.5"
-    explanation: The required set is {a, b, c, d}. The observed list contains `d` and `a`, with `a` repeated, but a set intersection counts it once. That gives $2/4 = 0.5$.
   - id: c5-diagnose-rag-failures-09
     type: numeric
     prompt: A question has relevant chunks {p, q, r}. The retriever returns `[q, x, y, p, z, r]`. What is recall@3?

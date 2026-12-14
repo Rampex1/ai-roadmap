@@ -11,18 +11,19 @@ items:
       - text: The prompt tokens as model input
         why: Masking the training loss is not dropping input.
         correct: true
-  - id: c10-supervised-response-training-02
-    type: mcq
-    prompt: What should be checked before starting a run?
-    explanation: Incorrect masking trains on unintended text.
+  - id: c10-supervised-response-training-05
+    type: multi
+    prompt: What should be ignored by response-only loss?
+    explanation: The model learns the completion targets. Padding is not content to predict.
     options:
-      - text: The template and actual target spans
-        why: Incorrect masking trains on unintended text.
+      - text: Prompt labels
+        why: The model learns the completion targets.
         correct: true
-      - text: Only the final train loss
-        why: A low loss can target the wrong tokens.
-      - text: Only the number of notebook cells
-        why: Cell count does not identify targets.
+      - text: Padding labels
+        why: Padding is not content to predict.
+        correct: true
+      - text: Every assistant target
+        why: Then no target remains to learn.
   - id: c10-supervised-response-training-03
     type: mcq
     prompt: Where should alternate versions of the same conversation go?
@@ -47,45 +48,51 @@ items:
         why: That is a role for LoRA.
       - text: Learn a stable response format
         why: Examples can teach format.
-  - id: c10-supervised-response-training-05
-    type: multi
-    prompt: What should be ignored by response-only loss?
-    explanation: The model learns the completion targets. Padding is not content to predict.
+  - id: c10-low-rank-adapters-01
+    type: mcq
+    prompt: Which weight stays frozen when training a LoRA adapter?
+    explanation: The low-rank factors learn the update.
     options:
-      - text: Prompt labels
-        why: The model learns the completion targets.
+      - text: Both A and B
+        why: These are trainable adapter factors.
+      - text: The base matrix W
+        why: The low-rank factors learn the update.
         correct: true
-      - text: Padding labels
-        why: Padding is not content to predict.
+      - text: Only the loss scale
+        why: A scale is not the base matrix.
+  - id: c10-low-rank-adapters-02
+    type: mcq
+    prompt: How many trainable adapter weights are used for d=10, m=20, r=2?
+    explanation: Two times the sum of 10 and 20 is 60.
+    options:
+      - text: "60"
+        why: Two times the sum of 10 and 20 is 60.
         correct: true
-      - text: Every assistant target
-        why: Then no target remains to learn.
-  - id: c10-supervised-response-training-06
-    type: cloze
-    prompt: Updating a model from demonstrated answers is supervised ______.
-    accept:
-      - fine-tuning
-      - fine tuning
-      - finetuning
-    explanation: Supervised fine-tuning uses target completions.
-  - id: c10-supervised-response-training-07
-    type: order
-    prompt: Order a response-only dataset workflow.
-    items:
-      - Split by case family
-      - Render conversations in the training split
-      - Identify response target token spans
-      - Train with masked labels
-    explanation: Split first to avoid cross-set variants.
-  - id: c10-supervised-response-training-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def response_labels(tokens, prompt_length, real_length):
-          if not 0 <= prompt_length <= real_length <= len(tokens):
-              raise ValueError("invalid token boundaries")
-          return [-100] * prompt_length + tokens[prompt_length:real_length] + [-100] * (len(tokens) - real_length)
-
-      print(response_labels([4, 5, 6, 0], 1, 3))
-    answer: "[-100, 5, 6, -100]"
-    explanation: The first and last positions are masked.
+      - text: "200"
+        why: That counts a full 20-by-10 matrix.
+      - text: "4"
+        why: Rank squared does not count both matrices.
+  - id: c10-low-rank-adapters-03
+    type: mcq
+    prompt: Why initialise one factor to zero?
+    explanation: The product initially vanishes.
+    options:
+      - text: The initial adapter update is zero
+        why: The product initially vanishes.
+        correct: true
+      - text: To make both factors unable to learn
+        why: The other factor may be nonzero.
+      - text: To make the base output zero
+        why: The frozen base still produces its output.
+  - id: c10-low-rank-adapters-04
+    type: mcq
+    prompt: What changes if rank increases with dimensions fixed?
+    explanation: The factor sizes grow proportionally with rank.
+    options:
+      - text: Base weight becomes smaller
+        why: Base shape stays fixed.
+      - text: There are more trainable adapter parameters
+        why: The factor sizes grow proportionally with rank.
+        correct: true
+      - text: No change to model capacity is possible
+        why: Rank changes the available update subspace.

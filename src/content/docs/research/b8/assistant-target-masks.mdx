@@ -1,42 +1,57 @@
 ---
-title: Train on assistant answer tokens
+title: "Post-training: answer-only loss and paired evaluation"
 module: b8
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 3
 objectives:
-  - Distinguish pretraining and supervised instruction objectives
-  - Align the target-side loss mask after shifting
+  - "Explain how supervised fine-tuning keeps the prompt as context but puts loss only on answer tokens"
+  - "Distinguish preference training (reward models, DPO) from the evidence used to judge a release"
+  - "Judge whether a paired preference evaluation was blinded, held out and reported fairly"
 goDeeper: instructgpt-paper
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-Supervised fine-tuning teaches response behaviour from demonstrations. The input still contains the prompt and earlier context, but <Term id="assistant-target-masks" /> includes only selected answer targets. Keep a token-aligned role mask from chat templating. A mask on position i applies to the token at i, so when targets shift forward, shift the validity mask with them.
+A pretrained model continues text; it does not yet act like an assistant. Post-training fixes that in two
+steps, fine-tuning on example conversations and then on preferences between outputs, and papers then claim
+the new model is "preferred". This lesson covers what each step trains on and what makes that claim
+trustworthy.
 
-For tokens [BOS,user,request,answer,EOS,pad], you might enable loss on answer and its EOS while excluding prompt and padding. Then the input at request predicts answer and contributes loss. Prompt tokens remain visible context subject to the attention mask.
+## Supervised fine-tuning: loss on the answer only
 
-The fixture accepts already-labelled token positions, where true means a valid target before shifting. It does not determine chat roles or whether EOS is supervised. Inspect actual decoded examples and their masks before training.
+Supervised fine-tuning (SFT) trains on demonstrations: a prompt plus a good answer. The model *reads* the
+whole conversation, but an <Term id="assistant-target-masks" /> scores only the answer tokens, so it learns
+to answer rather than to imitate users. Each token is flagged as answer or not, and since targets are
+shifted by one (as in [pretraining](/research/b8/merge-subword-pairs/)), the flags shift with them:
 
-## Worked example
+| Input token | BOS | user | request | answer |
+|---|---|---|---|---|
+| Target token | user | request | answer | EOS |
+| Scored? | no | no | yes | yes |
 
-The answer and EOS are the only enabled targets.
+This loss mask is separate from the attention mask, which controls what each position may read. An
+off-by-one in it leaves training looking normal, so practitioners print a few decoded examples with their
+flags before training. Whether EOS is scored is a choice the recipe should state.
 
-```python
-def supervised_targets(tokens,answer_positions):
-    if len(tokens)!=len(answer_positions):
-        raise ValueError("unaligned roles")
-    return tokens[:-1],tokens[1:],answer_positions[1:]
+## Preference training and how to judge it
 
-print(supervised_targets([0,4,9,1,7],[False,False,True,True,False]))
-```
+Next, models learn from pairs of outputs where one was preferred. One approach trains a reward model on
+the preferences and optimises against it, with a penalty for drifting from the SFT model.
+<Term id="dpo" cap /> (DPO) skips the reward model and learns from chosen and rejected outputs directly.
 
-```text title="Output"
-([0, 4, 9, 1], [4, 9, 1, 7], [False, True, True, False])
-```
+Training on preferences is not evidence of improvement. That needs a separate
+<Term id="preference-evaluation-pairs" text="paired preference evaluation" />: both models answer the same
+held-out prompts and judges pick the better answer in each pair, so prompt difficulty is shared. Signs of
+a careful one:
 
-Verify attention visibility and supervised-loss masks separately.
+- The prompts were never used for training or tuning.
+- Answer order is randomised and model names are hidden.
+- Automated judges are checked against human decisions, since they can reward length over correctness.
+- Ties, missing judgements and key slices (safety, maths) are reported, since an overall win rate can hide
+  a serious regression.
 
-## Try it
+## Summary
 
-<CodeExercise id="b8-assistant-target-masks-01" />
+- SFT reads the prompt but scores only answer tokens; the loss mask shifts with the targets.
+- Reward models and DPO both learn from preferred and rejected outputs.
+- A "preferred" claim needs blinded, held-out, paired comparisons with ties and slices reported.

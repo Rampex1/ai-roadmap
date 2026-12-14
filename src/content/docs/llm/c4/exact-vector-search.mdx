@@ -1,108 +1,84 @@
 ---
-title: Build an exact filtered search baseline
+title: Compare vectors and search exactly
 module: c4
-order: 3
-estMinutes: 12
+order: 2
+estMinutes: 4
 objectives:
-  - Estimate the time and memory of brute-force search from the number of vectors and their dimension
-  - Apply metadata filters before selecting top-k and explain how post-filtering loses eligible results
-  - Rank with a deterministic tie-breaker so results are reproducible
+  - Explain when dot product, cosine similarity and Euclidean distance disagree, and why they agree on unit vectors
+  - Estimate the memory and work of brute-force search from the number of vectors and their dimension
+  - Explain why metadata filters must be applied before taking the top k, and why ties need a fixed rule
 goDeeper: faiss-indexes
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-With vectors normalised as in [lesson 2](/llm/c4/similarity-metrics/), search is simple: score the query
-against every stored vector, keep the best $k$. This is **exact** (or brute-force, flat) search. It is the
-reference every faster index is measured against, and for small corpora it is often all you need.
+Search needs a score for how close a query vector is to each document vector, and a way to find the
+best few. You met the dot product in [F3](/foundations/f3/dot-product/) and cosine in
+[F10](/foundations/f10/embeddings/).
 
-## What brute force costs
+## Three measures
 
-Store $n$ vectors of dimension $d$ as the rows of a matrix $X$ ($n \times d$). For a unit query
-$\mathbf{q}$, all $n$ scores come from one matrix-vector product, $\mathbf{s} = X\mathbf{q}$. Each score
-reads $d$ coordinate pairs, so the work per query is proportional to $n \cdot d$, written
-$O(n \cdot d)$. Doubling the corpus or the dimension doubles the work.
+For vectors $\mathbf{a}$ and $\mathbf{b}$ with lengths $\lVert\mathbf{a}\rVert$ and $\lVert\mathbf{b}\rVert$:
 
-Memory is just as direct. A float32 number takes 4 bytes, so the matrix needs
+- **Dot product** $\mathbf{a}\cdot\mathbf{b} = \sum_i a_i b_i$. Larger is more similar. It grows when the
+  directions align and also when either vector gets longer.
+- **<Term id="cosine-similarity" text="Cosine similarity" />** divides out both lengths:
+  $\cos\theta = \dfrac{\mathbf{a}\cdot\mathbf{b}}{\lVert\mathbf{a}\rVert\,\lVert\mathbf{b}\rVert}$, where
+  $\theta$ is the angle between them. It runs from $-1$ (opposite) to $1$ (same direction) and ignores
+  length.
+- **Euclidean (L2) distance** $\lVert\mathbf{a}-\mathbf{b}\rVert$. Smaller is more similar.
 
-$$
-\text{bytes} = n \times d \times 4
-$$
+Query $\mathbf{q} = (1, 0)$ against $\mathbf{u} = (3, 4)$ and $\mathbf{v} = (2, 0)$:
 
-**Worked example.** One million chunks embedded at $d = 768$:
-$1{,}000{,}000 \times 768 \times 4 = 3{,}072{,}000{,}000$ bytes $\approx 3.07$ GB (decimal). On an 8 GB
-laptop that is most of the free memory, before the encoder, the application and the operating system.
-At $d = 384$ the same corpus takes 1.536 GB. Each query must also read all of those bytes, so its time is
-largely set by memory bandwidth: expect tens of milliseconds per query at this size on a laptop, and
-proportionally less for smaller corpora. For 10,000 chunks it is a fraction of a millisecond, and an
-index would be wasted effort.
+| | dot with $\mathbf{q}$ | cosine | L2 distance to $\mathbf{q}$ |
+|---|---|---|---|
+| $\mathbf{u} = (3, 4)$ | 3 | 0.6 | 4.47 |
+| $\mathbf{v} = (2, 0)$ | 2 | 1.0 | 1 |
 
-Picking the top $k$ does not need a full sort. A partial selection such as numpy's `argpartition`, or a
-heap of size $k$, finds the best $k$ in time proportional to $n$; only those $k$ then need sorting.
+The dot product prefers $\mathbf{u}$ only because it is long; cosine and distance prefer $\mathbf{v}$,
+which points exactly the query's way. Length often tracks things you do not want to reward, so most
+embedding models are trained for cosine. Use the measure the model card recommends.
 
-## Filter first, then take top-k
+**Normalise once and all three agree.** For unit vectors (each divided by its length) the cosine *is*
+the dot product, and squared distance is $2 - 2\cos\theta$, so all three give the same ranking. Hence
+the usual recipe: **normalise every stored vector and each query, then rank by dot product.**
 
-Real searches carry conditions: only billing articles, only documents this user may read, only notes
-newer than last year. A <Term id="metadata-filter" /> decides which records are **eligible**; the score
-only orders eligible records.
+:::caution[Thresholds are model-specific]
+"Cosine above 0.8 means relevant" is not a law. One model's unrelated pairs may sit around 0.1, another's
+around 0.6. If you need a cutoff, pick it from labelled pairs for your model.
+:::
 
-The order of the two steps matters. **Post-filtering** takes the global top $k$ and then drops ineligible
-results, which can leave fewer than $k$ results, or none, even when good eligible documents exist.
-**Pre-filtering** restricts to eligible records first, then takes the top $k$ among them.
+## Exact search and what it costs
 
-```python
-import numpy as np
+**Exact** (brute-force, flat) search scores the query against every stored vector and keeps the best
+$k$. It is the reference every faster index is measured against. For $n$ vectors of dimension $d$, the
+work per query is proportional to $n \cdot d$, and float32 storage takes $n \times d \times 4$ bytes.
 
-ids = np.array(["a", "b", "c", "d", "e"])
-cats = np.array(["billing", "tech", "billing", "billing", "tech"])
-X = np.array([[0.6, 0.8], [1.0, 0.0], [0.8, 0.6], [0.8, 0.6], [0.0, 1.0]])  # unit rows
-q = np.array([1.0, 0.0])
+**Worked example.** One million chunks at $d = 768$ take $1{,}000{,}000 \times 768 \times 4 \approx 3.07$
+GB, and every query reads all of it: tens of milliseconds each on a laptop. At 10,000 chunks a query
+takes a fraction of a millisecond, and an index would be wasted effort.
 
-scores = X @ q                       # n dot products in one matrix-vector product
-print(scores)
+## Filter first, then take the top k
 
-# Post-filter: take the global top 2, then drop ineligible ones.
-top2 = np.argsort(-scores, kind="stable")[:2]
-print([str(ids[i]) for i in top2 if cats[i] == "billing"])
-
-# Pre-filter: restrict to eligible rows, then take the top 2 with ties broken by ID.
-eligible = np.flatnonzero(cats == "billing")
-best = sorted(eligible, key=lambda i: (-scores[i], ids[i]))[:2]
-print([str(ids[i]) for i in best])
-```
-
-```text title="Output"
-[0.6 1.  0.8 0.8 0. ]
-['c']
-['c', 'd']
-```
-
-The tech article `b` took a slot in the global top 2, so post-filtering returned one billing result
-although two equally good ones exist. Vector databases implement filtering in different ways, and some
-approximate indexes filter during or after the search; check what yours does, and test with a
+A <Term id="metadata-filter" /> (only billing articles, only documents this user may read) decides
+which records are **eligible**; the score only orders them. Order matters. Say you want the top 2 billing articles. The global top 2 are a tech article (score 1.0)
+and billing article `c` (0.8). **Post-filtering** drops the tech article and returns only `c`, although
+billing article `d` also scored 0.8. **Pre-filtering** restricts to billing first and returns `c` and
+`d`. If fewer than $k$ are eligible, return them all. Vector databases differ here: test yours with a
 restrictive filter.
 
 :::caution[Eligibility is an access-control decision]
-When the filter enforces permissions, it must come from trusted application data (the logged-in user's
-workspace, say), never from text a user or a model wrote. A document that should not be visible must not
-be scored and then hidden; it must never enter the candidate set.
+A permissions filter must come from trusted application data (the logged-in user's workspace), never
+from text a user or a model wrote. A document the user may not see must never enter the candidate set.
 :::
 
-## Ties and reproducibility
+`c` and `d` tie. Without a rule, their order depends on storage order or library version and can change
+between runs. Sort by **(−score, id)**: highest score first, then ascending ID. Duplicate chunks make ties
+common, and a deterministic baseline lets you say "the index missed this" rather than "the order
+changed".
 
-`c` and `d` have the same vector, so they score exactly 0.8. Which comes first? Without a rule, the
-answer depends on storage order, threading or the library version, and a test that passed yesterday
-fails today. The lesson's convention is to sort by the key **(−score, id)**: highest score first, then
-ascending ID. Every run, and every implementation that follows the rule, returns the same list.
+## Summary
 
-Ties are not exotic. Duplicated documents, boilerplate chunks ("Contact support for help") and quantised
-scores all produce them. A deterministic exact baseline is what lets you say "the approximate index
-missed this document" rather than "the order happened to change".
-
-Two more edge cases belong in the contract: fewer eligible records than $k$ (return them all, not an
-error) and $k = 0$ (return an empty list). A negative $k$ is a bug in the caller, so raise an error.
-
-## Try it
-
-<CodeExercise id="c4-exact-vector-search-01" />
+- Dot product rewards length; on unit vectors all three measures agree, so normalise and use dot product.
+- Exact search costs $n \cdot d$ work and $n \times d \times 4$ bytes; for small corpora it is enough.
+- Filter before the top $k$, take permissions from trusted data, and break ties by ID.

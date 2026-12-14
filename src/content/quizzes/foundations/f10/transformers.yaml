@@ -23,33 +23,12 @@ items:
       - text: Attention moves information between positions; the MLP processes each position separately
         correct: true
         why: Mix, then think per position.
-  - id: f10-transformers-03
-    type: output
-    prompt: What does this print? (Layer normalisation with $\gamma = 1$, $\beta = 0$ and no $\epsilon$.)
-    code: |
-      import numpy as np
-      x = np.array([2.0, 4.0, 6.0])
-      print(np.round((x - x.mean()) / x.std(), 3))
-    answer: '[-1.225  0.     1.225]'
-    explanation: Mean 4, population standard deviation √(8/3) ≈ 1.633, so (−2, 0, 2) / 1.633 ≈ (−1.225, 0, 1.225).
-  - id: f10-transformers-04
-    type: numeric
-    prompt: Using the approximation of $12d^2$ weights per block, about how many weights does one block of a model with $d = 1024$ have?
-    answer: 12582912
-    rtol: 0.01
-    explanation: '12 × 1024² = 12 × 1,048,576 = 12,582,912: 4d² in attention and 8d² in the MLP.'
   - id: f10-transformers-05
     type: numeric
     prompt: Using training compute ≈ $6ND$, how many FLOPs does it take to train a model with $N = 10^9$ parameters on $D = 2 \times 10^{10}$ tokens? (Answer like `1.2e20`.)
     answer: 1.2e+20
     rtol: 0.01
     explanation: 6 × 10⁹ × 2 × 10¹⁰ = 1.2 × 10²⁰ FLOPs.
-  - id: f10-transformers-06
-    type: numeric
-    prompt: By the Chinchilla rule of thumb of about 20 tokens per parameter, roughly how many training tokens suit a 7-billion-parameter model? (Answer like `1.4e11`.)
-    answer: 140000000000.0
-    rtol: 0.05
-    explanation: 20 × 7 × 10⁹ = 1.4 × 10¹¹ tokens. Many current models train on far more, because smaller models are cheaper to run.
   - id: f10-transformers-07
     type: mcq
     prompt: Why does a transformer need positional information added to its input?
@@ -115,10 +94,3 @@ items:
         why: It is trained on human comparisons.
       - text: To decide the learning rate
         why: Optimiser settings are chosen by engineers.
-  - id: f10-transformers-12
-    type: cloze
-    prompt: The maximum number of tokens a model can see at once, prompt and output together, is its context ____.
-    accept:
-      - window
-      - length
-    explanation: The context window. Anything outside it does not exist for the model.

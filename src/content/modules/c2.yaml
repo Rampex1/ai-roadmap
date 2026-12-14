@@ -4,7 +4,7 @@ title: "APIs and open models"
 order: 2
 prereqs: ["c1"]
 objectives:
-  - Build an OpenAI-compatible chat-completions request and read its reply, keeping transport details behind a client interface
-  - Classify transient failures and bound retries within a request budget
-  - Parse a chat-completions SSE stream and distinguish complete, truncated and interrupted responses
-  - Compare hosted and local runtimes using the same inputs and quality criteria
+  - Read an OpenAI-compatible chat-completions request and reply, and explain why provider details belong in one adapter
+  - Judge which API failures deserve a bounded retry, and explain timeouts, deadlines and backoff
+  - Read a chat-completions stream and distinguish complete, truncated and interrupted responses
+  - Judge a local-versus-hosted comparison on quality, latency, failures and cost

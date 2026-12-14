@@ -47,50 +47,51 @@ items:
       - text: Scale each per-example logit gradient before propagating
         why: The mean applies at the objective.
         correct: true
-  - id: b3-softmax-cross-entropy-gradient-05
-    type: multi
-    prompt: Which test the stable formulation?
-    explanation: Naive exponentiation can overflow. Loss should still be finite in this fixture.
+  - id: b3-check-gradients-numerically-01
+    type: mcq
+    prompt: What is the denominator for symmetric perturbations?
+    explanation: The plus and minus coordinates are separated by 2h.
     options:
-      - text: Very large equal logits
-        why: Naive exponentiation can overflow.
+      - text: Twice the step
+        why: The plus and minus coordinates are separated by 2h.
         correct: true
-      - text: A large gap with the lower score as target
-        why: Loss should still be finite in this fixture.
+      - text: One step
+        why: That would double the estimate.
+      - text: The vector length
+        why: Derivative scaling is based on the perturbation.
+  - id: b3-check-gradients-numerically-02
+    type: mcq
+    prompt: Why avoid an extremely tiny step?
+    explanation: Subtraction of nearly equal values can lose precision.
+    options:
+      - text: Rounding can erase the loss difference
+        why: Subtraction of nearly equal values can lose precision.
         correct: true
-      - text: A hard-coded loss of zero for every label
-        why: A constant loss never exercises overflow handling.
-  - id: b3-softmax-cross-entropy-gradient-06
-    type: cloze
-    prompt: The gradient subtracts the ______ target vector.
-    accept:
-      - one-hot
-      - one hot
-      - onehot
-    explanation: The indicator selects just one target logit.
-  - id: b3-softmax-cross-entropy-gradient-07
-    type: order
-    prompt: Order stable loss computation.
-    items:
-      - Validate target and shift the logits
-      - Exponentiate shifted scores
-      - Normalise to obtain probabilities
-      - Compute loss and subtract the target indicator for the derivative
-    explanation: The shifted normaliser supports both outputs.
-  - id: b3-softmax-cross-entropy-gradient-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def softmax_loss_gradient(logits,label):
-          from math import exp,log
-          if not logits or type(label) is not int or not 0 <= label < len(logits):
-              raise ValueError("invalid target or empty logits")
-          high = max(logits)
-          shifted = [value-high for value in logits]
-          masses = [exp(value) for value in shifted]
-          total = sum(masses)
-          return log(total)-shifted[label], [mass/total-(j==label) for j,mass in enumerate(masses)]
-
-      print(softmax_loss_gradient([10, 10], 0)[1])
-    answer: "[-0.5, 0.5]"
-    explanation: Each probability is one half and the first coordinate is the target.
+      - text: Small steps always increase truncation error
+        why: Truncation generally shrinks for smooth functions.
+      - text: The chain rule stops working
+        why: The analytic derivative is unaffected.
+  - id: b3-check-gradients-numerically-03
+    type: mcq
+    prompt: Why avoid checking exactly at a ReLU kink?
+    explanation: Symmetric differences and chosen subgradients may differ.
+    options:
+      - text: Finite differences cannot handle real numbers
+        why: They approximate derivatives numerically.
+      - text: ReLU outputs never have gradients
+        why: It is differentiable away from zero.
+      - text: There is no unique ordinary derivative
+        why: Symmetric differences and chosen subgradients may differ.
+        correct: true
+  - id: b3-check-gradients-numerically-04
+    type: mcq
+    prompt: What should stay fixed across perturbations?
+    explanation: Only the selected coordinate should change.
+    options:
+      - text: Only the length of the output printout
+        why: Formatting does not fix the objective.
+      - text: Data, model mode and randomness
+        why: Only the selected coordinate should change.
+        correct: true
+      - text: All parameters including the perturbed one
+        why: One coordinate must change.

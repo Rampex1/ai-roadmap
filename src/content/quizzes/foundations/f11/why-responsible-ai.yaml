@@ -66,7 +66,7 @@ items:
         why: "Items never shown get no clicks, so they look unpopular to the next model."
       - text: "Police patrols are sent where past records show the most incidents, and new records come from patrols"
         correct: true
-        why: "This is the classic predictive policing loop studied by Lum and Isaac and by Ensign and colleagues."
+        why: "This is the classic predictive policing loop."
     explanation: "Whenever a model controls what gets observed, its future data are filtered by its past predictions."
   - id: f11-why-responsible-ai-06
     type: mcq
@@ -82,25 +82,6 @@ items:
       - text: "Not a harm, because the overall accuracy may still be high"
         why: "High overall accuracy is exactly what hides a large gap for a smaller group."
     explanation: "Allocation harms concern who gets a resource; quality-of-service harms concern who the system works well for. Both are measured per group."
-  - id: f11-why-responsible-ai-07
-    type: mcq
-    prompt: "What did NIST's 2019 study of 189 face recognition algorithms conclude about demographic differences?"
-    options:
-      - text: "Many algorithms had much higher false positive rates for some groups, but the size of the effect varied widely between algorithms"
-        correct: true
-        why: "Differences of 10 to 100 times were common in one-to-one matching, yet some algorithms showed much smaller gaps."
-      - text: "All algorithms performed identically across groups"
-        why: "The study found clear demographic differences in many algorithms."
-      - text: "Every algorithm had exactly the same size of gap, so the problem is unavoidable"
-        why: "NIST stressed that algorithms differed a lot, so the gap depends on the system and its training data."
-      - text: "Demographic differences only appeared for algorithms trained on synthetic faces"
-        why: "The study made no such finding."
-    explanation: "Gaps are properties of particular systems and data, which is why each system should be measured per group."
-  - id: f11-why-responsible-ai-08
-    type: cloze
-    prompt: "Reporting a metric separately for each group, instead of one overall number, is called ____ the metric (one word, starting with dis)."
-    accept: [ "disaggregating", "disaggregate", "disaggregated" ]
-    explanation: "Disaggregation is the first habit of responsible ML: averages hide the people a system fails."
   - id: f11-why-responsible-ai-09
     type: mcq
     prompt: "A team says: \"Our model is 95% accurate, so it is fair.\" What is the best response?"

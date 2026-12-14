@@ -1,40 +1,52 @@
 ---
-title: Define a stable feature interface
+title: Feature interfaces and frozen preprocessing
 module: a6
 order: 1
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Project a named row to ordered values
-  - Protect model inputs from dictionary and schema changes
+  - Explain why a model's inputs need a declared feature order
+  - Explain why preprocessing statistics are fitted once on training data and reused
+  - Recognise training-serving mismatches that equal vector width cannot reveal
 goDeeper: sklearn-pipeline-reference
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A model often accepts positional arrays, while applications work with named fields. A <Term id="feature-interface" /> makes their boundary explicit. Two rows with identical field names but different insertion order should produce the same vector. Otherwise a serving adapter can swap features without changing array width.
+A common production bug is the right model fed the wrong inputs. Two contracts prevent it: a fixed feature
+order, and preprocessing that behaves identically in training and serving.
 
-Handle missing values according to the contract. Required columns should fail clearly rather than default to zero by accident. An allowed nullable feature needs a specified missing representation and a fitted policy in the pipeline. Extra fields can be ignored if the contract permits it.
+## Declare the feature order
 
-Keep the feature transform apart from I/O and model invocation. Pure transforms are easy to test in training, batch scoring and online serving. This fixture only projects names to values. It leaves numeric validation to the caller.
-
-## Worked example
-
-The declared order differs from insertion order.
+A model sees a plain list of numbers; applications work with named fields. A <Term id="feature-interface" />
+converts one to the other using a declared column list, never the order in which a caller happened to build
+the record:
 
 ```python
 def feature_vector(row, columns):
     return [row[column] for column in columns]
 
-print(feature_vector({"tenure":3,"visits":9}, ["visits","tenure"]))
+print(feature_vector({"tenure": 3, "visits": 9}, ["visits", "tenure"]))
 ```
 
 ```text title="Output"
 [9, 3]
 ```
 
-Keep the transform and field order in the versioned contract.
+Equal width proves nothing: swap two columns and the vector is the same length but means something else. A
+missing required field should fail loudly, not default to zero. Keep this transform as a separate function so
+training, batch scoring and serving share the same code.
 
-## Try it
+## Fit preprocessing once, reuse it everywhere
 
-<CodeExercise id="a6-feature-interface-01" />
+Scaling constants, vocabularies and fill-in values for missing data are learned from training data only.
+<Term id="frozen-preprocessing" cap /> stores those learned constants with the model and reuses them for
+validation, test and serving. For a standardised feature, serving subtracts the *training* mean and divides
+by the *training* spread. Recomputing them per request, or on the test set, changes what each feature
+means, and the weights were learned for the original meaning. To catch mismatches, run the same "golden"
+example inputs through the offline and online code and check the vectors match.
+
+## Summary
+
+- Build model inputs from a declared, versioned column list; fail on missing required fields.
+- Fit preprocessing on training data, save it with the model and reuse it unchanged.
+- Golden inputs run through both training and serving code catch silent mismatches.

@@ -1,24 +1,26 @@
 ---
-title: Test threshold boundaries and fallback
+title: Test decision boundaries and data invariants
 module: a7
 order: 1
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Test equality at a decision threshold
-  - Keep error propagation separate from explicit review
+  - Choose test cases just below, exactly at and above a decision threshold
+  - Distinguish a missing input that routes to review from an invalid one that should fail
+  - Explain why split-overlap tests must cover every pair of splits and a deliberately bad fixture
 goDeeper: pytest-fixtures-reference
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="threshold-boundary-tests" /> catches disagreement between a documented policy and its implementation. A classifier that routes score equal to the threshold differently between training and serving may cause a subtle release regression. Test one example below, exactly at and above each decision boundary.
+ML bugs rarely crash; they quietly route cases the wrong way or leak test data into training. Small,
+targeted tests catch them before a release does.
 
-Add distinct cases for invalid values and missing values. An invalid numeric input violates the contract; a missing score may legitimately route to review. Coercing both to zero can silently select standard handling. Choose deterministic fixture scores so tests do not depend on retraining.
+## Test the edges of a decision
 
-## Worked example
-
-The equality case follows the positive branch.
+A <Term id="threshold-boundary-tests" text="threshold boundary test" /> checks that code follows the
+documented decision rule exactly. If training treats a score equal to the threshold as positive but serving
+does not, results differ only for those cases, which no average will reveal. So test just below, exactly at
+and above each threshold, with fixed scores so the test does not depend on retraining:
 
 ```python
 def route_score(score, threshold):
@@ -28,15 +30,29 @@ def route_score(score, threshold):
         raise ValueError("score outside probability range")
     return "urgent" if score >= threshold else "standard"
 
-print(route_score(0.7,0.7))
+assert route_score(0.69, 0.7) == "standard"   # just below
+assert route_score(0.70, 0.7) == "urgent"     # exactly at the threshold
+assert route_score(None, 0.7) == "review"     # missing score
+print("boundary tests pass")
 ```
 
 ```text title="Output"
-urgent
+boundary tests pass
 ```
 
-Store selected boundary cases as regression tests.
+Missing and invalid inputs need separate cases: a missing score may legitimately go to human review, while a
+score of 1.7 breaks the contract and should raise an error. Turning both into zero would silently send them
+to standard handling.
 
-## Try it
+## Test the data, not just the code
 
-<CodeExercise id="a7-threshold-boundary-tests-01" />
+A <Term id="split-invariant-tests" text="split invariant test" /> checks a property the prepared data must
+always keep. For new-entity evaluation, train, validation and test group IDs must not overlap. Check every
+pair, not just train against test: you choose models on validation, so overlap there spoils the final test
+too. Run the check once on a fixture (a small, hand-made test dataset) with deliberate overlap, to prove it
+can fail.
+
+## Summary
+
+- Test below, at and above every threshold; keep missing and invalid inputs as separate cases.
+- Check group disjointness across all split pairs, and prove the check fails on bad data.

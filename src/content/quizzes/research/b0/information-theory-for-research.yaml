@@ -65,13 +65,6 @@ items:
       - text: "It is symmetric in its two arguments"
         why: "In general KL(p ‖ q) ≠ KL(q ‖ p); the lesson's Gaussians gave 0.443 and 1.307."
     explanation: "Non-negative, asymmetric, additive over independent factors, and estimable by sampling."
-  - id: b0-information-theory-for-research-06
-    type: numeric
-    prompt: |
-      What is $D_{\mathrm{KL}}\big(\mathcal{N}(0, 1) \,\|\, \mathcal{N}(0, 2^2)\big)$ in nats? (Use the closed form from the lesson.)
-    answer: 0.3181
-    tol: 0.001
-    explanation: "log(σ₂/σ₁) + (σ₁² + (μ₁ − μ₂)²)/(2σ₂²) − 1/2 = ln 2 + 1/8 − 1/2 ≈ 0.6931 + 0.125 − 0.5 = 0.3181."
   - id: b0-information-theory-for-research-07
     type: mcq
     prompt: "What is the gap log p(x) − ELBO(q)?"
@@ -86,15 +79,6 @@ items:
       - text: "Zero, for every q"
         why: "The bound is tight only when q equals the posterior."
     explanation: "Maximising the ELBO over q therefore minimises a reverse KL to the posterior, and the bound is exact at q = p(z | x)."
-  - id: b0-information-theory-for-research-08
-    type: order
-    prompt: "Put the steps that derive the ELBO in order."
-    items:
-      - "Write log p(x) as the log of the sum over z of p(x, z)"
-      - "Multiply and divide inside the sum by q(z)"
-      - "Recognise the sum as an expectation under q of p(x, z)/q(z)"
-      - "Apply Jensen's inequality to move the log inside the expectation"
-    explanation: "log Σ p(x, z) = log Σ q(z) p(x, z)/q(z) = log E_q[p(x, z)/q(z)] ≥ E_q[log p(x, z) − log q(z)]."
   - id: b0-information-theory-for-research-09
     type: output
     prompt: "What does this print?"
@@ -105,20 +89,6 @@ items:
       print(np.sum(P * np.log2(P / np.outer(px, py))))
     answer: "0.0"
     explanation: "The joint equals the outer product of its marginals (0.5 × 0.5 = 0.25 everywhere): independent variables, zero mutual information."
-  - id: b0-information-theory-for-research-10
-    type: mcq
-    prompt: "In the proof that KL(p ‖ q) ≥ 0, which property of the logarithm does Jensen's inequality use?"
-    options:
-      - text: "log 0 is minus infinity"
-        why: "Zeros are a technicality; the proof rests on concavity."
-      - text: "log turns products into sums"
-        why: "Useful elsewhere (i.i.d. likelihoods), but not the key step here."
-      - text: "log is concave, so E_p[log(q/p)] ≤ log E_p[q/p]"
-        correct: true
-        why: "And E_p[q/p] = Σ q over the support of p ≤ 1, so the right side is ≤ 0."
-      - text: "log is increasing"
-        why: "Monotonicity is used for argmax arguments, not here."
-    explanation: "−KL = E_p[log(q/p)] ≤ log E_p[q/p] ≤ log 1 = 0."
   - id: b0-information-theory-for-research-11
     type: cloze
     prompt: "A language model's average cross-entropy per token on text from a distribution can never go below the ____ of that distribution (one word)."

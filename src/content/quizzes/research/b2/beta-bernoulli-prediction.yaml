@@ -35,18 +35,6 @@ items:
         why: No counts are subtracted.
       - text: The predictive probability is always zero
         why: The prior determines it.
-  - id: b2-beta-bernoulli-prediction-04
-    type: mcq
-    prompt: Are future draws marginally independent under a shared uncertain θ?
-    explanation: Their dependence follows from the shared random parameter.
-    options:
-      - text: Generally no
-        why: Their dependence follows from the shared random parameter.
-        correct: true
-      - text: Always yes
-        why: They are independent only conditional on θ in this setup.
-      - text: Only with one draw per sample ever
-        why: The relevant distinction is conditioning.
   - id: b2-beta-bernoulli-prediction-05
     type: multi
     prompt: Which assumptions justify the conjugate update?
@@ -60,31 +48,45 @@ items:
         correct: true
       - text: Direct observation of the true θ
         why: The parameter is unknown.
-  - id: b2-beta-bernoulli-prediction-06
-    type: cloze
-    prompt: A prior that stays in the same family is ______.
-    accept:
-      - conjugate
-    explanation: The posterior remains Beta after a Bernoulli likelihood.
-  - id: b2-beta-bernoulli-prediction-07
-    type: order
-    prompt: Order the predictive calculation.
-    items:
-      - Specify the prior and likelihood
-      - Add observed counts to shape parameters
-      - Compute the posterior mean
-      - Use it for a single future success probability
-    explanation: The prediction integrates against the updated posterior.
-  - id: b2-beta-bernoulli-prediction-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def beta_predictive(alpha,beta,successes,failures):
-          if alpha <= 0 or beta <= 0 or successes < 0 or failures < 0:
-              raise ValueError("invalid prior or observation counts")
-          posterior = (alpha+successes,beta+failures)
-          return posterior,posterior[0]/sum(posterior)
-
-      print(beta_predictive(1, 3, 0, 0)[1])
-    answer: "0.25"
-    explanation: Without data the predictive probability is 1 divided by 4.
+  - id: b2-beta-bernoulli-prediction-09
+    type: numeric
+    prompt: You start with a $\text{Beta}(2,2)$ prior and see 1 success and 3 failures. What probability should you give that the next draw succeeds?
+    answer: 0.375
+    tol: 0.001
+    explanation: The posterior is Beta(3, 5), and the next-draw probability is its mean, 3/8.
+  - id: b2-point-and-distribution-estimates-01
+    type: mcq
+    prompt: What does MAP maximise?
+    explanation: It incorporates likelihood and prior.
+    options:
+      - text: Likelihood alone
+        why: That defines MLE.
+      - text: Posterior density
+        why: It incorporates likelihood and prior.
+        correct: true
+      - text: Posterior mean
+        why: The mean is not a mode calculation.
+  - id: b2-point-and-distribution-estimates-02
+    type: mcq
+    prompt: What happens with Beta(1,1) density?
+    explanation: All valid θ have the same density.
+    options:
+      - text: It has a unique mode at one half
+        why: The mean is one half without a unique mode.
+      - text: It is flat
+        why: All valid θ have the same density.
+        correct: true
+      - text: It concentrates at zero
+        why: Uniform density spreads mass across the interval.
+  - id: b2-point-and-distribution-estimates-04
+    type: mcq
+    prompt: What does an equal posterior mean fail to tell us?
+    explanation: Distributions with the same mean can have different variance.
+    options:
+      - text: Whether the means match
+        why: They are given as equal.
+      - text: The one-step predictive probability here
+        why: That equals the posterior mean.
+      - text: Whether uncertainty is equally concentrated
+        why: Distributions with the same mean can have different variance.
+        correct: true

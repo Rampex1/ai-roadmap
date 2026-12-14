@@ -4,7 +4,7 @@ title: "Pretraining and post-training"
 order: 9
 prereqs: ["b7"]
 objectives:
-  - Build reproducible subword tokenisation artifacts
-  - Construct shifted causal pretraining examples
-  - Align assistant-only target masks for supervised fine-tuning
-  - Evaluate post-training outcomes with blinded paired prompts
+  - Explain how byte-pair encoding builds a vocabulary and why tokenisers are versioned
+  - Explain next-token targets and judge how perplexity is reported
+  - Explain why supervised fine-tuning scores only assistant answer tokens
+  - Judge whether a paired preference evaluation supports a post-training claim

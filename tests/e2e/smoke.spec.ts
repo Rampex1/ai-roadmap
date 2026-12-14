@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('sample lesson renders KaTeX', async ({ page }) => {
-  await page.goto('/foundations/f0/welcome/');
+  await page.goto('/foundations/f4/gradient/');
   await expect(page.locator('.katex').first()).toBeVisible();
-  await expect(page.locator('.katex-display')).toHaveCount(1);
+  await expect(page.locator('.katex-display').first()).toBeVisible();
 });

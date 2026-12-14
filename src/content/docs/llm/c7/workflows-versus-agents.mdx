@@ -1,47 +1,56 @@
 ---
-title: Choose a workflow or an agent
+title: "Workflows, agents and the agent loop"
 module: c7
 order: 1
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Distinguish a fixed control path from a model-selected path
-  - Choose the simplest design that matches the uncertainty
+  - Distinguish a workflow, where code fixes the path, from an agent, where the model picks the next step
+  - Choose the simplest design that matches how much the path depends on intermediate results
+  - Explain why the application, not the model, owns the loop's state, permissions and budgets
 goDeeper: anthropic-effective-agents
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-An <Term id="agent-workflow" /> fixes how control moves between steps. A library assistant can classify a request, run the catalogue lookup for titles or the schedule lookup for opening hours, then render the result. Known input categories make the route easy to inspect and test.
+An LLM application can be built in two broad ways, and picking the wrong one either wastes money or
+makes the system hard to trust.
 
-An agent instead chooses what to do next based on a goal and observations. For example, it might list branches carrying a title, then consult opening hours for one of those branches. The result of the first lookup determines the next useful query. A fixed workflow can still handle common combinations when their decision logic is known.
+## Workflow or agent?
 
-Start with a single call or simple workflow and measure where it fails. An adaptive loop incurs extra model calls, latency and failure modes. Use it when the path genuinely needs to depend on observations and the operations fit a bounded task. An ambiguous request may call for clarification rather than another step.
+An <Term id="agent-workflow" /> is a path fixed in code. A library assistant might classify a request,
+run a catalogue lookup for book titles or a schedule lookup for opening hours, then format the answer.
+The route is known, so you can test it and predict its cost.
 
-The example dispatches preclassified intent tags. A real classifier is separately evaluated, and unrecognised intent belongs in a safe fallback. The route chooses a path, while the application still enforces which lookups are permitted.
+An **agent** lets the model choose the next step from the goal and what it has seen so far. Asked "when
+can I pick up *Maps* today?", it might first look up which branches hold the book, then check the opening
+hours of one of them. The second lookup depends on the first result, so it cannot be written down
+beforehand.
 
-## Worked example
+Start with a single call or a simple workflow, measure where it fails, and only then add an agent:
+every model decision adds calls, latency, cost and failure modes. An agent is worth it only when the path
+genuinely depends on intermediate results. An ambiguous request needs a clarifying question, not more
+steps.
 
-This router treats a mixed-intent request as a clarification case.
+## The agent loop
 
-```python
-def choose_route(intents):
-    labels = set(intents)
-    if labels == {"title"}:
-        return "catalogue"
-    if labels == {"hours"}:
-        return "schedule"
-    return "clarify"
+An <Term id="agent-loop" /> repeats three moves: **observe** the current state, let the model **decide**
+on the next action, and **act** by running it and recording the result (the *observation*). The state
+holds the original question, the actions taken so far, their observations and the budget left.
 
-print(choose_route(["title", "hours"]))
-```
+The model only proposes. The application:
 
-```text title="Output"
-clarify
-```
+- checks the proposed action against the tools it allows for this request (choosing a tool is not
+  permission to use it);
+- runs the tool and appends a short observation;
+- keeps the budgets: tool calls, model calls, time, tokens and retries.
 
-A workflow is often easier to test. Choose adaptive control only where observations change the next necessary step.
+The loop ends when the model gives a final answer (in a tool-calling API, a reply with no tool calls, as
+in [C6](/llm/c6/tool-call-contract/)), or when the application stops it: an unknown tool, an exhausted
+budget or another guard. Either way it returns a status, such as `completed` or `budget_exhausted`, so the
+caller can tell a real answer from a run that was cut short.
 
-## Try it
+## Summary
 
-<CodeExercise id="c7-workflows-versus-agents-01" />
+- A workflow fixes the path in code; an agent lets the model pick each next step from what it observes.
+- Prefer the simplest design; add adaptive steps only where measured failures need them.
+- The model proposes; the application validates, executes, records, enforces limits and reports a status.

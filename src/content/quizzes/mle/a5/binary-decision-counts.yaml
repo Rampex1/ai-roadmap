@@ -23,18 +23,6 @@ items:
         why: Precision uses this denominator.
       - text: Every attempted request
         why: That is a different population.
-  - id: a5-binary-decision-counts-03
-    type: mcq
-    prompt: What is the denominator of precision?
-    explanation: Precision measures correctness of positive predictions.
-    options:
-      - text: Predicted positives
-        why: Precision measures correctness of positive predictions.
-        correct: true
-      - text: Actual positives
-        why: Recall uses this denominator.
-      - text: True negatives only
-        why: They do not contribute to precision.
   - id: a5-binary-decision-counts-04
     type: mcq
     prompt: Why can accuracy be high for a useless rare-event classifier?
@@ -47,45 +35,58 @@ items:
         why: They count as mistakes.
       - text: Positive classes have more feature columns
         why: Class frequency is independent of feature width.
-  - id: a5-binary-decision-counts-05
-    type: multi
-    prompt: Which make rates interpretable?
-    explanation: It identifies measured coverage. They define the rate denominators.
+  - id: a5-validation-threshold-cost-01
+    type: mcq
+    prompt: Where should a threshold be selected?
+    explanation: Selection is a development decision.
     options:
-      - text: Labelled count
-        why: It identifies measured coverage.
+      - text: Validation data
+        why: Selection is a development decision.
         correct: true
-      - text: Confusion counts
-        why: They define the rate denominators.
+      - text: Repeatedly examined final test cases
+        why: That leaks assessment feedback.
+      - text: Only the highest observed logit
+        why: It carries no labelled cost information.
+  - id: a5-validation-threshold-cost-02
+    type: mcq
+    prompt: What does raising a threshold typically reduce?
+    explanation: Fewer scores meet the new cutoff.
+    options:
+      - text: The count of actual positive cases
+        why: Labels do not change.
+      - text: The size of the evaluation cohort
+        why: Thresholding changes decisions.
+      - text: The number of positive predictions
+        why: Fewer scores meet the new cutoff.
         correct: true
-      - text: Only the classifier name
-        why: A name does not describe outcomes.
-  - id: a5-binary-decision-counts-06
-    type: cloze
-    prompt: An actual positive predicted negative is a false ______.
-    accept:
-      - negative
-    explanation: This case contributes to the false-negative count.
-  - id: a5-binary-decision-counts-07
-    type: order
-    prompt: Order a threshold evaluation.
-    items:
-      - Define the positive outcome
-      - Collect eligible labels and decisions
-      - Count the four outcomes
-      - Compute rates with their denominators
-    explanation: Rates are computed after counts.
-  - id: a5-binary-decision-counts-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def decision_counts(rows):
-          counts = {"tp":0,"fp":0,"tn":0,"fn":0}
-          keys = {(1,1):"tp",(0,1):"fp",(0,0):"tn",(1,0):"fn"}
-          for actual, predicted in rows:
-              counts[keys[(actual,predicted)]] += 1
-          return counts
-
-      print(decision_counts([(0, 1), (0, 1)])["fp"])
-    answer: "2"
-    explanation: Both rows are false positives.
+  - id: a5-validation-threshold-cost-04
+    type: mcq
+    prompt: Why write down costs first?
+    explanation: Otherwise comparisons can be optimised after inspection.
+    options:
+      - text: They define what better means for the policy
+        why: Otherwise comparisons can be optimised after inspection.
+        correct: true
+      - text: They calibrate scores automatically
+        why: Costs govern decisions, not calibration.
+      - text: They remove all false alarms
+        why: Error trade-offs can remain.
+  - id: a5-validation-threshold-cost-05
+    type: multi
+    prompt: Which may influence a threshold choice?
+    explanation: Asymmetric errors matter. Workload can constrain the policy.
+    options:
+      - text: The cost of a missed urgent case
+        why: Asymmetric errors matter.
+        correct: true
+      - text: Available review or response capacity
+        why: Workload can constrain the policy.
+        correct: true
+      - text: Only the alphabetical order of class names
+        why: Ordering names has no decision meaning.
+  - id: a5-binary-decision-counts-09
+    type: numeric
+    prompt: "A model gives calibrated probabilities. A false alarm costs 1 and a missed urgent ticket costs 4. What threshold minimises expected cost? Give a decimal."
+    answer: 0.2
+    tol: 0.001
+    explanation: "The cost-minimising cutoff is $c_{FP}/(c_{FP}+c_{FN}) = 1/(1+4) = 0.2$. Misses are expensive, so the model flags anything with at least a 20% chance of being urgent."

@@ -12,6 +12,16 @@
         ],
         "createdAt": "2026-11-29T02:08:56.214Z",
         "reason": "Agent: every hit is Starlight's MobileTableOfContents .dropdown; its links inset text with padding-inline 1rem / padding-block 0.5rem, detector only sees the flush <ul>"
+      },
+      {
+        "rule": "tight-leading",
+        "value": "*",
+        "files": [
+          "dist-e2e/**",
+          "dist/**"
+        ],
+        "createdAt": "2026-12-14T03:45:11.218Z",
+        "reason": "Agent: every hit is KaTeX's own line-height 1.2 on display formulas (.katex); hits appear exactly on pages with katex-display and not without; formulas are single-line. Body text is 1.5+."
       }
     ]
   }

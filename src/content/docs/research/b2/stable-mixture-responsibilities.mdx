@@ -1,46 +1,52 @@
 ---
-title: Normalise mixture responsibilities safely
+title: Mixture models and EM
 module: b2
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Compute component posteriors from log-joint scores
-  - Explain why shifting log scores avoids underflow
+  - Explain responsibilities as soft assignments, and why they are computed in log space
+  - Describe one EM iteration and judge its guarantees and failure modes
 goDeeper: cs229-em-notes
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-In a mixture, the joint score for component $k$ and observation $x$ is the weight $\pi_k$ times the component likelihood $p(x \mid k)$. A <Term id="stable-mixture-responsibilities" /> is that score divided by the sum over components. It is a soft assignment, so a point can contribute to more than one component update.
+A **mixture model** says each data point came from one of $K$ hidden groups, called *components*, such
+as two Gaussian bumps. We never see which group produced which point. Expectation-maximisation (EM) is
+the classic way to fit models with hidden variables like this, and its two-step pattern recurs across
+papers.
 
-Products of small probabilities can underflow. Compute the log weight plus the log likelihood, $\log \pi_k + \log p(x \mid k)$. Subtract the largest finite log-joint score before exponentiating. The common factor cancels during normalisation, and the largest exponent becomes one. This is the same log-space normalisation as `logsumexp` in [reading the maths in papers](/research/b0/reading-math-in-papers/). A log score of negative infinity means a component has zero mass for that observation.
+## Responsibilities
 
-An observation with all joint probabilities zero (every log-joint score is $-\infty$) has undefined responsibilities. Inspect model support or inputs rather than dividing by zero. This exercise works directly with one vector of log-joint scores.
+For a point $x$ and component $k$, multiply the component's weight $\pi_k$ (its share of the data) by
+its likelihood $p(x \mid k)$, then divide by the sum over all components. The result is
+a <Term id="stable-mixture-responsibilities" />: the posterior probability that $x$ came from $k$. It is
+a *soft* assignment, so one point can count partly towards several components.
 
-## Worked example
+Likelihoods are often so tiny that they round to zero on a computer. So work with
+$\log \pi_k + \log p(x \mid k)$ and subtract the largest score before exponentiating; the shift cancels
+when you normalise. This is the `logsumexp` trick from
+[reading the maths in papers](/research/b0/reading-math-in-papers/). Two scores of $-1000$ would both
+round to 0 and give $0/0$; shifted, they give responsibilities of 0.5 each.
 
-Exponentiating the raw scores would lose both weights.
+## One EM iteration
 
-```python
-def responsibilities(log_joint):
-    from math import exp
-    if not log_joint or max(log_joint) == float("-inf"):
-        raise ValueError("observation has no supported component")
-    high = max(log_joint)
-    weights = [exp(value-high) for value in log_joint]
-    total = sum(weights)
-    return [weight/total for weight in weights]
+<Term id="em-weighted-updates" text="EM" /> alternates two steps:
 
-print(responsibilities([-1000,-1000]))
-```
+- **E-step:** compute every responsibility $r_{ik}$ from the current parameters.
+- **M-step:** hold the responsibilities fixed and refit each component on weighted data. With
+  effective count $N_k = \sum_i r_{ik}$, the new mean is $\mu_k = \sum_i r_{ik} x_i / N_k$ and the new
+  weight $\pi_k = N_k / n$, where $n$ is the number of points.
 
-```text title="Output"
-[0.5, 0.5]
-```
+Values 2 and 10 with responsibilities 0.75 and 0.25 give a new mean of 4.
 
-Keep mixture weight and component likelihood together in each posterior score.
+Why it matters in practice: each exact EM step never lowers the data likelihood, but EM can stop at a
+local optimum, so compare runs from several starting points. A component can also die (zero effective
+count, so its mean is undefined) or shrink onto one point with variance heading to zero. Variance
+floors prevent that, but change the problem being solved.
 
-## Try it
+## Summary
 
-<CodeExercise id="b2-stable-mixture-responsibilities-01" />
+- Responsibilities are posterior soft assignments: weight times likelihood, normalised in log space.
+- EM alternates computing responsibilities and weighted refits; it climbs the likelihood but can stall
+  locally or collapse a component.

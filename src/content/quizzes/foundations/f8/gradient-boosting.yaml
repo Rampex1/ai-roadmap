@@ -19,6 +19,18 @@ items:
     answer: 10.4
     tol: 0.001
     explanation: "The residual is $14 - 10 = 4$. $F_1 = 10 + 0.1 \\times 4 = 10.4$. Shrinkage leaves most of the error for later trees."
+  - id: f8-gradient-boosting-09
+    type: output
+    prompt: "What does this print?"
+    code: |
+      y = [3.0, 5.0, 10.0]
+      f0 = sum(y) / len(y)
+      lr = 0.5
+      tree_pred = [r for r in (yi - f0 for yi in y)]   # a perfect tree on the residuals
+      F1 = [f0 + lr * t for t in tree_pred]
+      print(F1)
+    answer: "[4.5, 5.5, 8.0]"
+    explanation: "$f_0 = 6$; residuals are $-3, -1, 4$; adding half of each gives $4.5, 5.5, 8.0$."
   - id: f8-gradient-boosting-03
     type: multi
     prompt: "Which statements contrast boosting with random forests correctly?"
@@ -28,7 +40,7 @@ items:
         correct: true
         why: Boosting reduces bias with weak learners; forests reduce the variance of strong ones.
       - text: Boosting cannot be used for classification
-        why: AdaBoost and gradient boosting with log loss are both classifiers.
+        why: HistGradientBoostingClassifier is a boosting classifier.
       - text: Adding too many trees can make boosting overfit, but not a forest
         correct: true
         why: Each boosting tree adds capacity; each forest tree only stabilises an average.
@@ -49,34 +61,20 @@ items:
       - text: about twice as many trees
         correct: true
         why: Smaller steps need more of them.
-  - id: f8-gradient-boosting-05
+  - id: f8-gradient-boosting-08
     type: mcq
-    prompt: "Why is the residual called a **gradient** in gradient boosting?"
-    explanation: "For $\\ell = \\frac{1}{2}(y - F)^2$, $\\partial \\ell / \\partial F = -(y - F)$, so the residual $y - F$ is the negative gradient of the loss with respect to the prediction."
+    prompt: "What is the recommended way to choose the number of boosting rounds?"
+    explanation: "Fix a modest learning rate, allow many trees, and stop when the validation loss stops improving. The test set stays untouched."
     options:
-      - text: The trees are trained with gradient descent on their weights
-        why: Trees are grown by greedy splitting; the gradient is in prediction space.
-      - text: It is the derivative of the tree with respect to the features
-        why: Trees are step functions; that derivative is zero almost everywhere.
-      - text: It is the slope of the regression line
-        why: There is no regression line; trees predict piecewise constants.
-      - text: It is the negative derivative of the squared loss with respect to the prediction
+      - text: Always use exactly 100
+        why: The right number depends on the learning rate and the data.
+      - text: Early stopping on a validation set with a large maximum number of trees
         correct: true
-        why: Fitting it moves each prediction downhill on the loss, like a gradient descent step.
-  - id: f8-gradient-boosting-06
-    type: mcq
-    prompt: "What does AdaBoost do after fitting each stump?"
-    explanation: "AdaBoost increases the weight of misclassified rows (and decreases correctly classified ones), so the next stump concentrates on the hard cases."
-    options:
-      - text: Prunes the stump
-        why: A stump has a single split; there is nothing to prune.
-      - text: Increases the weights of the rows that stump misclassified
-        correct: true
-        why: The next stump is pushed to get those rows right.
-      - text: Draws a new bootstrap sample
-        why: That is bagging.
-      - text: Removes the misclassified rows from the data
-        why: The hard rows are emphasised, not dropped.
+        why: The validation curve tells you when more trees start to overfit.
+      - text: Use as many trees as you can afford, since more is always better
+        why: Unlike forests, boosting overfits with too many trees.
+      - text: Pick the number with the lowest test error
+        why: Tuning on the test set makes the final estimate optimistic.
   - id: f8-gradient-boosting-07
     type: multi
     prompt: "Which are features of scikit-learn's `HistGradientBoostingClassifier`?"
@@ -93,43 +91,3 @@ items:
       - text: Missing values (NaN) are handled without imputation
         correct: true
         why: Each split learns which side missing values go to.
-  - id: f8-gradient-boosting-08
-    type: mcq
-    prompt: "What is the recommended way to choose the number of boosting rounds?"
-    explanation: "Fix a modest learning rate, allow many trees, and stop when the validation loss stops improving. The test set stays untouched."
-    options:
-      - text: Always use exactly 100
-        why: The right number depends on the learning rate and the data.
-      - text: Early stopping on a validation set with a large maximum number of trees
-        correct: true
-        why: The validation curve tells you when more trees start to overfit.
-      - text: Use as many trees as you can afford, since more is always better
-        why: Unlike forests, boosting overfits with too many trees.
-      - text: Pick the number with the lowest test error
-        why: Tuning on the test set makes the final estimate optimistic.
-  - id: f8-gradient-boosting-09
-    type: output
-    prompt: "What does this print?"
-    code: |
-      y = [3.0, 5.0, 10.0]
-      f0 = sum(y) / len(y)
-      lr = 0.5
-      tree_pred = [r for r in (yi - f0 for yi in y)]   # a perfect tree on the residuals
-      F1 = [f0 + lr * t for t in tree_pred]
-      print(F1)
-    answer: "[4.5, 5.5, 8.0]"
-    explanation: "$f_0 = 6$; residuals are $-3, -1, 4$; adding half of each gives $4.5, 5.5, 8.0$."
-  - id: f8-gradient-boosting-10
-    type: mcq
-    prompt: "For binary classification with log loss, what is each new tree fitted to?"
-    explanation: "With log loss and predictions in log-odds, the negative gradient for row $i$ is $y_i - p_i$: the label minus the current predicted probability."
-    options:
-      - text: The label minus the current predicted probability
-        correct: true
-        why: That is the negative gradient of the log loss with respect to the log-odds.
-      - text: The class labels directly
-        why: Later trees fit what the ensemble still gets wrong.
-      - text: The probability that each row is in the bootstrap sample
-        why: Boosting does not need bootstrap samples.
-      - text: The number of misclassified rows
-        why: The target is per row and continuous.

@@ -4,6 +4,7 @@ title: "Python basics"
 order: 2
 prereqs: ["f0"]
 objectives:
-  - "Write Python with variables, types, control flow and functions"
-  - "Use lists, dicts, strings and comprehensions fluently"
-  - "Read and debug short Python programs"
+  - "Read a short Python script and predict what it prints"
+  - "Recognise Python's core types and collections and say what each is for"
+  - "Follow control flow, functions and imports in AI-written code"
+  - "Read a traceback and judge whether error handling hides a bug"

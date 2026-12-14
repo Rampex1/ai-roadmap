@@ -11,42 +11,6 @@ items:
         why: A schema only describes the allowed shape of the arguments. It runs nothing.
       - text: The end user by typing a title
         why: The user supplies text that the model may copy into arguments, but the user does not run the function.
-  - id: c6-tool-call-contract-02
-    type: mcq
-    prompt: A lookup contract says `limit` is an integer from 1 to 5. Why reject JSON `true` as a limit?
-    explanation: In Python `isinstance(True, int)` is `True` and `True == 1`, so a naive check would accept it as a limit of 1. `type(limit) is int` excludes booleans.
-    options:
-      - text: The contract calls for a numeric count
-        why: Correct. A boolean is a different JSON type, so a model sending `true` has misunderstood the contract and the call should be rejected.
-        correct: true
-      - text: All boolean values are strings
-        why: JSON booleans parse to Python booleans, not strings.
-      - text: It is invalid JSON
-        why: "`true` is valid JSON. `json.loads` parses it into the Python value `True`."
-  - id: c6-tool-call-contract-03
-    type: mcq
-    prompt: A catalogue lookup tool allows `limit` from 1 to 5. Which check is a domain rule rather than a parsing or envelope check?
-    explanation: Parsing checks ask whether the text is JSON. Envelope checks ask whether the response has the expected fields. Domain rules ask whether these particular values make sense for this tool, and only your application can know them.
-    options:
-      - text: Reject limits greater than five
-        why: Correct. The 1 to 5 range is a rule of this tool's purpose. JSON syntax and the response envelope know nothing about it.
-        correct: true
-      - text: Require a function name field in the outer message
-        why: This checks the structure of the tool call envelope, not the values of this tool's arguments.
-      - text: Require syntactically valid JSON
-        why: This is a parsing check that applies to every tool's arguments.
-  - id: c6-tool-call-contract-04
-    type: mcq
-    prompt: When should invalid arguments be handled?
-    explanation: Rejected arguments still produce a tool message, containing an error. The model can then retry with corrected arguments on the next request, so rejecting early costs little.
-    options:
-      - text: Before execution
-        why: Correct. A rejected call never touches the catalogue, so a malformed proposal cannot cause a side effect or a misleading result.
-        correct: true
-      - text: After returning the search results
-        why: By then the invalid request has already run and its results may already be in the model's context.
-      - text: Only when they crash a model turn
-        why: Many invalid inputs, such as a limit of 500, run without crashing and return wrong or oversized results.
   - id: c6-tool-call-contract-05
     type: multi
     prompt: Which belong in argument validation for a tool call?
@@ -65,45 +29,6 @@ items:
       - text: Check types
         why: Correct. A query of `3` or a limit of `"5"` parses as valid JSON but cannot be used as the tool expects.
         correct: true
-  - id: c6-tool-call-contract-06
-    type: cloze
-    prompt: A tool call gives the application a function name and proposed ______.
-    accept:
-      - arguments
-      - parameters
-      - argument
-      - args
-      - inputs
-    explanation: In chat completions the arguments arrive in `function.arguments` as a JSON string. You must parse them with `json.loads` before validating them.
-  - id: c6-tool-call-contract-07
-    type: order
-    prompt: Order the steps of handling a tool call.
-    items:
-      - Expose a tool definition
-      - Receive a proposed call
-      - Validate and execute through the application
-      - Return a tool result
-    explanation: These four steps span two HTTP requests. The definition goes out in request 1, the proposal comes back in response 1, and the result goes out in request 2 as a `tool` message.
-  - id: c6-tool-call-contract-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def lookup_arguments(raw):
-          import json
-          try:
-              args = json.loads(raw)
-          except json.JSONDecodeError:
-              return None
-          if not isinstance(args, dict) or set(args) != {"query", "limit"}:
-              return None
-          query, limit = args["query"], args["limit"]
-          if not isinstance(query, str) or not query.strip() or type(limit) is not int or not 1 <= limit <= 5:
-              return None
-          return {"query": query.strip(), "limit": limit}
-
-      print(lookup_arguments('{"query":"maps","limit":0}'))
-    answer: None
-    explanation: The JSON parses and the keys and types are right, but `1 <= 0` is false, so the domain bound rejects it. A well-formed call can still break the contract.
   - id: c6-tool-call-contract-09
     type: mcq
     prompt: A chat-completions response has `message.content` set to `null` and a `tool_calls` list. What is `choices[0].finish_reason`?
@@ -141,4 +66,36 @@ items:
       raw = call["function"]["arguments"]
       print(type(raw).__name__, type(json.loads(raw)["limit"]).__name__)
     answer: "str int"
-    explanation: Chat completions sends `function.arguments` as a JSON string. Only after `json.loads` do you have a dict with typed values to validate. Anthropic's `tool_use` blocks, by contrast, deliver `input` already parsed.
+    explanation: Chat completions sends `function.arguments` as a JSON string. Only after `json.loads` do you have a dict with typed values to validate.
+  - id: c6-correlate-tool-results-02
+    type: mcq
+    prompt: Why not match tool results to calls by the order in which they arrive?
+    explanation: Running independent calls concurrently is the point of parallel tool calling. Matching by ID lets you collect results in any order and still assemble the tool messages correctly.
+    options:
+      - text: Independent calls can complete out of order
+        why: Correct. A fast lookup can finish before a slow one that was issued first, so arrival order says nothing about which call a result answers.
+        correct: true
+      - text: Tool names always arrive encrypted
+        why: Tool names arrive as plain text in `function.name`.
+      - text: Every provider returns exactly one call
+        why: Parallel tool calling returns several calls in one assistant message.
+  - id: c6-correlate-tool-results-09
+    type: numeric
+    prompt: Request 1 had a system message and a user message. The model answered with one assistant message containing 3 parallel tool calls. How many messages does request 2 contain?
+    answer: 6
+    tol: 0
+    explanation: The 2 original messages, plus the assistant message with its `tool_calls`, plus 3 tool messages, one per call ID, gives 6.
+  - id: c6-correlate-tool-results-11
+    type: mcq
+    prompt: In request 2, where does the assistant message that contains `tool_calls` go?
+    explanation: The model needs to see its own proposals to understand the results. The API needs the assistant message to know which IDs the tool messages answer.
+    options:
+      - text: Before its tool messages, unchanged
+        why: Correct. The tool messages answer calls listed in that assistant message, so it must come first, exactly as the model sent it.
+        correct: true
+      - text: After its tool messages
+        why: The tool messages would then answer calls that have not appeared yet, and the request is invalid.
+      - text: Inside the system message as a summary
+        why: The system message holds instructions. Rewriting the calls there breaks the message structure the API checks.
+      - text: Nowhere, since the tool messages carry the IDs
+        why: Without the assistant message the IDs refer to nothing, and the model loses track of what it asked for.

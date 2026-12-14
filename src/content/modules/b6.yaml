@@ -4,7 +4,7 @@ title: "Sequence models"
 order: 7
 prereqs: ["b5"]
 objectives:
-  - Trace shared recurrent state across a sequence
-  - Derive and implement backpropagation through time
-  - Explain the LSTM retention and exposure gates
-  - Apply padding masks with the intended loss denominator
+  - Distinguish a recurrent network's state from its shared weights
+  - Explain backpropagation through time, vanishing and exploding gradients, and truncation
+  - Explain the LSTM gates and cell state
+  - Choose the right denominator for a masked token loss

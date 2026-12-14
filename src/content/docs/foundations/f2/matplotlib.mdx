@@ -1,24 +1,22 @@
 ---
-title: "Plotting with matplotlib"
+title: "Plots and reading an analysis"
 module: f2
-order: 8
-estMinutes: 16
+order: 6
+estMinutes: 5
 objectives:
-  - "Make line, scatter, histogram and bar charts with the figure-and-axes interface"
-  - "Label every plot with axis labels, units, a title and a legend, and arrange several plots with subplots"
-  - "Pick the right chart for a question, and spot misleading choices such as a truncated axis or a bad bin count"
+  - "Read figure-and-axes plotting code, including a grid of subplots"
+  - "Pick the right chart for a question: line, scatter, histogram or bar"
+  - "Spot misleading plots: a truncated bar axis, a bad bin count, an unlabelled log scale"
+  - "Judge an analysis's conclusions by their numbers, group sizes, cleaning record and causal claims"
 goDeeper: matplotlib-quick-start
 ---
 import Term from '@/components/Term.astro';
 import Figure from '@/components/Figure.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 import plotKinds from '@/assets/diagrams/f2-plot-kinds.svg';
 import honestAxis from '@/assets/diagrams/f2-honest-axis.svg';
 
-A table of numbers hides its shape. A plot shows it at a glance: a trend, a cluster, an outlier, a
-training run that has stopped improving. **matplotlib** is the standard Python plotting library, and pandas
-and most ML libraries draw with it behind the scenes. You already drew a parabola with it in F0. This lesson
-covers the four chart types you will use constantly, how to label them, and how to read them honestly.
+A plot shows a trend, a cluster or an outlier at a glance. **matplotlib** is the standard Python
+plotting library, and pandas draws with it behind the scenes.
 
 ## Figures and axes
 
@@ -39,22 +37,12 @@ print(len(ax.lines), ax.get_xlabel())
 2 epoch
 ```
 
-- `plt.subplots()` creates a **figure** (the whole image) and an **axes** (one plot inside it, with its own
-  x and y axis). Most matplotlib code follows this pattern: make `fig, ax`, then call methods on `ax`.
-- `ax.plot(x, y)` draws a line through the points. Calling it again adds a second line to the same axes.
-- `label=` names a line, and `ax.legend()` shows those names in a box.
-- `set_xlabel`, `set_ylabel` and `set_title` add the text.
-
-In a notebook the figure appears below the cell. In a script, call `plt.show()` to open a window, or
-`fig.savefig("loss.png", dpi=150)` to save it. The exercise boxes on this site show figures automatically.
-
-You will also see a shorter style that calls `plt.plot(...)`, `plt.xlabel(...)` and so on directly, as you did
-in F0. It draws on "the current axes" and is fine for a quick look. The `fig, ax` style is clearer as soon as
-there is more than one plot, so prefer it.
+- `plt.subplots()` makes a **figure** (the whole image) and an **axes** (one plot in it). Most code then
+  calls methods on `ax`.
+- Each `ax.plot(x, y)` adds a line; `label=` names it and `ax.legend()` shows the names.
+- `plt.subplots(2, 2)` returns `axes` as a 2-by-2 NumPy array, so `axes[1, 0]` is bottom left.
 
 ## Four charts for four questions
-
-Each chart type answers a different kind of question:
 
 | Question | Chart | Call |
 |---|---|---|
@@ -63,96 +51,16 @@ Each chart type answers a different kind of question:
 | How is one numeric variable distributed? | <Term id="histogram" /> | `ax.hist(values, bins=30)` |
 | How do categories compare on one number? | bar | `ax.bar(categories, values)` |
 
-Here are all four in one figure, using `plt.subplots(2, 2)` to make a grid of axes:
-
-```python
-import numpy as np
-import matplotlib.pyplot as plt
-
-rng = np.random.default_rng(0)
-epochs = np.arange(1, 11)
-loss = 2.0 * 0.75 ** epochs + 0.1
-area = rng.uniform(40, 140, size=50)
-price = 2.5 * area + rng.normal(0, 30, size=50)
-heights = rng.normal(170, 10, size=1000)
-cities = ["Bath", "Leeds", "York"]
-avg_price = [350, 240, 235]
-
-fig, axes = plt.subplots(2, 2, figsize=(9, 6))
-
-axes[0, 0].plot(epochs, loss, marker="o")
-axes[0, 0].set_title("Line: loss per epoch")
-axes[0, 0].set_xlabel("epoch")
-axes[0, 0].set_ylabel("loss")
-
-axes[0, 1].scatter(area, price, alpha=0.7)
-axes[0, 1].set_title("Scatter: price against area")
-axes[0, 1].set_xlabel("area (m²)")
-axes[0, 1].set_ylabel("price (£k)")
-
-axes[1, 0].hist(heights, bins=30)
-axes[1, 0].set_title("Histogram: 1000 heights")
-axes[1, 0].set_xlabel("height (cm)")
-axes[1, 0].set_ylabel("count")
-
-axes[1, 1].bar(cities, avg_price)
-axes[1, 1].set_title("Bar: average price per city")
-axes[1, 1].set_ylabel("price (£k)")
-
-fig.tight_layout()
-```
-
 <Figure
   src={plotKinds}
   alt="Four plots in a 2 by 2 grid. Top left, a line falling steeply then flattening: loss per epoch. Top right, a cloud of points rising from lower left to upper right: price against area. Bottom left, a bell-shaped histogram of heights centred near 170 cm. Bottom right, three bars for Bath, Leeds and York, with Bath tallest."
-  caption="The output of the code above: one figure, four axes, four chart types."
+  caption="One figure from plt.subplots(2, 2), with one chart type on each axes."
 />
 
-Some details worth knowing:
-
-- `plt.subplots(2, 2)` returns `axes` as a 2-by-2 **NumPy array** of axes, so you index it like any 2D array:
-  `axes[1, 0]` is bottom left. With `plt.subplots(1, 3)` it is a 1D array: `axes[0]`, `axes[1]`, `axes[2]`.
-- `figsize=(width, height)` is in inches. `fig.tight_layout()` nudges the plots so labels do not overlap.
-- `alpha=0.7` makes points slightly see-through, so overlapping points show up as darker areas.
-- `rng.uniform(low, high, size)` draws numbers spread evenly between `low` and `high`.
-
-### Reading each one
-
-- **Line**: the loss falls fast, then flattens. A line chart is for ordered x values; joining points with a line
-  claims "there is something in between", which is true for time, not for categories.
-- **Scatter**: bigger houses cost more, roughly in a straight line, with scatter around it. Each dot is one house.
-  This is the picture behind linear regression in F7.
-- **Histogram**: splits the range into bins and counts how many values fall into each. Heights pile up around 170
-  and thin out symmetrically: the bell shape of the normal distribution.
-- **Bar**: one bar per category. Bath's average is highest. (Remember from the last lesson to check how many houses
-  are behind each bar.)
-
-## Plotting straight from pandas
-
-DataFrames and Series have a `.plot` accessor that calls matplotlib for you, labelling the axes with column names:
-
-```python
-import pandas as pd
-
-df = pd.DataFrame({"area": [70, 95, 120, 88, 40], "price": [180, 320, 300, 410, 150]})
-ax = df.plot.scatter(x="area", y="price")
-print(ax.get_xlabel(), ax.get_ylabel())
-```
-
-```text title="Output"
-area price
-```
-
-It returns an ordinary axes, so you can carry on with `ax.set_title(...)`. A typical analysis line is
-`df.groupby("city")["price"].mean().plot.bar()`. Other kinds include `.plot.line()`, `.plot.hist(bins=20)` and
-`df["price"].plot.box()`.
+A line joins points, claiming there is something in between: right for time, wrong for categories.
+A histogram splits the range into bins and counts the values in each.
 
 ## Reading a plot honestly
-
-A plot is an argument. The same numbers can tell different stories depending on choices that are easy to miss.
-Check these every time you make or read one.
-
-### Where does the axis start?
 
 <Figure
   src={honestAxis}
@@ -160,44 +68,44 @@ Check these every time you make or read one.
   caption="The same two numbers, 0.91 and 0.93. Left: the axis starts at 0.90, so B looks three times better. Right: the axis starts at 0."
 />
 
-A bar's **length** encodes its value, so bar charts should start at zero. On the left, cutting the axis at 0.90 makes a
-2-point difference look enormous. Line charts and scatter plots are different: they encode values by **position**, so
-zooming in to see detail is fine, as long as the axis labels make the range clear. matplotlib usually picks a sensible
-range, but when it does not, `ax.set_ylim(0, None)` fixes the bottom at 0.
+- **Where does the axis start?** A bar's length encodes its value, so bar charts should start at zero.
+  Line and scatter plots encode by position, so zooming in is fine if the axis labels show the range.
+- **How many bins?** Too few hide a histogram's shape; too many (500 bins for 1000 values) turn it into
+  noise. If the shape changes between 20 and 50 bins, be cautious.
+- **Which scale?** A log scale (`ax.set_yscale("log")`) suits data spanning orders of magnitude, but
+  readers assume linear, so the label should say so.
+- **Labels and units.** "price" could be pounds or thousands of pounds. Every plot needs axis labels
+  with units, a title, and a legend for several series.
+- **Correlation is not causation.** Ice-cream sales and drownings rise together because both rise in
+  summer. A sloping scatter plot shows association, not cause.
 
-### How many bins?
+## Reading a whole analysis
 
-A histogram's shape depends on its bin count. Too few bins (say 3) hide the shape; too many (say 500 for 1000 values)
-turn it into noise, with most bins holding 0, 1 or 2 values. Try a couple of values. If a feature looks different with 20
-and 50 bins, be cautious about what you claim.
+An analysis an AI writes for you should follow the steps a careful analyst would:
 
-### Is the scale right?
+1. **Question:** what do we want to know?
+2. **Load** the data.
+3. **Inspect:** `shape`, `head`, `isna().sum()`, `unique()` on text columns, `describe()`.
+4. **Clean** what inspection found, and record every change.
+5. **Analyse:** group, aggregate, compare.
+6. **Plot** to check the numbers and show the answer.
+7. **Conclude** with numbers, group sizes and caveats.
 
-Data that spans several orders of magnitude, such as incomes or city populations, squashes most points into a corner. A
-log scale (`ax.set_yscale("log")`) spreads them out. It is legitimate, but say so in the axis label, because readers
-assume a linear scale. Loss curves are often plotted on a log scale for the same reason.
+Here are conclusions from 202 days of bike-hire records, asking whether weekends and warm days are busier.
 
-### Labels and units
+> Mean rentals were 194.8 per day at weekends against 136.6 on weekdays (54 and 142 days), about 43%
+> more. Rentals rose from 105.7 on cold days (10 °C or below, 28 days) to 197.9 on warm days (above
+> 20 °C, 42 days); the correlation between temperature and rentals was 0.66. 6 of 202 rows were
+> removed: 2 duplicates, 1 impossible value and 3 missing temperatures. The data is observational, so
+> it shows association, not cause.
 
-An axis without a label and units cannot be checked. "price" could be pounds or thousands of pounds. Every plot you
-make in this course should have both axis labels (with units), a title, and a legend if there is more than one series.
-
-### Correlation is not causation
-
-A scatter plot that slopes upward shows that two variables move together, not that one causes the other. Ice-cream
-sales and drowning numbers rise together because both rise in summer. When you write up a finding, say "is associated
-with", not "causes", unless you ran an experiment. F5 and track B return to this.
-
-## Try it
-
-<CodeExercise id="f2-matplotlib-01" />
-
-<CodeExercise id="f2-matplotlib-02" />
+The **correlation**, from −1 to 1, measures how closely two variables follow a straight line (F5).
+Look for the same things in any write-up: actual numbers rather than "higher", the count behind every
+average, a record of what cleaning removed, and "associated with" rather than "causes".
 
 ## Summary
 
-- `fig, ax = plt.subplots()`, then `ax.plot`, `ax.scatter`, `ax.hist`, `ax.bar`. `plt.subplots(r, c)` gives an array of axes.
-- Line for change over an ordered x; scatter for two numeric variables; histogram for one variable's distribution; bar for categories.
-- Always set axis labels with units, a title, and a legend for several series. `fig.tight_layout()` tidies the spacing.
-- pandas objects have `.plot` (for example `df.plot.scatter(x=..., y=...)`), which returns an ordinary axes.
-- Read honestly: bars start at 0, try more than one bin count, label log scales, and do not read causation into a scatter plot.
+- `fig, ax = plt.subplots()`, then `ax.plot`, `ax.scatter`, `ax.hist`, `ax.bar`; `plt.subplots(r, c)` gives an array of axes.
+- Line for an ordered x, scatter for two numeric variables, histogram for one variable's distribution, bar for categories.
+- Bars start at 0; check the bin count; label log scales and units; a scatter plot shows association, not cause.
+- An analysis goes question, load, inspect, clean, analyse, plot, conclude. Trust conclusions that give numbers, group sizes, cleaning steps and limits.

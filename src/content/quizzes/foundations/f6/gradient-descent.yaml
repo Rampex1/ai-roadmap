@@ -13,12 +13,6 @@ items:
         why: That throws away the current position altogether.
       - text: "θ ← θ + η ∇L(θ)"
         why: That climbs uphill, which maximises the loss.
-  - id: f6-gradient-descent-02
-    type: numeric
-    prompt: "On $f(x) = x^2$, gradient descent starts at $x_0 = 2$ with $\\eta = 0.25$. What is $x_1$?"
-    answer: 1
-    tol: 0.0001
-    explanation: "f'(2) = 4, so x₁ = 2 - 0.25 × 4 = 1. Equivalently the factor is 1 - 2η = 0.5."
   - id: f6-gradient-descent-03
     type: output
     prompt: "What does this print?"
@@ -107,8 +101,3 @@ items:
       - text: It only follows the local slope, and the right-hand valley is downhill from the start
         correct: true
         why: The update rule never looks beyond the current point.
-  - id: f6-gradient-descent-10
-    type: cloze
-    prompt: "The ratio of the largest to the smallest curvature of a loss, which predicts how badly gradient descent zigzags, is called the ______ number."
-    accept: [ "condition" ]
-    explanation: "The condition number. A large value means a long, thin valley, where one learning rate is too big for the steep direction and too small for the flat one."

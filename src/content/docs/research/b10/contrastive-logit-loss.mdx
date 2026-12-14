@@ -1,45 +1,54 @@
 ---
-title: Derive a contrastive loss for one anchor
+title: "Self-supervised learning: contrastive and masked objectives"
 module: b10
 order: 1
-estMinutes: 8
+estMinutes: 3
 objectives:
-  - Identify a positive and valid negatives
-  - Compute stable log-softmax with temperature
+  - "Explain how a contrastive loss turns matching views into a classification over candidates"
+  - "Explain what temperature does and why in-batch negatives are an assumption"
+  - "Explain how masked reconstruction creates labels, and recognise a masking shortcut"
 goDeeper: simclr-paper
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="contrastive-logit-loss" /> creates supervision from the data. For example, two views of one image can form a positive pair when cropping or jitter preserves the properties you want the representation to learn. Views of other images often supply negatives. Those are a training assumption: two nominal negatives might share the same object class, or even duplicate the source.
+Labels are expensive. Self-supervised learning builds the training signal from the data itself, so a
+model can learn from billions of unlabelled images or sentences and the result can be reused for other
+tasks. Two recipes dominate the papers: *contrast* (tell matching pairs apart from the rest) and
+*reconstruct* (fill in what was hidden).
 
-For one anchor, divide similarities by a positive temperature, normalise over the candidate list and take negative log probability of the correct match. When using unit vectors, dot product equals cosine similarity. Subtract the largest scaled score before exponentiating. The loss equals ln(number of candidates) for a uniform row, independent of which candidate is marked positive.
+## Contrastive learning
 
-A small temperature sharpens differences and can amplify mislabelled negatives. Report batch composition, positive construction and normalisation alongside the loss.
+Take an image and make two altered views of it, for example by cropping and changing the colours. The
+two views form a **positive** pair, and the model should map them to nearby embeddings; views of other
+images in the batch serve as **negatives**. The alterations decide what the model learns to ignore:
+random crops teach it that position does not matter.
 
-## Worked example
+For one anchor view, the <Term id="contrastive-logit-loss" /> is a classification over $K$ candidates:
 
-Equal similarities assign equal probability to all candidates.
+$$
+\mathcal{L} = -\log \frac{\exp(s_{+}/\tau)}{\sum_{j=1}^{K} \exp(s_j/\tau)}
+$$
 
-```python
-def contrastive_row(similarities,positive,temperature):
-    from math import exp,log
-    if not 0<=positive<len(similarities) or temperature<=0:
-        raise ValueError("invalid contrastive inputs")
-    high=max(similarities)
-    logits=[(score-high)/temperature for score in similarities]
-    return log(sum(exp(value) for value in logits))-logits[positive]
+where $s_j$ is the similarity (usually <Term id="cosine-similarity" />) between the anchor and candidate
+$j$, $s_+$ is the positive's similarity and $\tau$ is a positive temperature. If every similarity is
+equal, the loss is $\ln K$, the chance level to compare a loss curve against. A small $\tau$ sharpens the
+differences and pushes harder on close negatives. That also amplifies mistakes: two "negatives" may show
+the same kind of object, or even duplicate the source, because batch membership is only an assumption.
 
-print(round(contrastive_row([1,1,1],0,0.1),6))
-```
+## Masked reconstruction
 
-```text title="Output"
-1.098612
-```
+<Term id="mask-reconstruction-targets" cap /> hides parts of the input and trains the model to predict
+them: masked words in BERT, masked image patches in MAE. The input shows a mask placeholder, the label is
+the original hidden value, and only the hidden positions are scored (padding never is). Unlike next-token
+pretraining, the model may read context on both sides of the gap.
 
-Inspect what your sampling process calls a positive or negative.
+How you mask matters. If a hidden value can be copied from somewhere still visible, the model learns the
+shortcut instead of a useful representation; MAE hides 75% of image patches partly for this reason.
 
-## Try it
+## Summary
 
-<CodeExercise id="b10-contrastive-logit-loss-01" />
+- Contrastive learning pulls positive views together and pushes in-batch negatives apart; the loss is
+  $\ln K$ at chance, and temperature sets how sharp it is.
+- Masked reconstruction scores the model on hidden values only, using context on both sides.
+- In both, what counts as a positive, a negative or a hidden value is a design choice to report.

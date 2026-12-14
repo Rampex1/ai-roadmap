@@ -23,18 +23,6 @@ items:
         correct: true
       - text: Only terminal actions
         why: Learning occurs throughout the episode.
-  - id: b11-tabular-q-learning-03
-    type: mcq
-    prompt: What does a rate of one do?
-    explanation: The full temporal difference is added.
-    options:
-      - text: Keep the old value
-        why: A zero rate would keep it.
-      - text: Replace old value with target
-        why: The full temporal difference is added.
-        correct: true
-      - text: Set the target to zero
-        why: Rate controls interpolation.
   - id: b11-tabular-q-learning-04
     type: mcq
     prompt: Why retain exploration?
@@ -60,32 +48,45 @@ items:
       - text: Evaluation return under a declared policy
         why: Training estimates do not replace outcomes.
         correct: true
-  - id: b11-tabular-q-learning-06
+  - id: b11-bernoulli-policy-gradient-01
+    type: mcq
+    prompt: "For a two-action policy with probability p = sigmoid(z) of action 1, what is the derivative of log π(a) with respect to the logit z?"
+    explanation: Both Bernoulli cases simplify to this expression.
+    options:
+      - text: Action minus probability
+        why: Both Bernoulli cases simplify to this expression.
+        correct: true
+      - text: The sampled return
+        why: Return is a weighting factor.
+      - text: Probability minus action
+        why: That has the opposite sign.
+  - id: b11-bernoulli-policy-gradient-02
+    type: mcq
+    prompt: What if advantage is zero?
+    explanation: The log derivative is multiplied by zero.
+    options:
+      - text: The update always increases probability
+        why: No direction is supplied.
+      - text: The sampled direction is zero
+        why: The log derivative is multiplied by zero.
+        correct: true
+      - text: The policy should force action zero
+        why: The outcome does not specify that.
+  - id: b11-bernoulli-policy-gradient-03
+    type: mcq
+    prompt: Why can a state-only baseline leave expectation unchanged?
+    explanation: The baseline can factor outside the action expectation.
+    options:
+      - text: It changes the terminal state
+        why: It only weights gradients.
+      - text: The baseline equals return on every case
+        why: Then individual updates would vanish.
+      - text: The expected log-policy derivative is zero
+        why: The baseline can factor outside the action expectation.
+        correct: true
+  - id: b11-bernoulli-policy-gradient-06
     type: cloze
-    prompt: Subtracting old Q from the target gives temporal difference ______.
+    prompt: Return minus the baseline is an ______ estimate.
     accept:
-      - error
-      - td error
-    explanation: The signed difference drives the update.
-  - id: b11-tabular-q-learning-07
-    type: order
-    prompt: Order an update.
-    items:
-      - Observe the sampled transition
-      - Form a terminal-aware target
-      - Subtract the old action value
-      - Apply the scaled difference
-    explanation: The chosen state-action estimate receives the update.
-  - id: b11-tabular-q-learning-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def q_update(old,reward,next_values,terminal,gamma,rate):
-          if not terminal and not next_values:
-              raise ValueError("missing next actions")
-          target=reward if terminal else reward+gamma*max(next_values)
-          return old+rate*(target-old)
-
-      print(q_update(0, 3, [], True, 0.9, 1))
-    answer: "3"
-    explanation: At termination the full target is immediate reward three.
+      - advantage
+    explanation: It measures performance relative to the baseline.

@@ -23,18 +23,6 @@ items:
         correct: true
       - text: Decoder to observed image
         why: Reconstruction is a separate likelihood.
-  - id: b9-gaussian-vae-objective-03
-    type: mcq
-    prompt: What is the scale of noise for log variance ℓ?
-    explanation: The noise is scaled by standard deviation.
-    options:
-      - text: exp(ℓ)
-        why: That is variance.
-      - text: exp(ℓ/2)
-        why: The noise is scaled by standard deviation.
-        correct: true
-      - text: ℓ itself
-        why: Log variance may be negative.
   - id: b9-gaussian-vae-objective-04
     type: mcq
     prompt: Why reparameterise?
@@ -60,34 +48,54 @@ items:
         correct: true
       - text: A label-smoothing requirement
         why: This is not part of the stated objective.
-  - id: b9-gaussian-vae-objective-06
-    type: cloze
-    prompt: The variance parameter is stored as log ______.
-    accept:
-      - variance
-      - "σ²"
-      - sigma squared
-      - "sigma^2"
-    explanation: Exponentiation recovers a positive variance.
-  - id: b9-gaussian-vae-objective-07
-    type: order
-    prompt: Order one VAE objective evaluation.
-    items:
-      - Encode posterior parameters
-      - Sample using independent noise and the learned scale
-      - Score the decoded observation
-      - Combine reconstruction and KL
-    explanation: Both terms use the declared objective reduction.
-  - id: b9-gaussian-vae-objective-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def gaussian_kl(mean,log_variance):
-          from math import expm1
-          if len(mean)!=len(log_variance):
-              raise ValueError("misaligned posterior dimensions")
-          return 0.5*sum(expm1(logvar)+mu*mu-logvar for mu,logvar in zip(mean,log_variance))
-
-      print(gaussian_kl([1, 1], [0, 0]))
-    answer: "1.0"
-    explanation: Each shifted unit-variance coordinate contributes half.
+  - id: b9-adversarial-generator-losses-01
+    type: mcq
+    prompt: What target does the non-saturating generator loss assign to generated samples?
+    explanation: It seeks higher fake-sample logits.
+    options:
+      - text: Fake for generated samples
+        why: That is the discriminator target.
+      - text: Real for generated samples
+        why: It seeks higher fake-sample logits.
+        correct: true
+      - text: Real only for training examples
+        why: The generator needs a path through its own samples.
+  - id: b9-adversarial-generator-losses-02
+    type: mcq
+    prompt: Why detach generated inputs during discriminator training?
+    explanation: Its objective is discriminative.
+    options:
+      - text: This step should not update the generator
+        why: Its objective is discriminative.
+        correct: true
+      - text: To prevent the discriminator from reading them
+        why: The discriminator still consumes the values.
+      - text: To guarantee diversity
+        why: Detaching does not establish coverage.
+  - id: b9-adversarial-generator-losses-04
+    type: mcq
+    prompt: "Early in training the discriminator confidently rejects generated samples, so D(G(z)) is close to 0. Why prefer the non-saturating loss −log D(G(z)) to the minimax loss log(1 − D(G(z))) there?"
+    explanation: "Near D(G(z)) = 0 the minimax loss is almost flat, so its gradient nearly vanishes, while −log D(G(z)) is steep there. Both losses share the same fixed point; only the gradient signal differs."
+    options:
+      - text: Its gradient stays strong, while the minimax gradient shrinks towards zero
+        why: "Correct: −log D is steep near D = 0, but log(1 − D) is nearly flat there."
+        correct: true
+      - text: It removes the need to train the discriminator
+        why: The discriminator still trains with its own loss; only the generator objective changes.
+      - text: Its loss value is smaller, so the updates are more stable
+        why: Its value is actually large there; what matters is that its gradient does not vanish.
+      - text: It changes the optimal generator to one that fools the discriminator more easily
+        why: Both forms have the same fixed point; they differ in gradient strength, not in the target distribution.
+  - id: b9-adversarial-generator-losses-05
+    type: multi
+    prompt: Which are useful sample assessments?
+    explanation: Training examples alone can hide memorisation. Diversity can fail even when samples look plausible.
+    options:
+      - text: Quality on independent examples
+        why: Training examples alone can hide memorisation.
+        correct: true
+      - text: Coverage of known modes
+        why: Diversity can fail even when samples look plausible.
+        correct: true
+      - text: Only the smallest discriminator training loss
+        why: That does not measure coverage.

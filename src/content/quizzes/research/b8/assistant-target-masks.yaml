@@ -23,18 +23,6 @@ items:
         why: Each target has its own flag.
       - text: The preceding input token position
         why: That would misalign the desired supervision.
-  - id: b8-assistant-target-masks-03
-    type: mcq
-    prompt: Should EOS always be supervised?
-    explanation: The training policy should specify it.
-    options:
-      - text: It depends on the template and objective
-        why: The training policy should specify it.
-        correct: true
-      - text: Never in a causal model
-        why: EOS can be a meaningful target.
-      - text: Always including padding after EOS
-        why: Padding normally stays excluded.
   - id: b8-assistant-target-masks-04
     type: mcq
     prompt: What catches a role-mask alignment error?
@@ -60,33 +48,52 @@ items:
       - text: Target contribution to loss
         why: It controls the training objective.
         correct: true
-  - id: b8-assistant-target-masks-06
-    type: cloze
-    prompt: Ignoring prompt targets while retaining context is assistant-only ______.
-    accept:
-      - loss
-      - supervision
-      - training
-      - loss masking
-    explanation: The objective only includes the declared answer targets.
-  - id: b8-assistant-target-masks-07
-    type: order
-    prompt: Order an explicit instruction example.
-    items:
-      - Render messages and record token roles
-      - Form shifted input and target tokens and align the mask with the targets
-      - Sum the losses for included targets and count those targets
-      - Normalise loss over included targets
-    explanation: The mask follows the targets.
-  - id: b8-assistant-target-masks-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def supervised_targets(tokens,answer_positions):
-          if len(tokens)!=len(answer_positions):
-              raise ValueError("unaligned roles")
-          return tokens[:-1],tokens[1:],answer_positions[1:]
-
-      print(supervised_targets([3, 4], [True, False])[2])
-    answer: "[False]"
-    explanation: The sole target is token four, whose flag is false.
+  - id: b8-preference-evaluation-pairs-01
+    type: mcq
+    prompt: Why hide model identity from judges?
+    explanation: Blinding reduces one irrelevant cue.
+    options:
+      - text: Known identities can bias preferences
+        why: Blinding reduces one irrelevant cue.
+        correct: true
+      - text: It guarantees all preferences are correct
+        why: Judges can still err.
+      - text: It changes model output tokens already generated
+        why: The test compares fixed outputs.
+  - id: b8-preference-evaluation-pairs-03
+    type: mcq
+    prompt: What should be held out?
+    explanation: Evaluation should not be repeatedly tuned against.
+    options:
+      - text: The rubric until after grading
+        why: That allows inconsistent judgment.
+      - text: Only token vocabulary IDs
+        why: IDs are not independent cases.
+      - text: Prompts used to make the release judgment
+        why: Evaluation should not be repeatedly tuned against.
+        correct: true
+  - id: b8-preference-evaluation-pairs-04
+    type: mcq
+    prompt: Can a positive win rate hide serious regressions?
+    explanation: Critical slices need their own gates.
+    options:
+      - text: Only if there are no judged pairs
+        why: No judged pairs means no win estimate.
+      - text: No, one win proves all outputs improve
+        why: Opposite outcomes can coexist.
+      - text: Yes, it aggregates across cases
+        why: Critical slices need their own gates.
+        correct: true
+  - id: b8-preference-evaluation-pairs-05
+    type: multi
+    prompt: Which improve preference evaluation?
+    explanation: Side bias can be measured and reduced. It checks whether automated judgment matches criteria.
+    options:
+      - text: Reuse the fine-tuning examples as final evidence
+        why: That undermines independence.
+      - text: Human rubric calibration
+        why: It checks whether automated judgment matches criteria.
+        correct: true
+      - text: Randomised candidate side
+        why: Side bias can be measured and reduced.
+        correct: true

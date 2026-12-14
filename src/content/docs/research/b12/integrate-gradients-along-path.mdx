@@ -1,50 +1,61 @@
 ---
-title: Attribute a score along a baseline path
+title: "Interpretability: attributions and interventions"
 module: b12
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 3
 objectives:
-  - Approximate a path integral of gradients
-  - Check completeness for a simple function
+  - "Explain integrated gradients, its baseline and the completeness property"
+  - "Explain what a feature intervention measures and which controls make it convincing"
+  - "Judge when an attribution or intervention result is being overstated as a causal claim"
 goDeeper: integrated-gradients-paper
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-<Term id="integrate-gradients-along-path" cap /> asks how a scalar output changes along the straight line from a baseline to an input. At several points along the path, evaluate the gradient of the same scalar output. Average each gradient coordinate along the path and multiply by the corresponding input-minus-baseline displacement.
+Interpretability asks why a model produced an output. Two tools appear in many papers: **attribution**
+gives each input feature a share of the output, and **intervention** changes a feature and measures what
+happens. Both answer narrower questions than their colourful pictures suggest.
 
-For a smooth function, the sum of exact attributions equals the output difference between input and baseline. This is completeness. Numerical quadrature only approximates that property, so measure the residual. The result is relative to the baseline and path, and a baseline can be implausible for the data.
+## Integrated gradients
 
-The fixture uses midpoint quadrature and a supplied gradient callback. A linear model gives a constant gradient, so midpoint integration is exact. Completeness alone does not make an explanation causal in an external system.
+<Term id="integrate-gradients-along-path" cap /> explains an output $F(x)$ relative to a **baseline**
+input $x'$, such as a black image. It walks the straight line from $x'$ to $x$, averages the gradient along
+the way, and multiplies by how far each feature moved:
 
-## Worked example
+$$
+\text{IG}_i = (x_i - x'_i)\int_0^1 \frac{\partial F\big(x' + \alpha (x - x')\big)}{\partial x_i}\,d\alpha
+$$
 
-A constant gradient assigns contributions six and negative four.
+where $x_i$ is feature $i$ and $\alpha$ is the position along the path. Its key property is
+**completeness**: the attributions add up to $F(x) - F(x')$. For $F = 2x_1 - x_2$, baseline $(0, 0)$ and
+input $(3, 4)$, the attributions are 6 and $-4$, which sum to $F(x) - F(x') = 2$. In practice the integral
+is approximated with a few dozen steps, so a careful paper reports how far the sum misses.
 
-```python
-def integrated_gradients(gradient,baseline,point,steps):
-    if len(baseline)!=len(point) or steps<=0:
-        raise ValueError("invalid path or step count")
-    delta=[end-start for start,end in zip(baseline,point)]
-    totals=[0.0]*len(delta)
-    for step in range(steps):
-        alpha=(step+0.5)/steps
-        grad=gradient([start+alpha*change for start,change in zip(baseline,delta)])
-        if len(grad)!=len(delta):
-            raise ValueError("gradient width mismatch")
-        totals=[total+value for total,value in zip(totals,grad)]
-    return [change*total/steps for change,total in zip(delta,totals)]
+Two caveats. Attributions are relative to the baseline: change it and the explanation changes, and an
+unrealistic baseline can mislead. And completeness is bookkeeping, not proof that the model relies on a
+feature.
 
-print(integrated_gradients(lambda _: [2,-1],[0,0],[3,4],4))
-```
+## Feature interventions
 
-```text title="Output"
-[6.0, -4.0]
-```
+A <Term id="compare-feature-interventions" /> replaces a feature (an input word, an image region, an
+internal activation) and measures how the output changes on the same examples. For a model
+$2x_1 + x_2$ at $(3, 1)$, setting $x_1$ to 0 lowers the output by 6. This shows sensitivity directly,
+which an attention map or heatmap cannot. Signs of a careful study:
 
-Report numerical completeness error and why the baseline is meaningful.
+- **Matched controls**: change another feature in the same way, to separate the effect from general
+  disruption.
+- **Plausible replacements**: zeroing a feature can create inputs unlike real data, so the change may
+  reflect that shift instead.
+- **Redundancy checked**: if two features carry the same information, removing one may show no effect.
+- **Per-case effects** reported, not just an average.
 
-## Try it
+Even then, an intervention shows how *this model* responds to *this change*, not that the feature causes
+the outcome in the world.
 
-<CodeExercise id="b12-integrate-gradients-along-path-01" />
+## Summary
+
+- Integrated gradients average gradients along a path from a baseline; attributions sum to the output
+  difference, and depend on the baseline.
+- Interventions measure the model's sensitivity to a defined change; controls and plausible replacements
+  make them convincing.
+- Neither establishes a real-world cause.

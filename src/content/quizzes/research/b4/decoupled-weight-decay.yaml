@@ -47,42 +47,52 @@ items:
       - text: They change which weights are regularised
         why: This affects reproducibility.
         correct: true
-  - id: b4-decoupled-weight-decay-05
-    type: multi
-    prompt: Which remain separate in an AdamW description?
-    explanation: It comes from gradient moments. It depends on the old parameter and coefficient.
+  - id: b4-clip-gradient-norm-01
+    type: mcq
+    prompt: Why use one multiplier?
+    explanation: All coordinates are rescaled equally.
     options:
-      - text: Adaptive task direction
-        why: It comes from gradient moments.
+      - text: It preserves gradient direction
+        why: All coordinates are rescaled equally.
         correct: true
-      - text: Direct shrink term
-        why: It depends on the old parameter and coefficient.
+      - text: It turns the vector into a one-hot index
+        why: The coordinates remain numeric values.
+      - text: It changes every sign
+        why: Nonnegative scaling does not reverse directions.
+  - id: b4-clip-gradient-norm-02
+    type: mcq
+    prompt: What if norm is already below cap?
+    explanation: Clipping only constrains large norms.
+    options:
+      - text: Keep the gradient unchanged
+        why: Clipping only constrains large norms.
         correct: true
-      - text: The value of the evaluation label inserted into the shrink
-        why: Labels are not a direct shrink input.
-  - id: b4-decoupled-weight-decay-06
-    type: cloze
-    prompt: AdamW uses ______ weight decay.
-    accept:
-      - decoupled
-    explanation: The shrink does not enter adaptive moments.
-  - id: b4-decoupled-weight-decay-07
-    type: order
-    prompt: Order this AdamW update, starting with the old parameter and computing the adaptive direction before the shrink term.
-    items:
-      - Read the pre-update parameter
-      - Compute the adaptive gradient direction
-      - Compute eligible direct shrink from that old parameter
-      - Apply the combined step
-    explanation: Both terms use the same pre-update state.
-  - id: b4-decoupled-weight-decay-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def adamw_value(value,direction,rate,decay,apply_decay):
-          shrink = decay*value if apply_decay else 0
-          return value - rate*(direction+shrink)
-
-      print(adamw_value(8, 0, 0.5, 0.25, True))
-    answer: "7.0"
-    explanation: The direct shrink is 0.5 times 0.25 times eight.
+      - text: Scale it up to the cap
+        why: That is normalisation rather than clipping.
+      - text: Replace it with zero
+        why: No clipping is required.
+  - id: b4-clip-gradient-norm-04
+    type: mcq
+    prompt: Does clipping guarantee every adaptive update is bounded by the same cap?
+    explanation: Optimiser state and scaling can change the resulting step.
+    options:
+      - text: Only if every layer has the same width
+        why: Width does not establish the claim.
+      - text: Yes for every optimiser
+        why: The subsequent algorithm matters.
+      - text: No, it bounds the input gradient
+        why: Optimiser state and scaling can change the resulting step.
+        correct: true
+  - id: b4-clip-gradient-norm-05
+    type: multi
+    prompt: Which are useful clipping diagnostics?
+    explanation: It reveals spikes or sustained large values. It shows how often the rule activates.
+    options:
+      - text: Raw norm distribution
+        why: It reveals spikes or sustained large values.
+        correct: true
+      - text: Clipped fraction
+        why: It shows how often the rule activates.
+        correct: true
+      - text: Only the number of evaluation charts
+        why: That does not explain the updates.

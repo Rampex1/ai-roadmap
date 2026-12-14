@@ -13,12 +13,6 @@ items:
         why: Outer derivative 3(5x + 2)² times inner derivative 5.
       - text: (5x + 2)² · 5
         why: The power 3 must come down as a factor too.
-  - id: f4-chain-rule-02
-    type: numeric
-    prompt: "Let $y = u^2$ and $u = 3x + 1$. What is $\\frac{dy}{dx}$ at $x = 1$?"
-    answer: 24
-    tol: 0.001
-    explanation: "dy/du = 2u = 2 × 4 = 8 at x = 1, and du/dx = 3, so dy/dx = 24. Check: 6(3x + 1) = 24."
   - id: f4-chain-rule-03
     type: mcq
     prompt: "What is $\\frac{d}{dx}e^{-2x}$?"
@@ -105,8 +99,3 @@ items:
       - text: For y = f(u) and u = g(x), dy/dx = dy/du times du/dx
         correct: true
         why: This is the chain rule.
-  - id: f4-chain-rule-10
-    type: cloze
-    prompt: "Running the chain rule from the loss back to every weight of a neural network is called ____."
-    accept: [ "backpropagation", "backprop", "back propagation", "back-propagation" ]
-    explanation: "Backpropagation is the chain rule applied efficiently, from the output backwards."

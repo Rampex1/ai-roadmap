@@ -1,43 +1,81 @@
 ---
-title: Validate a typed prediction request
+title: "The serving contract: typed requests and versioned replies"
 module: a8
 order: 1
-estMinutes: 8
+estMinutes: 4
 objectives:
-  - Define accepted fields and ranges
-  - Keep HTTP transport separate from inference logic
+  - Explain why a prediction service checks named fields, types and ranges before inference
+  - Recognise strict validation and why it matters for values like booleans
+  - Choose between a successful review decision, a client error and a service error
+  - Explain why every reply carries the model version
 goDeeper: fastapi-request-body
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="typed-serving-requests" /> is the public interface of an inference service. Give each named feature documented units and bounds. A FastAPI route can accept a Pydantic model that checks incoming shape and types before calling a shared inference function. Specify strictness, because some validators coerce values by default.
+Other software reaches a trained model through a **prediction service**: a small web app (often built
+with FastAPI) that receives a request over HTTP, runs the model and replies. The request and reply are a
+promise to every caller, so treat them as a contract.
 
-Keep field validation and schema errors out of model internals. Bound request sizes, validate artifact compatibility at startup and return the model version with each prediction. The pure Python fixture checks two exact integer fields so it can run without a server.
+## The request: check it before the model sees it
 
-## Worked example
-
-The named input order differs from the model order.
+A <Term id="typed-serving-requests" /> lists the fields a caller may send, their types, units and
+allowed ranges. FastAPI lets you write that contract as a Pydantic model (a class that validates data),
+and checks every request against it before your code runs:
 
 ```python
-def parse_serving_request(payload):
-    if not isinstance(payload,dict) or set(payload) != {"visits","tenure_days"}:
-        raise ValueError("unexpected request shape")
-    visits, tenure = payload["visits"], payload["tenure_days"]
-    if type(visits) is not int or not 0 <= visits <= 1000 or type(tenure) is not int or not 0 <= tenure <= 36500:
-        raise ValueError("invalid feature value")
-    return [visits,tenure]
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-print(parse_serving_request({"tenure_days":30,"visits":5}))
+class PredictionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")              # unknown fields are an error
+    visits: int = Field(strict=True, ge=0, le=1000)         # a count, 0 to 1000
+    tenure_days: int = Field(strict=True, ge=0, le=36500)   # account age in days
+
+print(PredictionRequest(visits=5, tenure_days=30))
+try:
+    PredictionRequest(visits=True, tenure_days=-3)
+except ValidationError as e:
+    for err in e.errors():
+        print(err["loc"], err["msg"])
 ```
 
 ```text title="Output"
-[5, 30]
+visits=5 tenure_days=30
+('visits',) Input should be a valid integer
+('tenure_days',) Input should be greater than or equal to 0
 ```
 
-Exercise the pure request function and the HTTP adapter separately.
+Why bother? A model happily turns nonsense, such as negative tenure or a value in the wrong unit, into
+a confident score that nobody notices is wrong. `strict=True` matters because
+validators **coerce** by default: in Python `True` counts as the integer 1, so without it a boolean would
+quietly become "one visit". A request that breaks the contract gets a client error (FastAPI replies
+422) and never reaches the model.
 
-## Try it
+Keep the model code free of HTTP, so it can be reused in batch jobs and tested without a server, and
+cap request sizes so one huge request cannot stall the service.
 
-<CodeExercise id="a8-typed-serving-requests-01" />
+## The reply: a decision, a score and a version
+
+A <Term id="serve-versioned-predictions" /> returns what the caller needs and no more: the decision, an
+optional score and the **model version** that produced it, so anyone can trace an odd decision to the
+exact model file or confirm a rollback worked. Do not echo the raw request back: it may hold personal
+data. Log a request ID and the latency instead.
+
+Three outcomes look alike but mean different things to the caller:
+
+| Situation | Reply | What the caller does |
+|---|---|---|
+| Valid request, model ready, but the case needs a person (for example, no reliable score) | 200 with decision `review` | Send the case to a person; this is a normal outcome |
+| Request breaks the contract | 422 client error | Fix the request |
+| Model not loaded yet, or a required dependency is down | 503 service unavailable | Retry later or use a fallback |
+
+"Send this to a human" is a **successful** answer: the service worked and made a policy decision. A
+503 means it could not answer at all. Mixing them up hides outages as reviews, or fills the error
+dashboard with normal work.
+
+## Summary
+
+- The request schema names allowed fields, types and ranges; invalid requests get a client error
+  before inference. Strict validation stops `True` becoming a number.
+- Replies carry the decision, an optional score and the model version, and no unneeded input data.
+- A review decision is a 200; an unready model is a 503; a bad request is a client error.

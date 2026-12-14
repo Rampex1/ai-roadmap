@@ -35,18 +35,6 @@ items:
         correct: true
       - text: Round to an arbitrary value
         why: That hides the invalid input.
-  - id: a7-threshold-boundary-tests-04
-    type: mcq
-    prompt: Why freeze numeric test examples?
-    explanation: Retraining adds irrelevant variability.
-    options:
-      - text: To test the decision logic independently of training
-        why: Retraining adds irrelevant variability.
-        correct: true
-      - text: To improve training accuracy
-        why: Unit fixtures test behaviour.
-      - text: To avoid checking equality
-        why: Equality is a central fixture.
   - id: a7-threshold-boundary-tests-05
     type: multi
     prompt: Which belong in edge-case tests?
@@ -60,25 +48,6 @@ items:
       - text: Exact cutoff
         why: It distinguishes two common comparisons.
         correct: true
-  - id: a7-threshold-boundary-tests-06
-    type: cloze
-    prompt: Testing below, at and above a cutoff is ______ testing.
-    accept:
-      - boundary
-      - boundary value
-      - boundary-value
-      - edge case
-      - edge-case
-    explanation: Those cases bracket the decision edge.
-  - id: a7-threshold-boundary-tests-07
-    type: order
-    prompt: Order a unit test setup.
-    items:
-      - Write the decision contract
-      - Choose edges and expected outcomes
-      - Call the isolated function
-      - Assert the expected result or error
-    explanation: Expected behaviour guides examples.
   - id: a7-threshold-boundary-tests-08
     type: output
     prompt: What does this print?
@@ -93,3 +62,40 @@ items:
       print(route_score(None, 0.1))
     answer: review
     explanation: No score is available, so the route is review.
+  - id: a7-split-invariant-tests-02
+    type: mcq
+    prompt: Why check validation against test too?
+    explanation: Shared groups compromise a separate final assessment.
+    options:
+      - text: Validation always duplicates training
+        why: That should be checked, not assumed.
+      - text: Test labels cannot be delayed
+        why: Label delay is separate.
+      - text: Model selection uses validation outcomes
+        why: Shared groups compromise a separate final assessment.
+        correct: true
+  - id: a7-split-invariant-tests-03
+    type: mcq
+    prompt: Why include an intentionally bad fixture?
+    explanation: A never-failing check can miss its purpose.
+    options:
+      - text: To prove the check detects a violation
+        why: A never-failing check can miss its purpose.
+        correct: true
+      - text: To train the model twice
+        why: The fixture checks data logic.
+      - text: To make all test runs fail
+        why: A good test expects the failure signal.
+  - id: a7-split-invariant-tests-05
+    type: multi
+    prompt: Which are useful data checks?
+    explanation: It protects the held-out population. They catch contract errors before training.
+    options:
+      - text: Group disjointness where required
+        why: It protects the held-out population.
+        correct: true
+      - text: Expected field ranges
+        why: They catch contract errors before training.
+        correct: true
+      - text: Only total file size
+        why: It does not verify invariants.

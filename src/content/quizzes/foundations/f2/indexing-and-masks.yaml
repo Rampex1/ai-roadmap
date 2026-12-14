@@ -66,42 +66,15 @@ items:
       print(np.where(x < 0, 0, x))
     answer: "[0 5 0 3]"
     explanation: "`np.where` takes 0 where the condition is True and the original value where it is False."
-  - id: f2-indexing-and-masks-08
-    type: multi
-    prompt: "Which of these give an array that does **not** share memory with `a`, so changing it leaves `a` alone?"
-    explanation: "Basic slices are views. Copies come from `.copy()`, from boolean-mask indexing and from fancy indexing with a list of positions."
+  - id: f2-reshape-and-random-08
+    type: mcq
+    prompt: "You want to shuffle a dataset before splitting it. Why do you permute the row positions once and index both `X` and `y` with them, rather than shuffling `X` and `y` separately?"
+    explanation: "Separate shuffles put the rows of X and the labels of y in different orders, so examples get the wrong labels."
     options:
-      - text: "a[1:3]"
-        why: A plain slice is a view onto the original data.
-      - text: "a[1:3].copy()"
+      - text: Separate shuffles would break the pairing between each example and its label
         correct: true
-        why: copy() makes an independent array.
-      - text: "a[[0, 2]]"
-        correct: true
-        why: Fancy indexing with a list of positions returns a copy.
-      - text: "a[a > 0]"
-        correct: true
-        why: Mask indexing always builds a new array.
-  - id: f2-indexing-and-masks-09
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      m = np.array([[1, 10], [2, 20], [3, 30]])
-      print(m[m[:, 0] >= 2, 1])
-    answer: "[20 30]"
-    explanation: "The mask from column 0 is [False, True, True], which selects rows 1 and 2; the 1 then takes column 1 of those rows."
-  - id: f2-indexing-and-masks-10
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      a = np.array([10, 20, 30])
-      print(a[[2, 2, 0]])
-    answer: "[30 30 10]"
-    explanation: "Indexing with a list picks those positions in that order, and positions may repeat."
-  - id: f2-indexing-and-masks-11
-    type: cloze
-    prompt: "An array of True/False values used to select elements, as in `x[x > 0]`, is called a boolean ____ ."
-    accept: [ "mask" ]
-    explanation: "A boolean mask keeps the elements where it is True."
+        why: Using the same positions for both keeps row i of X with label i of y.
+      - text: NumPy cannot shuffle a 2D array
+        why: It can, but that does not keep X and y aligned.
+      - text: Shuffling twice is too slow
+        why: Speed is not the issue; correctness is.

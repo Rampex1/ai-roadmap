@@ -60,30 +60,40 @@ items:
         correct: true
       - text: Only the model nickname
         why: It does not establish scope.
-  - id: b13-extract-paper-claims-06
-    type: cloze
-    prompt: Connecting an assertion to its supporting result is claim–______ mapping.
-    accept:
-      - evidence
-    explanation: The link makes the assertion inspectable.
-  - id: b13-extract-paper-claims-07
-    type: order
-    prompt: Order a claim audit.
-    items:
-      - State the exact comparison
-      - Identify the matching experiment
-      - Inspect its protocol and uncertainty
-      - Summarise what the evidence supports
-    explanation: The conclusion follows inspection of scope and data.
-  - id: b13-extract-paper-claims-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def evidence_ids(rows,claim):
-          fields=("task","split","metric","baseline")
-          return [row["id"] for row in rows
-                  if all(field in row and field in claim and row[field]==claim[field] for field in fields)]
-
-      print(evidence_ids([], {}))
-    answer: "[]"
-    explanation: No records means there is no matching evidence.
+  - id: b13-record-a-reproduction-protocol-02
+    type: mcq
+    prompt: What should a text/code disagreement produce?
+    explanation: The discrepancy should stay visible.
+    options:
+      - text: A documented interpretation and choice
+        why: The discrepancy should stay visible.
+        correct: true
+      - text: An unreported optimistically tuned setting
+        why: This obscures what was reproduced.
+      - text: An assumption that both must be identical
+        why: They can differ.
+  - id: b13-record-a-reproduction-protocol-03
+    type: mcq
+    prompt: Why version the scorer?
+    explanation: Model identity alone cannot reconstruct evaluation.
+    options:
+      - text: The scoring implementation can change the result
+        why: Model identity alone cannot reconstruct evaluation.
+        correct: true
+      - text: It chooses the optimiser automatically
+        why: Evaluation and training are separate.
+      - text: It removes the need to name the metric
+        why: Names and implementations both matter.
+  - id: b13-record-a-reproduction-protocol-05
+    type: multi
+    prompt: Which belong in a protocol?
+    explanation: They define the evaluated sample. They describe execution.
+    options:
+      - text: Data and split identity
+        why: They define the evaluated sample.
+        correct: true
+      - text: Command and environment
+        why: They describe execution.
+        correct: true
+      - text: Only a screenshot of a final number
+        why: That does not show how to reproduce it.

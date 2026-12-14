@@ -1,44 +1,56 @@
 ---
-title: Score preference pairs with DPO
+title: "Preference tuning with DPO, and shipping an adapter"
 module: c10
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 3
 objectives:
-  - Compute a reference-adjusted preference margin
-  - Distinguish preference data from demonstration data
+  - Explain what a preference pair is and what the DPO loss rewards
+  - Recognise shortcuts that preference data can accidentally teach
+  - Judge whether a tuned adapter is ready to ship and say what must be versioned with it
 goDeeper: hf-dpo-trainer
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A preference pair uses one prompt, one chosen completion and one rejected completion. Keep the prompt identical for the two alternatives. This isolates a preference rather than mixing task difficulty with answer quality. A chosen answer may be preferred for accuracy or formatting. Label the reason consistently, and exclude pairs whose preference is ambiguous.
+Often it is easier to say which of two answers is better than to write the perfect one. Preference
+tuning learns from exactly that.
 
-<Term id="dpo" cap /> compares the policy log-probability margin for chosen versus rejected against the same margin from a frozen reference. Multiply their difference by beta, then apply negative log-sigmoid. A positive adjusted margin means the policy shifted toward the chosen answer relative to the reference. A zero margin yields ln(2) per pair.
+## Preference pairs
 
-Use completion log probabilities in this formulation, summing the valid completion token log probabilities under the same prompt and masking setup. Keep reference and policy templates aligned. Preference datasets can reward incidental shortcuts, such as choosing longer answers whenever length and preferred label are correlated. Audit pairs and evaluate the trained result on independent tasks.
+A preference pair is one prompt with a **chosen** and a **rejected** answer. Sharing the prompt isolates
+which answer is better from how hard the question was. Drop ambiguous pairs.
 
-The example takes four finite sequence log probabilities and uses a numerically stable softplus. The reference remains fixed while the policy is updated.
+## DPO
 
-## Worked example
+<Term id="dpo" cap /> (direct preference optimisation) nudges the model being trained, the *policy*,
+towards chosen answers. It compares how much more likely the policy finds the chosen answer than the
+rejected one with the same margin under a frozen copy of the starting model, the *reference*:
 
-The policy margin is two and the reference margin is one, so the adjusted margin is positive.
+$$
+L = -\log \sigma\big(\beta\,[(\log \pi(y_w) - \log \pi(y_l)) - (\log \pi_{\text{ref}}(y_w) - \log \pi_{\text{ref}}(y_l))]\big)
+$$
 
-```python
-def preference_loss(chosen, rejected, ref_chosen, ref_rejected, beta):
-    from math import exp, log1p
-    adjusted = beta * ((chosen - rejected) - (ref_chosen - ref_rejected))
-    return max(0.0, -adjusted) + log1p(exp(-abs(adjusted)))
+$\pi(y_w)$ and $\pi(y_l)$ are the policy's probabilities of the chosen and rejected answers for the
+prompt, $\pi_{\text{ref}}$ is the same for the reference, $\beta$ sets how far the policy may move, and
+$\sigma$ is the sigmoid. If the policy favours the chosen answer more than the reference does, the bracket
+is positive and the loss small; at zero the loss is $\ln 2 \approx 0.693$.
 
-print(round(preference_loss(-2, -4, -3, -4, 1), 4))
-```
+Preference data can reward shortcuts: if chosen answers are usually longer, the model may just learn to
+be verbose. Audit the pairs.
 
-```text title="Output"
-0.3133
-```
+## Ship an adapter
 
-DPO compares a pair under both policy and reference. Inspect the data preference and held-out effect separately.
+Lower training loss does not mean a better model. Compare base and adapter on the **same held-out
+prompts** with the same decoding and rubric ([C9](/llm/c9/write-an-eval/)). Fix the release gate
+*before* seeing results: say, a minimum accuracy gain **and** no regression on critical cases. A big
+overall gain still fails if a critical case breaks.
 
-## Try it
+Record an <Term id="adapter-version" />: base checkpoint, tokeniser and chat template, target layers,
+rank, scale and training data version; an adapter only works on its own base. If you merge it into the
+base weights for serving, keep the separate adapter for rollback.
 
-<CodeExercise id="c10-direct-preference-optimization-01" />
+## Summary
+
+- DPO rewards the policy for favouring chosen answers more than the frozen reference does.
+- Audit preference data for shortcuts such as length.
+- Ship only after a pre-agreed gate on shared held-out cases, with the adapter fully versioned.

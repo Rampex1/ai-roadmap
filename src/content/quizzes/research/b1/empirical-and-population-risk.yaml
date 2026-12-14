@@ -23,18 +23,6 @@ items:
         why: Comparison defines ERM.
       - text: All loss values become unbounded
         why: Bounded losses may still be selected on.
-  - id: b1-empirical-and-population-risk-03
-    type: mcq
-    prompt: When is minimising total loss equivalent to minimising mean?
-    explanation: The denominator is constant.
-    options:
-      - text: Whenever samples have different sizes
-        why: Totals are then not directly comparable.
-      - text: Every candidate uses the same positive sample size
-        why: The denominator is constant.
-        correct: true
-      - text: Only when every loss is zero
-        why: No zero-loss condition is needed.
   - id: b1-empirical-and-population-risk-04
     type: mcq
     prompt: Does zero empirical risk prove zero population risk?
@@ -47,46 +35,64 @@ items:
         why: Class size alone is insufficient.
       - text: Yes, ERM is a proof of correctness
         why: Optimisation does not prove generalisation.
-  - id: b1-empirical-and-population-risk-05
-    type: multi
-    prompt: Which need to be fixed for a clear ERM comparison?
-    explanation: It defines the search. It defines what the objective values mean.
+  - id: b1-finite-class-generalization-01
+    type: mcq
+    prompt: What probability is bounded after the union step?
+    explanation: It is the union of candidate bad events.
     options:
-      - text: Loss on each case
-        why: It defines what the objective values mean.
+      - text: Only the first trained candidate fails
+        why: The union covers the entire class.
+      - text: At least one candidate violates the gap
+        why: It is the union of candidate bad events.
         correct: true
-      - text: Candidate class
-        why: It defines the search.
+      - text: All hypotheses must violate together
+        why: That is an intersection event.
+  - id: b1-finite-class-generalization-02
+    type: mcq
+    prompt: Does the union bound need independent candidate errors?
+    explanation: The sum of event probabilities is valid without this independence.
+    options:
+      - text: No
+        why: The sum of event probabilities is valid without this independence.
         correct: true
-      - text: The unknown future sample outcomes
-        why: They are not available at selection.
-  - id: b1-empirical-and-population-risk-06
-    type: cloze
-    prompt: Mean observed training loss is ______ risk.
-    accept:
-      - empirical
-    explanation: It averages the observed sample.
-  - id: b1-empirical-and-population-risk-07
-    type: order
-    prompt: Order an ERM experiment that fixes its loss and candidate class before collecting data.
-    items:
-      - Fix a loss and hypothesis class
-      - Collect the training sample
-      - Score every candidate on aligned cases
-      - Select a minimum with the tie rule
-    explanation: Selection comes after measuring empirical risk.
-  - id: b1-empirical-and-population-risk-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def empirical_winner(losses):
-          if not losses:
-              return None
-          sizes = {len(values) for values in losses.values()}
-          if len(sizes) != 1 or 0 in sizes:
-              raise ValueError("use a shared nonempty sample")
-          return min(losses,key=lambda name:(sum(losses[name]),name))
-
-      print(empirical_winner({"a":[1,1],"b":[0,1]}))
-    answer: b
-    explanation: b has the smaller empirical total.
+      - text: Yes, always
+        why: It applies even to overlapping events.
+      - text: Only for small M
+        why: Independence is not a condition here.
+  - id: b1-finite-class-generalization-03
+    type: mcq
+    prompt: Why does class size enter logarithmically after rearranging?
+    explanation: Taking logs turns the multiplier into an additive term.
+    options:
+      - text: It multiplies the exponential probability bound
+        why: Taking logs turns the multiplier into an additive term.
+        correct: true
+      - text: Class size is a probability
+        why: It counts hypotheses.
+      - text: Loss is averaged over classes
+        why: The mean is over sample examples.
+  - id: b1-finite-class-generalization-04
+    type: mcq
+    prompt: How large can in-class ERM excess risk be on the uniform event?
+    explanation: Two empirical-to-population comparisons contribute ε each.
+    options:
+      - text: At most 2ε
+        why: Two empirical-to-population comparisons contribute ε each.
+        correct: true
+      - text: Always at most ε
+        why: That would omit one replacement.
+      - text: Exactly 2ε
+        why: The bound need not be tight.
+  - id: b1-finite-class-generalization-05
+    type: multi
+    prompt: Which assumptions are used in this argument?
+    explanation: They support the fixed-hypothesis concentration claim. Hoeffding uses a bound on individual losses.
+    options:
+      - text: Independent identical sample draws
+        why: They support the fixed-hypothesis concentration claim.
+        correct: true
+      - text: Bounded losses
+        why: Hoeffding uses a bound on individual losses.
+        correct: true
+      - text: Independence between hypothesis bad events
+        why: The union step does not need it.

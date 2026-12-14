@@ -1,53 +1,23 @@
 items:
-  - id: f3-matrices-01
+  - id: f3-matrix-multiplication-09
     type: output
     prompt: "What does this print?"
     code: |
       import numpy as np
-      A = np.array([[1, 2],
-                    [3, 4],
-                    [5, 6]])
-      print(A.shape, A[2, 0], A[:, 1])
-    answer: "(3, 2) 5 [2 4 6]"
-    explanation: "Three rows and two columns. `A[2, 0]` is row 2 (the third), column 0. `A[:, 1]` is the whole second column."
-  - id: f3-matrices-02
-    type: mcq
-    prompt: "$A$ is $4 \\times 3$. For which vector length is $A\\mathbf{x}$ defined, and what is the length of the result?"
-    explanation: "Each of the 4 rows (3 numbers long) is dotted with $\\mathbf{x}$, so $\\mathbf{x}$ needs 3 components and the result has 4."
-    options:
-      - text: x has 4 components; the result has 3
-        why: This swaps the rule. x is dotted with the rows, which have 3 entries.
-      - text: x has 3 components; the result has 4
-        correct: true
-        why: The vector matches the number of columns, and there is one output per row.
-      - text: x can have any length
-        why: The inner sizes must match or the dot products are undefined.
-      - text: x has 3 components; the result has 3
-        why: The result has one entry per row, and there are 4 rows.
-  - id: f3-matrices-03
+      A = np.array([[1, 2, 3]])
+      print(A.T.shape, (A @ A.T).shape, (A.T @ A).shape)
+    answer: "(3, 1) (1, 1) (3, 3)"
+    explanation: "A is 1 x 3. $AA^\\top$ is $(1\\times 3)(3\\times 1) = 1\\times 1$ (a dot product); $A^\\top A$ is $(3\\times 1)(1\\times 3) = 3\\times 3$."
+  - id: f3-matrices-10
     type: output
-    prompt: "What does this print?"
+    prompt: "What does this print? (Hint: use the column view.)"
     code: |
       import numpy as np
-      A = np.array([[2, 0],
-                    [1, 3]])
-      print(A @ np.array([1, -1]))
-    answer: "[ 2 -2]"
-    explanation: "Row view: (2, 0)·(1, -1) = 2 and (1, 3)·(1, -1) = -2."
-  - id: f3-matrices-04
-    type: mcq
-    prompt: "A $2 \\times 2$ matrix has columns $(3, 1)$ and $(0, 2)$. Where does it send $\\mathbf{e}_2 = (0, 1)$?"
-    explanation: "Multiplying by $\\mathbf{e}_2$ picks out the second column: the columns are where the axes land."
-    options:
-      - text: (3, 1)
-        why: That is where e1 goes.
-      - text: (0, 2)
-        correct: true
-        why: The second column is the image of e2.
-      - text: (1, 2)
-        why: That would be the second row read as a column; A e2 is the second column.
-      - text: (0, 1); e2 never moves
-        why: Only the identity matrix leaves every vector in place.
+      A = np.array([[1, 10, 100],
+                    [2, 20, 200]])
+      print(A @ np.array([0, 1, 0]))
+    answer: "[10 20]"
+    explanation: "With coefficients (0, 1, 0) the combination picks out exactly the second column."
   - id: f3-matrices-05
     type: multi
     prompt: "$X$ is a $100 \\times 5$ data matrix and $\\mathbf{w}$ has 5 components. Which statements are true?"
@@ -64,12 +34,6 @@ items:
       - text: Entry i of X @ w is the prediction for example i
         correct: true
         why: It is row i (example i) dotted with the weights.
-  - id: f3-matrices-06
-    type: numeric
-    prompt: "Compute the second entry of $\\begin{pmatrix} 1 & 2 & 0 \\\\ -1 & 4 & 2 \\end{pmatrix}\\begin{pmatrix} 3 \\\\ 1 \\\\ 2 \\end{pmatrix}$."
-    answer: 5
-    tol: 0
-    explanation: "Row 2 dotted with the vector: $-1\\cdot 3 + 4\\cdot 1 + 2\\cdot 2 = -3 + 4 + 4 = 5$."
   - id: f3-matrices-07
     type: mcq
     prompt: "A linear layer maps 784 inputs (a flattened image) to 128 outputs as $W\\mathbf{x} + \\mathbf{b}$. What is the shape of $W$?"
@@ -82,32 +46,56 @@ items:
       - text: (128, 784)
         correct: true
         why: Outputs by inputs.
-  - id: f3-matrices-08
+  - id: f3-matrix-multiplication-04
     type: mcq
-    prompt: "Which property must every linear map $T$ have?"
-    explanation: "Linearity gives $T(\\mathbf{0}) = T(0\\cdot\\mathbf{0}) = 0\\cdot T(\\mathbf{0}) = \\mathbf{0}$, so the origin stays fixed."
+    prompt: "In $(AB)\\mathbf{x}$, which matrix acts on $\\mathbf{x}$ first?"
+    explanation: "$(AB)\\mathbf{x} = A(B\\mathbf{x})$: $B$ transforms $\\mathbf{x}$, then $A$ transforms the result. Read right to left."
     options:
-      - text: It keeps every vector the same length
-        why: Stretches are linear maps that change lengths.
-      - text: Its output has the same number of components as its input
-        why: A 2 by 3 matrix maps 3-D vectors to 2-D vectors and is still linear.
-      - text: It sends every vector to a different direction
-        why: Scaling by 2 keeps every direction and is linear.
-      - text: It sends the zero vector to the zero vector
+      - text: B, then A
         correct: true
-        why: Scaling by 0 shows T(0) = 0.
-  - id: f3-matrices-09
-    type: cloze
-    prompt: "In the shape rule $(m \\times n)(n) \\to (m)$, the vector's length must equal the number of ____ of the matrix."
-    accept: [ "columns", "column" ]
-    explanation: "Each row has $n$ entries (one per column) and is dotted with the vector, so the vector needs $n$ components."
-  - id: f3-matrices-10
+        why: The matrix next to x acts first, like g in f(g(x)).
+      - text: A, then B
+        why: That would be BA.
+      - text: They act at the same time, so order does not matter
+        why: Order matters; AB and BA are usually different matrices.
+  - id: f3-matrix-multiplication-06
     type: output
-    prompt: "What does this print? (Hint: use the column view.)"
+    prompt: "What does this print?"
     code: |
       import numpy as np
-      A = np.array([[1, 10, 100],
-                    [2, 20, 200]])
-      print(A @ np.array([0, 1, 0]))
-    answer: "[10 20]"
-    explanation: "With coefficients (0, 1, 0) the combination picks out exactly the second column."
+      A = np.array([[1, 2],
+                    [3, 4]])
+      print(A * np.eye(2, dtype=int))
+      print(A @ np.eye(2, dtype=int))
+    answer: |
+      [[1 0]
+       [0 4]]
+      [[1 2]
+       [3 4]]
+    explanation: "`*` multiplies entry by entry, so it keeps only the diagonal. `@` with the identity returns A unchanged."
+  - id: f3-matrix-multiplication-08
+    type: mcq
+    prompt: "A batch `X` of shape (64, 10) goes through a layer with weight `W` of shape (3, 10) and bias `b` of shape (3,). Which line computes all 64 outputs?"
+    explanation: "Examples are rows, so you need $(64 \\times 10)(10 \\times 3) = 64 \\times 3$, which is `X @ W.T`, with `b` broadcast onto every row."
+    options:
+      - text: W @ X + b
+        why: (3, 10) times (64, 10) has mismatched inner sizes.
+      - text: X @ W + b
+        why: (64, 10) times (3, 10) has mismatched inner sizes.
+      - text: X @ W.T + b
+        correct: true
+        why: Shapes (64, 10) and (10, 3) give (64, 3).
+      - text: X * W + b
+        why: Element-wise multiplication of (64, 10) by (3, 10) does not broadcast and is not a layer.
+  - id: f3-matrix-multiplication-10
+    type: mcq
+    prompt: "A network applies $W_1$ then $W_2$ with **no** activation function in between. What is true?"
+    explanation: "$W_2(W_1\\mathbf{x}) = (W_2W_1)\\mathbf{x}$, so the two layers equal one linear layer with matrix $W_2 W_1$."
+    options:
+      - text: It can represent more functions than a single layer
+        why: Without a nonlinearity, it is still one linear map.
+      - text: It is equivalent to a single linear layer with matrix W2 W1
+        correct: true
+        why: Composition of linear maps is one matrix product.
+      - text: It is equivalent to a single layer with matrix W1 W2
+        why: W1 acts first, so it sits on the right, next to x.

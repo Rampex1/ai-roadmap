@@ -1,70 +1,4 @@
 items:
-  - id: f5-estimation-and-the-bootstrap-01
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      x = np.array([3, 1, 2, 100, 4])
-      print(x.mean(), np.median(x))
-    answer: "22.0 3.0"
-    explanation: "The mean is 110 / 5 = 22, pulled up by the outlier 100. The median is the middle sorted value (1, 2, 3, 4, 100), which is 3."
-  - id: f5-estimation-and-the-bootstrap-02
-    type: mcq
-    prompt: "House prices in a city are strongly right-skewed (a few mansions). Which summary best describes a **typical** house price?"
-    explanation: "The median is robust to the few extreme values, so it reflects a typical house; the mean is pulled up by the mansions."
-    options:
-      - text: The standard deviation
-        why: That measures spread, not a typical value.
-      - text: The mean
-        why: A few very high prices drag the mean above what most houses cost.
-      - text: The median
-        correct: true
-        why: Half the houses cost less and half more, regardless of how expensive the mansions are.
-      - text: The maximum
-        why: The maximum describes the most extreme house, not a typical one.
-  - id: f5-estimation-and-the-bootstrap-03
-    type: mcq
-    prompt: "Why does the sample variance divide by $n - 1$ instead of $n$?"
-    explanation: "Deviations are measured from the sample mean, which is fitted to the same data and sits closer to them than the true mean. Dividing by n underestimates on average; n - 1 corrects the bias."
-    options:
-      - text: Deviations from the sample mean are too small on average, and n - 1 corrects that underestimate
-        correct: true
-        why: This is Bessel's correction, which makes the estimate unbiased.
-      - text: To avoid dividing by zero when n = 1
-        why: "The opposite: dividing by n - 1 is what divides by zero when n = 1."
-      - text: Because one data point is always an outlier
-        why: The correction has nothing to do with outliers.
-      - text: It is a NumPy convention with no statistical reason
-        why: NumPy actually defaults to n; n - 1 is the statistical choice for estimating population variance.
-  - id: f5-estimation-and-the-bootstrap-04
-    type: numeric
-    prompt: "A sample of $n = 100$ has mean 50 and sample standard deviation $s = 20$. What is the **upper** end of the approximate 95% confidence interval for the population mean?"
-    answer: 53.92
-    tol: 0.01
-    explanation: "SE = 20 / √100 = 2, so the interval is 50 ± 1.96 × 2 = 50 ± 3.92, from 46.08 to 53.92."
-  - id: f5-estimation-and-the-bootstrap-05
-    type: mcq
-    prompt: "A study reports a 95% confidence interval of (12, 18) for a mean. Which interpretation is correct?"
-    explanation: "The 95% is the long-run success rate of the method: about 95% of intervals built this way contain the true mean. The true mean is fixed; this interval either contains it or not."
-    options:
-      - text: 95% of the data values lie between 12 and 18
-        why: A CI is about the mean, not about individual values; the data usually spread much wider.
-      - text: The true mean is certainly between 12 and 18
-        why: About 5% of such intervals miss.
-      - text: If the study were repeated, the new sample mean would be between 12 and 18 with probability 0.95
-        why: The new mean varies around the true mean, not around this interval; that probability is generally lower.
-      - text: The method that produced it captures the true mean in about 95% of repeated studies
-        correct: true
-        why: Confidence describes the procedure over many repetitions.
-  - id: f5-estimation-and-the-bootstrap-06
-    type: order
-    prompt: "Put the steps of a percentile bootstrap confidence interval in order."
-    items:
-      - "Draw a resample of the same size as the data, with replacement"
-      - "Compute the statistic on the resample"
-      - "Repeat the first two steps thousands of times"
-      - "Take the 2.5th and 97.5th percentiles of the collected statistics"
-    explanation: "Resample, compute, repeat, then read off percentiles of the bootstrap distribution."
   - id: f5-estimation-and-the-bootstrap-07
     type: mcq
     prompt: "In the bootstrap, why do resamples have to be drawn **with replacement**?"
@@ -95,18 +29,80 @@ items:
       - text: The maximum of a sample
         correct: true
         why: A resample can never exceed the sample maximum, so intervals for extremes are poor.
-  - id: f5-estimation-and-the-bootstrap-09
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      x = np.array([10, 20, 30])
-      idx = np.array([[0, 0, 2], [1, 2, 2]])
-      print(x[idx].mean(axis=1))
-    answer: "[16.66666667 26.66666667]"
-    explanation: "Row 0 picks x[0], x[0], x[2] = 10, 10, 30 (mean 16.67); row 1 picks 20, 30, 30 (mean 26.67). Each row is one bootstrap resample."
-  - id: f5-estimation-and-the-bootstrap-10
-    type: cloze
-    prompt: "In NumPy, `x.std(________=1)` divides by $n - 1$ instead of $n$."
-    accept: [ "ddof" ]
-    explanation: "ddof stands for delta degrees of freedom: the divisor is n - ddof."
+  - id: f5-hypothesis-testing-01
+    type: mcq
+    prompt: "An A/B test gives $p = 0.03$. Which statement is correct?"
+    explanation: "A p-value is the probability of data at least this extreme assuming the null hypothesis is true. It is not the probability that the null hypothesis is true."
+    options:
+      - text: There is a 3% chance that there is no difference
+        why: That is P(H0 | data), which needs a prior; reading p this way flips the conditional.
+      - text: The new version is 3% better
+        why: The p-value is not an effect size.
+      - text: There is a 97% chance the new version is better
+        why: The p-value does not give the probability of any hypothesis.
+      - text: If there were truly no difference, a difference at least this large would appear about 3% of the time
+        correct: true
+        why: This is the definition, P(data this extreme | H0).
+  - id: f5-hypothesis-testing-04
+    type: mcq
+    prompt: "Why is shuffling the group labels a valid way to simulate the null hypothesis in a randomised A/B test?"
+    explanation: "Under H0 the page has no effect, so each visitor's outcome would be the same whichever group they were in; the labels are interchangeable, and shuffling them produces the differences chance alone would create."
+    options:
+      - text: Shuffling makes the groups larger
+        why: The group sizes stay the same.
+      - text: Shuffling makes the data normally distributed
+        why: The permutation test needs no normality assumption at all.
+      - text: If the change has no effect, each outcome would be the same in either group, so the labels are interchangeable
+        correct: true
+        why: Random assignment plus no effect makes the labels exchangeable.
+      - text: Shuffling removes outliers
+        why: Every value stays in the pool.
+  - id: f5-hypothesis-testing-07
+    type: mcq
+    prompt: "With 5 million users per group, a test finds the new design raises conversion from 10.00% to 10.02%, with $p = 0.001$. What is the best reading?"
+    explanation: "Huge samples detect tiny differences. The effect is real but may be too small to matter; statistical significance is not practical significance."
+    options:
+      - text: The difference is probably real but tiny; whether it matters is a business question, not a statistical one
+        correct: true
+        why: Statistical significance says the effect is unlikely to be zero, not that it is large.
+      - text: The new design is a big improvement because p is very small
+        why: A small p-value does not mean a large effect.
+      - text: The result must be a false positive because the difference is so small
+        why: With millions of users, small real differences are detectable.
+      - text: The p-value should be ignored with large samples
+        why: It is valid; it just answers a narrower question than effect size.
+  - id: f5-hypothesis-testing-02
+    type: multi
+    prompt: "Which of these are **valid** conclusions or practices around p-values? Select all."
+    explanation: "Report effect sizes with intervals, pre-register the main comparison, and remember that large p-values do not prove the absence of an effect."
+    options:
+      - text: Running 30 analyses and reporting only the one with p below 0.05
+        why: That is p-hacking; with 30 tests a false positive is likely.
+      - text: "Concluding there is no effect because p = 0.4"
+        why: A large p-value means the data are consistent with no effect, not that the effect is zero; the study may be too small.
+      - text: Reporting the size of the difference with a confidence interval alongside the p-value
+        correct: true
+        why: The effect size says whether the difference matters; the CI says how precisely it is known.
+      - text: Deciding the main comparison before looking at the data
+        correct: true
+        why: This guards against p-hacking.
+  - id: f5-hypothesis-testing-05
+    type: numeric
+    prompt: "You run 10 independent tests where the null hypothesis is true in every case, each at the 0.05 level. What is the probability of **at least one** false positive? Give a decimal."
+    answer: 0.4013
+    tol: 0.001
+    explanation: "1 - 0.95^10 ≈ 1 - 0.5987 = 0.4013. Testing many things makes a fluke likely."
+  - id: f5-hypothesis-testing-10
+    type: mcq
+    prompt: "Model B beats model A by 0.4 accuracy points on one run each. What is the most useful next step to judge whether B is really better?"
+    explanation: "A single run mixes the true difference with noise from the test sample and the random seed. Repeating over seeds and testing per-example results (permutation or bootstrap) shows whether the gap is larger than the noise."
+    options:
+      - text: Repeat both with several random seeds and test the difference, for example with a permutation test on per-example results
+        correct: true
+        why: This measures how big chance differences are.
+      - text: Tune B on the test set until the gap is larger
+        why: That leaks the test set and is a form of p-hacking.
+      - text: Report the larger number to more decimal places
+        why: More digits do not reduce noise.
+      - text: Accept B, because any improvement counts
+        why: The gap may be pure noise.

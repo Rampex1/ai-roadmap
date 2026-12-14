@@ -4,7 +4,7 @@ title: "Monitoring and drift"
 order: 10
 prereqs: ["a9"]
 objectives:
-  - Separate traffic, service quality, input shift and predictive quality metrics
-  - Quantify distribution change on an explicit reference and feature space
-  - Join delayed labels to versioned predictions without losing coverage
-  - Use actionable alert rules and investigate before retraining
+  - Separate service health, input change and predictive quality signals
+  - Explain distribution change against an explicit reference window
+  - Judge outcome metrics built from delayed labels, with their coverage
+  - Choose actionable alert rules and investigate before retraining

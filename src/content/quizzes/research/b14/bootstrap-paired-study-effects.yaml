@@ -35,18 +35,6 @@ items:
         why: This experiment cannot show that.
       - text: The effect is identical for all future seeds
         why: The observed set is small.
-  - id: b14-bootstrap-paired-study-effects-04
-    type: mcq
-    prompt: How does a true null result differ from a low-precision result?
-    explanation: Uncertain evidence does not imply no effect.
-    options:
-      - text: Low precision may include meaningful effects
-        why: Uncertain evidence does not imply no effect.
-        correct: true
-      - text: They always have identical confidence intervals
-        why: Precision is determined by evidence.
-      - text: Low precision automatically proves equivalence
-        why: Equivalence needs a calibrated bound.
   - id: b14-bootstrap-paired-study-effects-05
     type: multi
     prompt: Which make uncertainty readable?
@@ -60,33 +48,52 @@ items:
         correct: true
       - text: Only the best replicate
         why: That hides variation.
-  - id: b14-bootstrap-paired-study-effects-06
-    type: cloze
-    prompt: Sampling complete pairs with replacement is a paired ______.
-    accept:
-      - bootstrap
-    explanation: The method preserves matched units.
-  - id: b14-bootstrap-paired-study-effects-07
-    type: order
-    prompt: Order the analysis.
-    items:
-      - Identify independent matched runs
-      - Compute per-run signed effects
-      - Resample the effects and recompute means
-      - Report uncertainty together with seed results
-    explanation: Pairing must be established before resampling.
-  - id: b14-bootstrap-paired-study-effects-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def bootstrap_effects(effects,draws,seed):
-          from random import Random
-          if not effects or draws<=0:
-              raise ValueError("need effects and positive draws")
-          rng=Random(seed)
-          n=len(effects)
-          return [sum(effects[rng.randrange(n)] for _ in range(n))/n for _ in range(draws)]
-
-      print(bootstrap_effects([0], 3, 0))
-    answer: "[0.0, 0.0, 0.0]"
-    explanation: Repeatedly choosing the only observed effect gives zeros.
+  - id: b14-review-methods-and-ethics-01
+    type: mcq
+    prompt: What should a paper’s results section preserve?
+    explanation: Readers need to inspect what was measured.
+    options:
+      - text: Evidence tied to scoped claims and comparisons
+        why: Readers need to inspect what was measured.
+        correct: true
+      - text: Only a high-level statement of motivation
+        why: Motivation is not result evidence.
+      - text: Only the most favourable seed
+        why: This can hide instability.
+  - id: b14-review-methods-and-ethics-02
+    type: mcq
+    prompt: Why document synthetic data limitations?
+    explanation: Results may not transfer to operational data.
+    options:
+      - text: The setting may omit real-world variation
+        why: Results may not transfer to operational data.
+        correct: true
+      - text: Synthetic data guarantees every conclusion generalises
+        why: The data-generating assumptions restrict the study.
+      - text: It prevents training any model
+        why: Synthetic experiments can be useful.
+  - id: b14-review-methods-and-ethics-04
+    type: mcq
+    prompt: What comes first in a constructive review?
+    explanation: Then the critique is grounded in the actual work.
+    options:
+      - text: Assume every disagreement is misconduct
+        why: Discrepancies have several causes.
+      - text: State the claim and its evidence accurately
+        why: Then the critique is grounded in the actual work.
+        correct: true
+      - text: Demand the same writing style in every paper
+        why: Style is separate from correctness.
+  - id: b14-review-methods-and-ethics-05
+    type: multi
+    prompt: Which are relevant reporting checks?
+    explanation: Source and use restrictions matter. They bound conclusions.
+    options:
+      - text: Failure cases and validity limits
+        why: They bound conclusions.
+        correct: true
+      - text: Data provenance and appropriate permissions
+        why: Source and use restrictions matter.
+        correct: true
+      - text: Only the font of the results table
+        why: Typography does not establish evidence.

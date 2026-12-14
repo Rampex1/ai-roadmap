@@ -13,20 +13,6 @@ items:
         why: Three tokens already reach 0.85.
       - text: "5"
         why: Top-p drops the tail once the total is reached.
-  - id: c1-decoding-02
-    type: mcq
-    prompt: What does top-p do that top-k does not?
-    explanation: Top-p's kept set adapts to the distribution, one token when the model is confident and many when it is unsure; top-k always keeps k.
-    options:
-      - text: It keeps fewer tokens when the model is confident and more when it is unsure
-        correct: true
-        why: The cut depends on cumulative probability, not a fixed count.
-      - text: It raises the probability of rare tokens
-        why: It removes rare tokens.
-      - text: It makes sampling deterministic
-        why: It still draws at random among the kept tokens.
-      - text: It replaces the softmax
-        why: It works on the softmax probabilities.
   - id: c1-decoding-03
     type: output
     prompt: What does this print? (The repetition penalty divides positive logits by $\theta$ and multiplies negative ones by $\theta$.)
@@ -119,8 +105,3 @@ items:
         why: That needs structured output or validation.
       - text: Making the model's answer more accurate
         why: It controls where text ends, not its correctness.
-  - id: c1-decoding-10
-    type: cloze
-    prompt: Always choosing the single most probable next token is called ______ decoding.
-    accept: [ "greedy" ]
-    explanation: Greedy decoding is the temperature-to-zero limit of sampling.

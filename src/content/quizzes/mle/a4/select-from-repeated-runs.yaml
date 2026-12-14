@@ -1,4 +1,53 @@
 items:
+  - id: a4-prune-weak-trials-01
+    type: mcq
+    prompt: What should align when comparing intermediate trial losses?
+    explanation: Otherwise the trials may have had different opportunities.
+    options:
+      - text: Resource step and evaluation definition
+        why: Otherwise the trials may have had different opportunities.
+        correct: true
+      - text: Only the run nickname
+        why: Names do not align resources.
+      - text: Only the end time of the process
+        why: Different start times and workloads can confound timing.
+  - id: a4-prune-weak-trials-02
+    type: mcq
+    prompt: Why use warm-up before pruning?
+    explanation: Training curves may cross later.
+    options:
+      - text: Warm-up replaces validation data
+        why: The rule still needs measurements.
+      - text: Early scores can penalise slow starters unfairly
+        why: Training curves may cross later.
+        correct: true
+      - text: It makes all candidates converge identically
+        why: It only delays the decision.
+  - id: a4-prune-weak-trials-04
+    type: mcq
+    prompt: Why report pruned trials separately?
+    explanation: The missing final metric has a specific cause.
+    options:
+      - text: They have better final metrics by definition
+        why: No final metric was observed.
+      - text: Their costs are always zero
+        why: They ran until pruning.
+      - text: They did not complete the same training budget
+        why: The missing final metric has a specific cause.
+        correct: true
+  - id: a4-prune-weak-trials-05
+    type: multi
+    prompt: What should guard a median pruning decision?
+    explanation: A median needs enough relevant observations. It avoids premature comparisons.
+    options:
+      - text: A minimum comparable peer count
+        why: A median needs enough relevant observations.
+        correct: true
+      - text: A declared warm-up milestone
+        why: It avoids premature comparisons.
+        correct: true
+      - text: A test-set look at every step
+        why: This would leak final evaluation data.
   - id: a4-select-from-repeated-runs-01
     type: mcq
     prompt: Why match seeds across candidates?
@@ -11,18 +60,6 @@ items:
       - text: To compare under a common source of training variation
         why: Shared conditions improve interpretability.
         correct: true
-  - id: a4-select-from-repeated-runs-02
-    type: mcq
-    prompt: What if a candidate is missing one required seed?
-    explanation: Unmatched outcomes can bias the comparison.
-    options:
-      - text: Complete it or define a matched comparison before ranking
-        why: Unmatched outcomes can bias the comparison.
-        correct: true
-      - text: Replace its score with whatever wins
-        why: That misrepresents results.
-      - text: Ignore which seed is missing
-        why: The comparison may use different conditions.
   - id: a4-select-from-repeated-runs-03
     type: mcq
     prompt: Why is the best validation score often optimistic?
@@ -60,34 +97,3 @@ items:
         correct: true
       - text: The test score used as a tie-breaker
         why: That compromises the final holdout.
-  - id: a4-select-from-repeated-runs-06
-    type: cloze
-    prompt: A common set of random identifiers across trials is a set of matched ______.
-    accept:
-      - seeds
-    explanation: Each candidate is evaluated under the same seed identifiers.
-  - id: a4-select-from-repeated-runs-07
-    type: order
-    prompt: Order the final tuning analysis.
-    items:
-      - Predefine seeds and selection metric
-      - Compare completed configurations on those validation runs
-      - Freeze the chosen settings and artifact
-      - Evaluate the final test set
-    explanation: A test stays unseen during selection.
-  - id: a4-select-from-repeated-runs-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def select_config(results):
-          if not results:
-              return None
-          seed_sets = [set(scores) for scores in results.values()]
-          required = seed_sets[0]
-          if not required or any(seeds != required for seeds in seed_sets):
-              raise ValueError("need a shared nonempty seed set")
-          return min(results, key=lambda name: (sum(results[name][seed] for seed in sorted(required)) / len(required), name))
-
-      print(select_config({"baseline":{1:0.4}, "candidate":{1:0.3}}))
-    answer: candidate
-    explanation: The candidate has lower validation loss.

@@ -11,18 +11,6 @@ items:
       - text: A line reading data, colon, [DONE]
         why: The data line with [DONE] is the explicit terminal marker.
         correct: true
-  - id: c2-streaming-responses-02
-    type: mcq
-    prompt: What should be done with cumulative snapshots?
-    explanation: The snapshot includes earlier text.
-    options:
-      - text: Replace displayed text with each snapshot
-        why: The snapshot includes earlier text.
-        correct: true
-      - text: Append every snapshot
-        why: Appending would duplicate earlier text.
-      - text: Discard the final snapshot
-        why: It can contain new text.
   - id: c2-streaming-responses-03
     type: mcq
     prompt: When should a full JSON object be validated?
@@ -67,43 +55,6 @@ items:
       - delta
       - text delta
     explanation: A delta is appended to previously collected text.
-  - id: c2-streaming-responses-07
-    type: order
-    prompt: Order these streaming client steps.
-    items:
-      - Receive bytes
-      - Decode complete protocol events
-      - Append text deltas
-      - Finalise after the terminal event
-    explanation: The client consumes parsed events before it finalises the answer.
-  - id: c2-streaming-responses-08
-    type: output
-    prompt: What does this stream parser return?
-    code: |
-      import json
-
-      def collect_sse(lines):
-          parts, finish = [], None
-          for line in lines:
-              if not line.startswith("data:"):
-                  continue
-              data = line[5:].strip()
-              if data == "[DONE]":
-                  return "".join(parts), "truncated" if finish == "length" else "complete"
-              choice = json.loads(data)["choices"][0]
-              parts.append(choice["delta"].get("content") or "")
-              finish = choice.get("finish_reason") or finish
-          return "".join(parts), "interrupted"
-
-      lines = [
-          'data: {"choices": [{"delta": {"content": "Step 1"}, "finish_reason": null}]}',
-          ": ping",
-          'data: {"choices": [{"delta": {"content": ", step"}, "finish_reason": "length"}]}',
-          "data: [DONE]",
-      ]
-      print(collect_sse(lines))
-    answer: "('Step 1, step', 'truncated')"
-    explanation: The comment line is skipped, both deltas are joined, and the last finish reason was length, so the stream ended properly but the answer was cut off.
   - id: c2-streaming-responses-09
     type: mcq
     prompt: >-
@@ -117,3 +68,25 @@ items:
         why: A truncated answer will usually stop at the same cap again unless max_tokens changes.
       - text: Both are complete because each delivered some text
         why: Delivered text does not show that the answer was finished.
+  - id: c2-streaming-responses-10
+    type: mcq
+    prompt: |-
+      A client receives these lines. What text does it have, and how did the stream end?
+
+      ```text
+      data: {"choices": [{"delta": {"content": "Step 1"}, "finish_reason": null}]}
+      : ping
+      data: {"choices": [{"delta": {"content": ", step"}, "finish_reason": "length"}]}
+      data: [DONE]
+      ```
+    explanation: The comment line adds nothing, the two deltas join, and [DONE] after a length finish means the answer hit max_tokens.
+    options:
+      - text: 'Text "Step 1, step", truncated'
+        why: The comment line adds nothing, the two deltas join, and [DONE] after a length finish means the answer hit max_tokens.
+        correct: true
+      - text: 'Text "Step 1, step", complete'
+        why: A complete answer ends with finish reason stop, not length.
+      - text: 'Text "Step 1, step", interrupted'
+        why: The [DONE] marker arrived, so the connection did not drop.
+      - text: 'Text "Step 1: ping, step", truncated'
+        why: A line starting with a colon is a comment, not text.

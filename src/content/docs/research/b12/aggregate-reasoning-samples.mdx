@@ -1,46 +1,54 @@
 ---
-title: Aggregate sampled answers and measure cost
+title: "Reasoning at test time: voting and verifiers"
 module: b12
 order: 1
-estMinutes: 8
+estMinutes: 3
 objectives:
-  - Compare a single sample with a fixed vote budget
-  - Keep ties and invalid samples visible
+  - "Explain self-consistency voting and judge whether a reported gain accounts for its extra cost"
+  - "Explain why agreement between samples does not guarantee a correct answer"
+  - "Explain what an executable verifier does and does not prove"
 goDeeper: self-consistency-paper
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-<Term id="aggregate-reasoning-samples" cap /> treats each generated answer as one vote. Fix decoding settings, sample budget and the answer parser before evaluation. Compare the aggregate and a single-sample baseline on the same tasks. Include total calls and latency because more samples consume more inference resources.
+Language models do better on reasoning tasks such as maths and code if they spend more compute when
+answering: sample several attempts and combine them, or check each attempt. Papers on reasoning models and
+"test-time compute" lean on both. The questions to ask of any such result are how much extra compute it
+used and whether the gain is real.
 
-A plurality can be wrong when attempts share the same systematic error. Distinct samples from one model do not guarantee independent or unbiased evidence. Keep raw counts, invalid parse counts and abstentions visible so failed answers do not disappear from the denominator.
+## Self-consistency: voting over samples
 
-The exercise returns a unique plurality only when it meets the stated minimum votes. A tie or too few votes yields None. It accepts normalised answers and uses None for an unsuccessful parse.
+<Term id="aggregate-reasoning-samples" cap /> samples several reasoning paths at a non-zero temperature,
+extracts the final answer from each, and returns the most common one. If four samples answer 7, 8, 7 and
+something unreadable, the vote returns 7. The idea is that different lines of reasoning reaching the same
+answer are more likely right than any single line.
 
-## Worked example
+When reading such a result, check three things:
 
-Two valid samples agree on seven.
+- **Cost.** Ten samples cost ten times the calls and add latency. Compare with a single-sample baseline on
+  the same tasks, prompts and answer parser, ideally at a matched compute budget.
+- **Shared errors.** Samples from one model share its blind spots, so a confident majority can still be
+  wrong.
+- **The denominator.** Ties, unreadable answers and abstentions should stay in the results, not vanish.
+  How answers are normalised ("7" versus "7.0") also changes which ones agree.
 
-```python
-def vote_answers(answers,minimum):
-    from collections import Counter
-    counts=Counter(answer for answer in answers if answer is not None)
-    if not counts:
-        return None
-    high=max(counts.values())
-    winners=[answer for answer,count in counts.items() if count==high]
-    return winners[0] if high>=minimum and len(winners)==1 else None
+## Verifiers
 
-print(vote_answers(["7","8","7",None],2))
-```
+For tasks with a checkable result, such as maths with a known answer or code with tests, an
+<Term id="verify-with-an-oracle" text="executable verifier" /> checks each candidate independently: it
+recomputes the sum or runs the tests. A failed check overrides a plausible explanation or a strong
+majority. Verifiers also supply the reward signal used to train many reasoning models.
 
-```text title="Output"
-7
-```
+What a verifier proves depends on what it checks. A format check shows only that the answer can be read;
+an answer check shows the final answer is right, not that the reasoning is. Good verifiers are tested on
+known-correct and plausible-wrong answers, including tricky forms such as the boolean `True` where the
+integer 1 is expected. And model output should never be run as general code just to check it: parse a
+restricted format instead. Where no automatic check exists, papers fall back on rubrics or human
+judgement and should report how often judges disagree.
 
-Report answer accuracy together with sampling costs and failure rates.
+## Summary
 
-## Try it
-
-<CodeExercise id="b12-aggregate-reasoning-samples-01" />
+- Self-consistency votes over sampled answers; report its cost and keep failures in the denominator.
+- Agreement is not correctness, because samples share a model's errors.
+- A verifier proves exactly what it checks, usually the final answer, not the reasoning.

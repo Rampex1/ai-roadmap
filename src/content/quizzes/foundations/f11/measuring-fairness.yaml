@@ -1,36 +1,4 @@
 items:
-  - id: f11-measuring-fairness-01
-    type: numeric
-    prompt: "In one group, a loan model has TP = 30, FN = 10, FP = 15, TN = 45. What is the group's true positive rate?"
-    answer: 0.75
-    tol: 0.001
-    explanation: "TPR = TP / (TP + FN) = 30 / 40 = 0.75: three quarters of the people who would repay are approved."
-  - id: f11-measuring-fairness-02
-    type: numeric
-    prompt: "Same group: TP = 30, FN = 10, FP = 15, TN = 45. What is the false positive rate?"
-    answer: 0.25
-    tol: 0.001
-    explanation: "FPR = FP / (FP + TN) = 15 / 60 = 0.25: a quarter of the people who would default are approved."
-  - id: f11-measuring-fairness-03
-    type: numeric
-    prompt: "Same group: TP = 30, FN = 10, FP = 15, TN = 45. What is the selection rate?"
-    answer: 0.45
-    tol: 0.001
-    explanation: "Selection rate = (TP + FP) / n = 45 / 100 = 0.45. It counts every approval, right or wrong."
-  - id: f11-measuring-fairness-04
-    type: mcq
-    prompt: "Which fairness criterion requires $P(\\hat{y} = 1 \\mid y = 1, A = a) = P(\\hat{y} = 1 \\mid y = 1, A = b)$?"
-    options:
-      - text: "Equal opportunity"
-        correct: true
-        why: "It asks for equal true positive rates: qualified people are approved at the same rate in each group."
-      - text: "Demographic parity"
-        why: "Demographic parity does not condition on y; it compares plain selection rates."
-      - text: "Equalized odds"
-        why: "Equalized odds requires this and also equal false positive rates. The formula shown is only the first half."
-      - text: "Calibration"
-        why: "Calibration conditions on the score and asks about y, the other way round."
-    explanation: "Equal opportunity equalises TPR; equalized odds equalises TPR and FPR; demographic parity equalises selection rates."
   - id: f11-measuring-fairness-05
     type: output
     prompt: "What does this print? (Selection rates per group, then the demographic parity difference.)"
@@ -70,22 +38,6 @@ items:
       - text: "Overall accuracy"
         why: "Accuracy is not a fairness criterion and hides group differences."
     explanation: "Choose the criterion from the decision: which error harms whom? For a benefit with trusted labels, equal opportunity is natural."
-  - id: f11-measuring-fairness-08
-    type: multi
-    prompt: "Which statements about demographic parity are true? Select all that apply."
-    options:
-      - text: "It can be checked without any labels"
-        correct: true
-        why: "Because it ignores y, you only need predictions and group membership."
-      - text: "A model that satisfies it must also have equal true positive rates"
-        why: "Equal selection rates say nothing about how the selections split between qualified and unqualified people."
-      - text: "It compares selection rates and ignores the true outcomes"
-        correct: true
-        why: "It only uses predictions and group, never y."
-      - text: "If base rates genuinely differ, achieving it usually means selecting people with different chances of success in each group"
-        correct: true
-        why: "Equal selection with unequal base rates forces different standards."
-    explanation: "Demographic parity is about outcomes of the decision, not about errors. That makes it useful when labels are distrusted, and contentious when they are not."
   - id: f11-measuring-fairness-09
     type: mcq
     prompt: "Group B has only 4 actual positives in your test set, and its TPR is 0.5. What is the most important caveat?"
@@ -94,15 +46,57 @@ items:
         why: "Whether 0.5 is acceptable depends on the decision and the other group's rate."
       - text: "The estimate is very noisy: one person changing outcome moves it by 25 points, so report counts and an interval"
         correct: true
-        why: "Small groups give unreliable rates. A bootstrap interval would be wide."
+        why: "Small groups give unreliable rates, so report the counts and an interval."
       - text: "The group should be dropped from the audit"
         why: "Dropping small groups hides exactly the people most likely to be poorly served. Collect more data instead."
       - text: "TPR cannot be computed with fewer than 10 positives"
         why: "It can be computed; it just is not very precise."
     explanation: "Report the counts behind every rate, and use intervals, before drawing conclusions about a gap."
-  - id: f11-measuring-fairness-10
+  - id: f11-calibration-and-trade-offs-01
+    type: mcq
+    prompt: "Among all applicants in group B who received a score of about 0.7, 47% repaid. What does this say about the score?"
+    options:
+      - text: "Calibration can only be judged for the whole population, not per group"
+        why: "Calibration within groups is checked exactly like this, separately for each group."
+      - text: "It is calibrated, because 47% is close enough to 50%"
+        why: "Calibration compares with the score itself, 0.7, not with 50%."
+      - text: "It is not calibrated for group B: it overstates B's chance of repaying"
+        correct: true
+        why: "Calibrated means a score of 0.7 corresponds to about 70% positives. 47% is far lower."
+      - text: "It understates B's chance of repaying"
+        why: "The observed rate is below the score, so the score is too high, not too low."
+    explanation: "Bin the scores and compare each bin's score with its observed positive rate, per group."
+  - id: f11-calibration-and-trade-offs-03
     type: numeric
-    prompt: "Group A has TPR 0.90 and FPR 0.10; group B has TPR 0.80 and FPR 0.25. Using the larger of the two gaps, what is the equalized odds gap?"
-    answer: 0.15
+    prompt: "A group of 1,000 has 300 actual positives. The model has TPR 0.8 and precision (PPV) 0.8 in this group. What is its false positive rate? (Hint: find TP, then FP, then divide by the negatives.)"
+    answer: 0.0857
     tol: 0.001
-    explanation: "The TPR gap is 0.10 and the FPR gap is 0.15; equalized odds needs both to be small, so the larger gap, 0.15, is reported."
+    explanation: "TP = 0.8 x 300 = 240. Precision 0.8 means FP = 240 / 0.8 - 240 = 60. There are 700 negatives, so FPR = 60 / 700 = 0.0857."
+  - id: f11-calibration-and-trade-offs-06
+    type: mcq
+    prompt: "What was the core of the 2016 COMPAS debate?"
+    options:
+      - text: "The tool used race as an input feature"
+        why: "The debate was about error rates and predictive value, not about a race input."
+      - text: "The score was found to be random"
+        why: "Neither side claimed that; the disagreement was about which kind of fairness mattered."
+      - text: "Both sides agreed the tool was fair by every definition"
+        why: "The two sides reached opposite conclusions by using different criteria."
+      - text: "ProPublica showed unequal false positive rates between Black and White defendants, while the maker showed the score had similar predictive value for both; both can hold when base rates differ"
+        correct: true
+        why: "This is the impossibility result in a real case: two reasonable criteria that cannot both hold."
+    explanation: "Among defendants who did not reoffend, ProPublica reported that 44.9% of Black and 23.5% of White defendants had been labelled higher risk."
+  - id: f11-calibration-and-trade-offs-07
+    type: mcq
+    prompt: "A team lowers the decision threshold for group B, whose good payers tend to get lower scores, to equalise TPR with group A. What else will usually happen for group B?"
+    options:
+      - text: "Nothing else changes"
+        why: "Every rate computed from the decisions can move when the threshold moves."
+      - text: "Its false positive rate falls"
+        why: "Approving more people can only add false positives, not remove them."
+      - text: "Its false positive rate rises and its precision falls"
+        correct: true
+        why: "A lower threshold approves more of everyone in B, including people who would default."
+      - text: "The model must be retrained"
+        why: "Threshold changes are post-processing and need no retraining, which is their appeal."
+    explanation: "Per-group thresholds trade one rate against others; expect some loss of precision and overall accuracy."

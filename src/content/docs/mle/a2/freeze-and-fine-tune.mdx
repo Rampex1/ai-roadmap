@@ -1,45 +1,44 @@
 ---
-title: Freeze features or fine-tune the backbone
+title: Transfer learning and augmentation
 module: a2
-order: 4
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Compare a fixed feature extractor with a tuned backbone
-  - Choose explicit parameter groups and mode policy
+  - Compare training only a new head with fine-tuning the backbone
+  - Explain why frozen weights do not freeze normalisation statistics
+  - Judge whether an augmentation preserves the label, and when to apply it
 goDeeper: pytorch-transfer-tutorial
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-In <Term id="transfer-learning" />, a pretrained backbone maps the input to features. Replace its output head to match the target labels. Training only the head is a useful first comparison when target data is small or compute is limited. If source and target differ substantially, the fixed representation may omit useful target information.
+With little labelled data, training a deep model from scratch rarely works. Two tools help: reusing a model
+trained on a bigger dataset, and stretching your own data with realistic variations.
 
-To fine-tune, start with the trained head, then unfreeze an explicit backbone subset and reconfigure the optimiser with a smaller backbone learning rate. Verify which parameters receive gradients. Freezing parameters alone does not freeze stateful normalisation statistics. If the backbone should behave as a fixed feature extractor, keep it in evaluation mode when training the head.
+## Freeze first, then fine-tune
 
-Compare from-scratch training, a frozen head-only run and fine-tuning on the same split. Keep pretraining transformations compatible with the backbone and use validation to decide what to retain. Count training compute and note the risk of overwriting useful representations.
+In <Term id="transfer-learning" />, a pretrained **backbone** turns each input into useful features, and you
+replace its output layer (the **head**) with one that fits your labels. Train only the head first: it is
+cheap, works with small data and gives a baseline. If your task differs a lot from the original, the frozen
+features may miss what you need.
 
-The fixture produces a learning-rate plan for layer names. With a zero backbone rate it excludes those parameters from optimisation. Applying module modes is a separate step.
+To **fine-tune**, unfreeze part of the backbone and give it a smaller learning rate than the head, so updates
+do not wreck what it already learned. Check which parameters actually receive gradients. Normalisation layers
+keep running statistics that update in training mode even when their weights are frozen, so keep a frozen
+backbone in evaluation mode. Compare the options on the same split and metric.
 
-## Worked example
+## Augment only what stays true
 
-The classifier is trainable and the zero-rate encoder is omitted.
+Data augmentation makes new training inputs by changing existing ones (crops, brightness, flips) while
+keeping the label correct. A horizontal flip is harmless for "cat", but turns a left-pointing arrow into a
+right-pointing one.
 
-```python
-def learning_rate_plan(groups, head_rate, backbone_rate):
-    rates = {"head": head_rate, "backbone": backbone_rate}
-    if set(groups.values()) - rates.keys():
-        raise ValueError("unknown parameter group")
-    return {name: rates[group] for name, group in groups.items() if rates[group] > 0}
+Split the data before augmenting, so variants of one original never land on both sides of the split, and
+augment only the training set. Judge an augmentation with the same validation cases, seed and metric, and
+record its settings.
 
-print(learning_rate_plan({"encoder":"backbone","classifier":"head"}, 0.01, 0.0))
-```
+## Summary
 
-```text title="Output"
-{'classifier': 0.01}
-```
-
-Measure a fixed extractor before increasing trainable depth and keep the optimiser and module mode decisions explicit.
-
-## Try it
-
-<CodeExercise id="a2-freeze-and-fine-tune-01" />
+- Train a new head on frozen features first; fine-tune with a smaller backbone learning rate if needed.
+- Frozen parameters do not freeze normalisation statistics: use evaluation mode.
+- Augment training data only, after splitting, with transforms that keep the label true.

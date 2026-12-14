@@ -13,12 +13,6 @@ items:
         why: It adds a little work; speed is not the reason.
       - text: It keeps the weights between 0 and 1
         why: Activations act on the pre-activations, not on the weights.
-  - id: f9-activation-functions-02
-    type: numeric
-    prompt: "What is the derivative of $\\tanh$ at $z$ where $\\tanh z = 0.6$?"
-    answer: 0.64
-    tol: 0.0001
-    explanation: "tanh′(z) = 1 − tanh²(z) = 1 − 0.36 = 0.64."
   - id: f9-activation-functions-03
     type: numeric
     prompt: "What is the largest possible value of the sigmoid's derivative $\\sigma'(z)$?"
@@ -34,15 +28,6 @@ items:
       print(np.maximum(0, z), np.max(z))
     answer: "[0. 0. 3.] 3.0"
     explanation: "np.maximum compares element by element with 0 (that is ReLU); np.max returns the single largest element."
-  - id: f9-activation-functions-05
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      z = np.array([-1.5, 0.0, 0.2, 4.0])
-      print((z > 0).astype(float))
-    answer: "[0. 0. 1. 1.]"
-    explanation: "This is ReLU's derivative: 1 where z > 0 and 0 elsewhere, including 0 at exactly z = 0 by convention."
   - id: f9-activation-functions-06
     type: mcq
     prompt: "A deep network uses sigmoid activations in all 20 hidden layers, and its first layers barely change during training. What is the most likely reason?"
@@ -80,26 +65,12 @@ items:
         why: Changing the activation does not change the straight-line boundary w·x + b = 0.
       - text: No single neuron can compute it, whatever its weights
         correct: true
-        why: A neuron's boundary is a line, and the four inequalities have no solution.
+        why: A neuron's boundary is a straight line, and no line separates XOR's 1s from its 0s.
       - text: Two stacked linear layers without an activation can compute it
         why: They collapse into one linear layer, which cannot.
       - text: A network with one hidden layer of two ReLU units can compute it exactly
         correct: true
         why: h₁ = ReLU(x₁ + x₂), h₂ = ReLU(x₁ + x₂ − 1), y = h₁ − 2h₂ does it.
-  - id: f9-activation-functions-09
-    type: mcq
-    prompt: "For the layers $W_1$ of shape (3, 5), $\\mathbf{b}_1$ of shape (5,), $W_2$ of shape (5, 2) and $\\mathbf{b}_2$ of shape (2,) with no activation in between, what is the bias of the equivalent single layer?"
-    explanation: "Expanding (XW₁ + b₁)W₂ + b₂ gives X(W₁W₂) + (b₁W₂ + b₂). The first bias passes through W₂."
-    options:
-      - text: "b₁W₂ + b₂, of shape (2,)"
-        correct: true
-        why: The first bias is multiplied by W₂ like everything else from the first layer.
-      - text: "W₁W₂ + b₂"
-        why: W₁W₂ is the equivalent weight matrix, not the bias.
-      - text: "b₂ only"
-        why: That drops the contribution of the first layer's bias.
-      - text: "b₁ + b₂"
-        why: The shapes (5,) and (2,) do not even match; b₁ must go through W₂.
   - id: f9-activation-functions-10
     type: cloze
     prompt: "When $|z|$ is large, sigmoid and tanh flatten out and their slopes approach 0. This is called ______ (one word)."

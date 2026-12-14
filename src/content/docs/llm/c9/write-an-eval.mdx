@@ -1,49 +1,50 @@
 ---
-title: Write a task-level evaluation
+title: "Write an eval and read its scores by slice"
 module: c9
 order: 1
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Translate product expectations into inspectable labels
-  - Distinguish a correct action from a supported citation
+  - Turn product expectations into labelled cases and a rubric that scores separate requirements separately
+  - Explain why holdout cases must stay out of prompt tuning
+  - Report success per attempt with slice sizes and missing outputs, and spot what an aggregate hides
 goDeeper: openai-evaluation-best-practices
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-An evaluation is a repeatable measurement of behaviour on a specified set of inputs. Start from the user outcome. A library policy assistant should answer when the supplied policy supports an answer, abstain when it does not, and avoid citing sources the retriever never sent.
+An **evaluation** (eval) is a repeatable measurement of an LLM application on a fixed set of inputs.
+Without one, "the new prompt seems better" is a guess.
 
-An effective <Term id="rubric" /> separates requirements. A response can correctly choose to answer and still cite an unavailable document. Record those outcomes independently so you can diagnose the failure. Citation membership is deterministic; whether the text supports the claim may require human judgement. Treat these scores as separate evidence.
+## Start from the user outcome
 
-Build test cases from common requests, ambiguous cases, known failures and high-impact scenarios. Include a stable case ID, expected action, available evidence and any annotations needed to score the answer. Reserve holdout cases before tuning; an example examined while revising the prompt is development data.
+Take a library policy assistant. It should answer when the supplied policy supports an answer, decline
+(*abstain*) when it does not, and never cite a document the retriever did not send.
 
-The fixture below knows only the action and allowed citation IDs. An answer needs at least one available citation. An abstention needs none. This function does not check semantic support.
+A <Term id="rubric" /> lists the scoring criteria, and a good one scores each requirement separately.
+A reply can rightly choose to answer yet cite a document it was never given: record "right action" and
+"valid citations" as two results, so you can see which part failed. Some checks are mechanical (is the
+cited id in the evidence?), others need judgement (does the text support the claim?).
 
-## Worked example
+Build cases from common requests, ambiguous ones, known failures and high-impact scenarios, each with a
+stable id, the expected action and the available evidence. Set aside **holdout** cases before tuning: a
+case you looked at while revising the prompt no longer gives an honest final check.
 
-The action is right and the citation does not belong to the available evidence.
+## Read the score by slice
 
-```python
-def score_reply(expected_action, observed_action, citations, available):
-    action_ok = observed_action == expected_action
-    if observed_action == "answer":
-        citation_ok = bool(citations) and set(citations) <= set(available)
-    elif observed_action == "abstain":
-        citation_ok = not citations
-    else:
-        citation_ok = False
-    return action_ok, citation_ok
+An overall score can hide a weak spot. An <Term id="evaluation-slice" /> is a subset of cases sharing an
+attribute, such as holiday hours or eligibility questions; a case can be in several. Report each slice's
+rate with its counts: 4 out of 5 is far less certain than 400 out of 500.
 
-print(score_reply("answer", "answer", ["policy-4"], ["policy-2"]))
-```
+Count missing outputs (timeouts, errors) too. Say 10 requests, 2 fail to return, and 7 of the other 8 are
+correct:
 
-```text title="Output"
-(True, False)
-```
+- success per attempt is $7/10 = 0.7$;
+- accuracy on completed requests is $7/8 = 0.875$.
 
-Define a semantic support check separately where it matters.
+Reported alone, the second number hides the failures. Before a release, decide which critical slices
+must meet a threshold.
 
-## Try it
+## Summary
 
-<CodeExercise id="c9-write-an-eval-01" />
+- A rubric scores each requirement separately; holdout cases stay untouched during tuning.
+- Report rates per slice with their counts and missing outputs, and gate on critical slices.

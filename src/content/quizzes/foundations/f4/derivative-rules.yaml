@@ -13,48 +13,6 @@ items:
         why: Power rule on each term, and the constant disappears.
       - text: 4x² - 5
         why: The power 3 must also come down as a factor, giving 12x².
-  - id: f4-derivative-rules-02
-    type: numeric
-    prompt: "If $f(x) = 2x^5$, what is $f'(1)$?"
-    answer: 10
-    tol: 0.001
-    explanation: "f'(x) = 2 × 5x⁴ = 10x⁴, so f'(1) = 10."
-  - id: f4-derivative-rules-03
-    type: mcq
-    prompt: "Using the power rule, what is the derivative of $\\frac{1}{x} = x^{-1}$?"
-    explanation: "Bring the -1 down and reduce the power by one: -1 × x^(-2) = -1/x²."
-    options:
-      - text: ln x
-        why: ln x is the function whose derivative is 1/x, not the other way round.
-      - text: "0"
-        why: 1/x changes with x, so its derivative is not 0.
-      - text: -1/x²
-        correct: true
-        why: n = -1, so n x^(n-1) = -x^(-2).
-      - text: 1/x²
-        why: The sign is lost; the power -1 brings down a factor of -1.
-  - id: f4-derivative-rules-04
-    type: mcq
-    prompt: "What is the derivative of $x^2 e^x$?"
-    explanation: "Product rule: (x²)' e^x + x² (e^x)' = 2x e^x + x² e^x."
-    options:
-      - text: x² eˣ
-        why: This misses the f'g term.
-      - text: 2x eˣ
-        why: That is the product of the derivatives, which is not the product rule.
-      - text: 2x · x eˣ⁻¹
-        why: The power rule does not apply to eˣ, where the variable is the exponent.
-      - text: 2x eˣ + x² eˣ
-        correct: true
-        why: f'g + fg' with f = x² and g = eˣ.
-  - id: f4-derivative-rules-05
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import math
-      print(math.log(math.exp(3)))
-    answer: "3.0"
-    explanation: "ln undoes e to the power: ln(e³) = 3. The result is a float."
   - id: f4-derivative-rules-06
     type: multi
     prompt: "Which statements about $e^x$ and $\\ln x$ are true?"
@@ -96,14 +54,60 @@ items:
         why: Speed is not the reason; numerical stability and simpler derivatives are.
       - text: Logs make every probability positive
         why: Probabilities are already non-negative; logs of them are actually negative or zero.
-  - id: f4-derivative-rules-09
-    type: numeric
-    prompt: "Using the quotient rule, $\\frac{d}{dx}\\frac{x}{1 + x^2} = \\frac{1 - x^2}{(1 + x^2)^2}$. What is its value at $x = 0$?"
-    answer: 1
-    tol: 0.0001
-    explanation: "(1 - 0) / (1 + 0)² = 1."
-  - id: f4-derivative-rules-10
-    type: cloze
-    prompt: "The rule $(fg)' = f'g + fg'$ is called the ____ rule."
-    accept: [ "product", "product rule" ]
-    explanation: "The product rule handles two functions multiplied together."
+  - id: f4-numerical-derivatives-01
+    type: mcq
+    prompt: "Which formula is the central difference approximation to $f'(x)$?"
+    explanation: "The central difference samples one step on each side and divides by the total distance, 2h."
+    options:
+      - text: (f(x + h) - f(x)) / h
+        why: That is the forward difference.
+      - text: (f(x + h) - f(x - h)) / (2h)
+        correct: true
+        why: Symmetric samples, divided by the distance between them.
+      - text: (f(x + h) - f(x - h)) / h
+        why: The two samples are 2h apart, so dividing by h doubles the answer.
+      - text: (f(x + h) + f(x - h)) / (2h)
+        why: The values must be subtracted to measure change.
+  - id: f4-numerical-derivatives-05
+    type: mcq
+    prompt: "Why does a step like $h = 10^{-13}$ give a *worse* numerical derivative than $h = 10^{-5}$?"
+    explanation: "Floats keep about 16 significant digits. With a tiny h, f(x + h) and f(x - h) agree in almost all digits, so their difference is mostly rounding noise, which is then divided by a tiny number."
+    options:
+      - text: Subtracting two nearly equal floats leaves mostly rounding error, which dividing by a tiny h amplifies
+        correct: true
+        why: This is rounding (cancellation) error taking over from truncation error.
+      - text: Smaller h always gives a smaller error
+        why: Past a point, shrinking h makes the error grow again.
+      - text: NumPy refuses to compute with numbers that small
+        why: NumPy computes happily; the result is just inaccurate.
+      - text: The limit definition only works for h larger than 1e-10
+        why: Mathematically smaller h is always better; the problem is floating-point arithmetic.
+  - id: f4-numerical-derivatives-07
+    type: mcq
+    prompt: "You derived a gradient by hand and want to check it numerically. Which plan is best?"
+    explanation: "Check at several random points with a central difference and a relative error. A single point, especially a special one like x = 0 or x = 1, can hide bugs."
+    options:
+      - text: Compare at x = 1 only
+        why: A missing factor of x, for example, is invisible at x = 1.
+      - text: Skip the check if the training loss goes down
+        why: Slightly wrong gradients can still reduce the loss, just badly.
+      - text: Compare with a forward difference using h = 1e-15
+        why: That h is far too small; rounding error would swamp the result.
+      - text: Compare with a central difference at several random points, using relative error
+        correct: true
+        why: Several points catch bugs that vanish at special values.
+  - id: f4-numerical-derivatives-09
+    type: multi
+    prompt: "Which statements about numerical derivatives are true?"
+    explanation: "Numerical derivatives are for checking, cost two evaluations per input with central differences, and are accurate to roughly 6 to 10 digits at best."
+    options:
+      - text: They are mainly used to check analytic or coded derivatives
+        correct: true
+        why: Training uses exact gradients from backpropagation; finite differences check them.
+      - text: A central difference costs two function evaluations per input variable
+        correct: true
+        why: One at x + h and one at x - h for each input.
+      - text: They agree with the true derivative to all 16 significant digits
+        why: Truncation and rounding error limit them to roughly 6 to 10 digits.
+      - text: They are the usual way to train large neural networks
+        why: With millions of parameters they would be far too slow.

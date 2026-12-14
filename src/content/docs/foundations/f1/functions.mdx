@@ -1,80 +1,52 @@
 ---
-title: Functions
+title: Functions, imports and errors
 module: f1
-order: 8
-estMinutes: 18
+order: 4
+estMinutes: 7
 objectives:
-  - "Define functions with def, parameters and return, and call them with positional and keyword arguments"
-  - "Explain the difference between returning a value and printing it"
-  - "Describe local scope: why variables inside a function are not visible outside it"
-  - "Document a function with a docstring"
+  - "Read a function definition and explain the difference between return and print"
+  - "Read import lines, including the nicknames np, pd and plt, and explain why scripts set a random seed"
+  - "Read a traceback from the bottom up to find what failed and where"
+  - "Judge whether a try/except handles an expected failure or hides a bug"
 goDeeper: cs50p
 ---
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-You have been using functions since lesson 1: `print`, `len`, `sum`, `sorted`. Now you will write
-your own. A <Term id="function" /> is a named, reusable piece of code that takes some inputs and
-gives back a result. Functions are how programs stay readable as they grow, and they map
-directly onto maths: $f(x) = x^2$ becomes a three-word Python function.
+The last pieces you need to read a whole script: how functions are defined, where outside code comes
+from, and what Python tells you when something breaks.
 
-## Defining and calling a function
+## Functions
+
+A <Term id="function" /> is a named, reusable piece of code that takes inputs and gives back a result.
 
 ```python
-def square(x):
-    return x * x
+def split_sizes(n, test_size=0.2):
+    """Return the sizes of the training and test sets."""
+    n_test = round(n * test_size)
+    return n - n_test, n_test
 
-print(square(3))
-print(square(1.5) + 1)
+print(split_sizes(1000))
+print(split_sizes(1000, test_size=0.1))
 ```
 
 ```text title="Output"
-9
-3.25
+(800, 200)
+(900, 100)
 ```
 
-The parts:
+- `def` starts the definition: the name, the **parameters** in parentheses, then a colon. The indented
+  **body** runs only when the function is **called**, as in `split_sizes(1000)`.
+- The string on the first line is a **docstring**, saying what the function does.
+- `test_size=0.2` is a **default value**, used when the caller leaves it out. A call can name an argument
+  explicitly, `test_size=0.1`, as a **keyword argument**. ML libraries use this style everywhere.
+- `return` ends the call and hands a value back. Here it returns two values as a tuple.
 
-- `def` starts a function definition, followed by the function's name and its **parameters** in
-  parentheses, then a colon.
-- The indented block below is the **body**. It does not run when Python reads the `def`; it runs
-  each time the function is **called**.
-- `return x * x` ends the function and hands the value back to whoever called it.
-- `square(3)` is a call. The value `3` you pass in is called an **argument**; inside the body,
-  the parameter `x` refers to it.
-
-The value a call returns can be used anywhere a value can: printed, stored, or used in more maths,
-as in `square(1.5) + 1`.
-
-Functions can take several parameters, and can call other functions:
-
-```python
-def mean(xs):
-    return sum(xs) / len(xs)
-
-def variance(xs):
-    m = mean(xs)
-    return sum((x - m) ** 2 for x in xs) / len(xs)
-
-data = [2, 4, 4, 4, 5, 5, 7, 9]
-print(mean(data), variance(data))
-```
-
-```text title="Output"
-5.0 4.0
-```
-
-(`sum((x - m) ** 2 for x in xs)` is like a list comprehension without the square brackets:
-`sum` adds up the values as they are produced.) Notice how `variance` reads almost like the
-maths, because the details of the mean are tucked away in their own function. You will write
-exactly these functions again in F5.
+Variables created inside a function are **local** (its <Term id="scope" />): code outside cannot see
+them, so a function's results reach the rest of the program only through `return`.
 
 ## return is not print
 
-This is the most important idea in the lesson, and the most common beginner confusion.
-
-- `print` **shows** a value on the screen, for a human. The program cannot use what was printed.
-- `return` **hands back** a value to the code that called the function, so the program can keep working with it.
+This is the most common confusion in beginner and AI-written code alike:
 
 ```python
 def add_print(a, b):
@@ -95,123 +67,123 @@ x is None
 y is 5
 ```
 
-`add_print` displayed 5, but it returned nothing, so `x` got `None`, the value every function
-returns when it reaches the end without a `return`. Trying `add_print(2, 3) * 10` would crash with
-a `TypeError`, because `None * 10` makes no sense. Rule of thumb: functions that compute something
-should `return` it; leave printing to the code that calls them.
+`print` only shows a value on the screen. `add_print` returned nothing, so `x` is `None`, the value every
+function returns when it ends without `return`. Functions that compute something should return it.
 
-`return` also ends the function immediately, which is handy with `if`:
+## Imports
+
+A <Term id="python-module" text="module" /> is a file of code you load with `import`:
 
 ```python
-def relu(x):
-    if x > 0:
-        return x
-    return 0.0
+import math
+from collections import Counter
+import random
 
-print(relu(2.5), relu(-1.0))
+print(math.sqrt(16), math.pi)
+print(Counter("banana").most_common(1))
+random.seed(42)
+print(random.random())
 ```
 
 ```text title="Output"
-2.5 0.0
+4.0 3.141592653589793
+[('a', 3)]
+0.6394267984578837
 ```
 
-ReLU ("rectified linear unit") is the most widely used activation function in neural networks,
-and you have just written it. When `x > 0`, the first `return` runs and the function is over;
-the second `return` is reached only for other values.
+- `import math` loads the module; you then write `math.sqrt`. `from collections import Counter` brings
+  one name in directly, with no prefix.
+- `import numpy as np` gives a nickname. Data code always uses `np` for NumPy, `pd` for pandas and `plt`
+  for `matplotlib.pyplot`.
+- `math`, `collections` and `random` are in the <Term id="standard-library" />, which comes with Python.
+  NumPy and the like are **packages**, installed with `pip` or `uv`.
+- Computer randomness is a formula that starts from a **seed**. The same seed gives the same numbers every
+  run, which makes experiments reproducible. That is why scripts begin with `random.seed(42)`,
+  `random_state=42` or `torch.manual_seed(0)`.
 
-## Default values and keyword arguments
+At the bottom of scripts you will often see `if __name__ == "__main__":` followed by `main()`. It means
+"run this only when the file is run directly, not when another file imports it".
 
-A parameter can have a **default value**, used when the caller does not supply one. Callers can
-also name arguments explicitly, as **keyword arguments**, which makes calls easier to read:
+## Reading a traceback
+
+When something fails, Python prints a <Term id="traceback" />:
 
 ```python
-def describe(score, label="score", digits=2):
-    return f"{label}: {score:.{digits}f}"
+def mean(xs):
+    return sum(xs) / len(xs)
 
-print(describe(0.91234))
-print(describe(0.91234, "accuracy"))
-print(describe(0.91234, digits=4))
-```
+def report(name, xs):
+    avg = mean(xs)
+    return f"{name}: {avg:.2f}"
 
-```text title="Output"
-score: 0.91
-accuracy: 0.91
-score: 0.9123
-```
-
-You will meet this style everywhere in ML libraries, for example
-`train_test_split(X, y, test_size=0.2, random_state=0)` in F7. Parameters with defaults must come
-after the ones without.
-
-## Scope: what a function can see
-
-Variables created inside a function are **local**: they exist only while that call runs, and
-code outside cannot see them. This is the function's <Term id="scope" />.
-
-```python
-def compute():
-    result = 42
-    return result
-
-compute()
-print(result)
+print(report("week 1", [3, 4, 5]))
+print(report("week 2", []))
 ```
 
 ```text title="Output (error)"
+week 1: 4.00
 Traceback (most recent call last):
-  File "main.py", line 6, in <module>
-    print(result)
-          ^^^^^^
-NameError: name 'result' is not defined
+  File "main.py", line 9, in <module>
+    print(report("week 2", []))
+          ~~~~~~^^^^^^^^^^^^^^
+  File "main.py", line 5, in report
+    avg = mean(xs)
+  File "main.py", line 2, in mean
+    return sum(xs) / len(xs)
+           ~~~~~~~~^~~~~~~~~
+ZeroDivisionError: division by zero
 ```
 
-The fix is to keep what the function returns: `result = compute()`. Local scope is a feature,
-not a nuisance. It means you can use a name like `total` inside one function without worrying
-that it clashes with a `total` somewhere else.
+Read it **from the bottom up**. The last line says *what* went wrong. The frame just above says
+*where*: line 2, inside `mean`. The frames above that say *how the program got there*: line 9 called
+`report`, which called `mean`. The real cause is often higher up: here, line 9 passed an empty list.
 
-A function *can* read variables defined outside it, at the top level of the program. But relying
-on that makes code hard to follow. Pass in what a function needs as parameters, and return what it
-produces. A function that only depends on its inputs is easy to test and reuse.
+| Exception | Usual cause |
+|---|---|
+| `NameError` | a name that was never assigned, often a typo |
+| `TypeError` | an operation on the wrong type, such as `"age: " + 36` |
+| `ValueError` | right type, unsuitable value, such as `int("ten")` |
+| `IndexError` / `KeyError` | a position past the end / a missing dictionary key |
+| `AttributeError` | a method the value does not have |
+| `SyntaxError` / `IndentationError` | code Python cannot parse at all, so nothing runs |
 
-## Docstrings
+## try, except and raise
 
-A string on the first line of a function body is its **docstring**: documentation that tools and
-`help()` can show. Write one for any function someone else (or future you) will use:
+`try` / `except` catches an expected failure and recovers:
 
 ```python
-def accuracy(predictions, labels):
-    """Return the fraction of predictions that equal their label.
-
-    Both arguments are lists of the same length.
-    """
-    correct = 0
-    for p, y in zip(predictions, labels):
-        if p == y:
-            correct += 1
-    return correct / len(labels)
-
-print(accuracy([1, 0, 1, 1], [1, 1, 1, 0]))
+raw_values = ["3.5", "4.0", "n/a", "2.5"]
+values = []
+for raw in raw_values:
+    try:
+        values.append(float(raw))
+    except ValueError:
+        print(f"skipping {raw!r}")
+print(values)
 ```
 
 ```text title="Output"
-0.5
+skipping 'n/a'
+[3.5, 4.0, 2.5]
 ```
 
-The triple quotes `"""` let a string span several lines. A good docstring says what the function
-returns and what it expects, not how it works inside.
+This is good handling: a specific exception, a small `try` block, a clear reason. Be suspicious when AI
+code uses a bare `except:` or `except Exception: pass` around a large block. That catches *everything*,
+including real bugs, and turns a crash into a silent wrong answer.
 
-## Try it
+`raise ValueError("...")` is how a function rejects input that makes no sense, and
+`assert len(a) == len(b), "message"` stops the program if something believed true is not.
 
-<CodeExercise id="f1-functions-01" />
+## Reading a script you did not write
 
-<CodeExercise id="f1-functions-02" />
-
-<CodeExercise id="f1-functions-03" />
+1. Read the imports: they tell you what tools the code uses.
+2. Find the entry point, such as the `if __name__ == "__main__":` block, and follow the calls from there.
+3. Read function names and docstrings before bodies.
+4. Run it and print values, such as `print(type(x), x)`, to check what a variable really holds.
 
 ## Summary
 
-- `def name(params):` defines a function; the indented body runs each time it is called.
-- `return` hands a value back and ends the call. Without it, a function returns `None`.
-- `print` shows; `return` gives back. Compute with `return`.
-- Parameters can have defaults, and callers can pass keyword arguments like `digits=4`.
-- Variables inside a function are local to it. Pass inputs in, return outputs out.
+- `def name(params):` defines a function; `return` hands back a value. Without it, a call returns `None`.
+- `import m`, `from m import name` and `import m as alias` load code. A seed makes randomness repeatable.
+- Read tracebacks bottom up: the last line says what, the frame above says where.
+- Good `try` / `except` catches a specific, expected exception; a bare `except` hides bugs.

@@ -125,11 +125,6 @@ export function markLessonDone(state: State, lessonId: string, now: Date): State
   return { ...state, lessons: { ...state.lessons, [lessonId]: { done: true, completedAt: at, updatedAt: at } } };
 }
 
-export function recordExercise(state: State, id: string, passed: boolean, now: Date): State {
-  const prev = state.exercises[id]?.passed ?? false;
-  return { ...state, exercises: { ...state.exercises, [id]: { passed: prev || passed, updatedAt: now.toISOString() } } };
-}
-
 export function exportState(state: State, now: Date): string {
   const tutor = state.settings.tutor ? (({ apiKey, ...rest }) => rest)(state.settings.tutor) : undefined;
   return JSON.stringify({ ...state, settings: { ...state.settings, tutor }, exportedAt: now.toISOString() }, null, 2);

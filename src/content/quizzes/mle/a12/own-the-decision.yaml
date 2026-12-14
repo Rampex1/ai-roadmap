@@ -23,18 +23,6 @@ items:
         why: Size does not specify authority.
       - text: Only the training time
         why: Training cost is not intended use.
-  - id: a12-own-the-decision-03
-    type: mcq
-    prompt: What does the metadata check establish?
-    explanation: Substantive review is still needed.
-    options:
-      - text: Every deployment is fair
-        why: Metadata presence cannot establish fairness.
-      - text: The fallback has been tested
-        why: A string can name an untested process.
-      - text: Required fields contain nonblank strings
-        why: Substantive review is still needed.
-        correct: true
   - id: a12-own-the-decision-04
     type: mcq
     prompt: Why document out-of-scope cases?
@@ -60,30 +48,51 @@ items:
       - text: A named owner and fallback
         why: They clarify action during failures.
         correct: true
-  - id: a12-own-the-decision-06
-    type: cloze
-    prompt: A model’s intended use, limits and evidence can be summarised in a model ______.
-    accept:
-      - card
-    explanation: The card documents deployment-relevant information.
-  - id: a12-own-the-decision-07
-    type: order
-    prompt: Order a deployment handoff that records the assigned owners and uses the completed decision record to rehearse the fallback.
-    items:
-      - Define the decision and supported population
-      - Assign data, model and operating owners for that decision
-      - Have those owners record evidence, limitations and fallback
-      - Verify that operators can execute the recorded fallback
-    explanation: Owners can only be assigned once the decision exists. They then write the record, and its fallback is what operators rehearse.
-  - id: a12-own-the-decision-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def missing_card_fields(card):
-          required = ("owner", "intended_use", "out_of_scope", "training_snapshot", "eval_report", "fallback")
-          return [field for field in required
-                  if not isinstance(card.get(field), str) or not card[field].strip()]
-
-      print(missing_card_fields({"fallback":"manual review"}))
-    answer: "['owner', 'intended_use', 'out_of_scope', 'training_snapshot', 'eval_report']"
-    explanation: Only the fallback field is filled.
+  - id: a12-audit-coverage-and-errors-01
+    type: mcq
+    prompt: What is the denominator of false-negative rate?
+    explanation: It measures missed cases among positives.
+    options:
+      - text: Every requested prediction
+        why: That denominator defines a different rate.
+      - text: Predicted positives
+        why: That denominator relates to precision.
+      - text: Known positives
+        why: It measures missed cases among positives.
+        correct: true
+  - id: a12-audit-coverage-and-errors-02
+    type: mcq
+    prompt: How should unknown labels be treated?
+    explanation: They do not establish positives or negatives.
+    options:
+      - text: Count them all as negative
+        why: This introduces unsupported labels.
+      - text: Pretend their rows did not exist
+        why: That hides coverage.
+      - text: Count them as unlabelled without assuming an outcome
+        why: They do not establish positives or negatives.
+        correct: true
+  - id: a12-audit-coverage-and-errors-03
+    type: mcq
+    prompt: What if a slice has no known positives?
+    explanation: The denominator is zero.
+    options:
+      - text: The denominator becomes the model size
+        why: Model size is unrelated.
+      - text: The false-negative rate is undefined
+        why: The denominator is zero.
+        correct: true
+      - text: The model recalls every positive
+        why: There is no positive evidence.
+  - id: a12-audit-coverage-and-errors-04
+    type: mcq
+    prompt: Why retain denominators for small slices?
+    explanation: Precision depends on sample counts.
+    options:
+      - text: A change of one case can move a rate sharply
+        why: Precision depends on sample counts.
+        correct: true
+      - text: A denominator corrects every source of bias
+        why: Sampling and labels still matter.
+      - text: A small slice always has worse accuracy
+        why: No such guarantee exists.

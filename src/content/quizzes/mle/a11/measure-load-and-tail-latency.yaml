@@ -47,45 +47,52 @@ items:
         correct: true
       - text: It proves no request failed
         why: Completion counts need attempted counts too.
-  - id: a11-measure-load-and-tail-latency-05
-    type: multi
-    prompt: Which provide context for a throughput claim?
-    explanation: They describe the pressure on the system. They let readers calculate goodput.
+  - id: a11-batch-inference-requests-02
+    type: mcq
+    prompt: Why group compatible requests?
+    explanation: Incompatible versions or heavy padding can hurt.
     options:
-      - text: Offered arrival rate and traffic mix
-        why: They describe the pressure on the system.
+      - text: To lower accuracy on short requests
+        why: Accuracy is a separate measurement.
+      - text: To remove the need for latency measurements
+        why: Queue policy changes latency.
+      - text: Inputs can share an execution path and efficient shapes
+        why: Incompatible versions or heavy padding can hurt.
         correct: true
-      - text: Measurement duration and on-time counts
-        why: They let readers calculate goodput.
+  - id: a11-batch-inference-requests-03
+    type: mcq
+    prompt: What happens if requests rarely fill the batch?
+    explanation: Low load still needs a time bound.
+    options:
+      - text: The oldest deadline dispatches a partial batch
+        why: Low load still needs a time bound.
         correct: true
-      - text: Only the fastest completed request
-        why: That says little about capacity.
-  - id: a11-measure-load-and-tail-latency-06
-    type: cloze
-    prompt: The rate of useful on-time work is ______.
-    accept:
-      - goodput
-    explanation: Goodput includes only outcomes that meet the specified conditions.
-  - id: a11-measure-load-and-tail-latency-07
-    type: order
-    prompt: Order a load experiment.
-    items:
-      - Fix the offered workload and target
-      - Run a defined observation window
-      - Compute tails, failures and on-time throughput
-      - Compare candidate configurations
-    explanation: Rates are measured under a declared workload.
-  - id: a11-measure-load-and-tail-latency-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def load_summary(latencies, target_ms):
-          from math import ceil
-          succeeded = sorted(value for value in latencies if value is not None)
-          p95 = succeeded[ceil(0.95 * len(succeeded)) - 1] if succeeded else None
-          return {"attempted":len(latencies), "failed":len(latencies)-len(succeeded),
-                  "p95_success_ms":p95, "on_time":sum(value <= target_ms for value in succeeded)}
-
-      print(load_summary([4, 9, None], 6)["on_time"])
-    answer: "1"
-    explanation: Only the 4 ms success meets the target.
+      - text: The queue can never drain
+        why: The deadline provides a launch condition.
+      - text: All requests are dropped automatically
+        why: The delay cap dispatches partial batches instead.
+  - id: a11-batch-inference-requests-04
+    type: mcq
+    prompt: Which latency can grow directly from batching?
+    explanation: The first requests wait for others.
+    options:
+      - text: Only model download time
+        why: Downloads are separate.
+      - text: Only network bandwidth
+        why: Bandwidth is a rate, not a delay metric.
+      - text: Queue delay
+        why: The first requests wait for others.
+        correct: true
+  - id: a11-batch-inference-requests-05
+    type: multi
+    prompt: Which should accompany a batching latency summary?
+    explanation: It defines how heavily queues are loaded. Successful timings omit missing results.
+    options:
+      - text: The offered request rate
+        why: It defines how heavily queues are loaded.
+        correct: true
+      - text: Failure and timeout counts
+        why: Successful timings omit missing results.
+        correct: true
+      - text: Only model parameter count
+        why: Parameter count does not capture queueing.

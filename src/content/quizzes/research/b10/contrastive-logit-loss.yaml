@@ -47,46 +47,52 @@ items:
       - text: It can share relevant semantics or duplicate the source
         why: Batch membership alone does not prove dissimilarity.
         correct: true
-  - id: b10-contrastive-logit-loss-05
-    type: multi
-    prompt: Which need to be specified?
-    explanation: They define the intended invariances. Both affect the loss.
+  - id: b10-mask-reconstruction-targets-01
+    type: mcq
+    prompt: What is the label for a masked token?
+    explanation: The task is to reconstruct hidden content.
     options:
-      - text: How positive views are constructed
-        why: They define the intended invariances.
+      - text: The padding ID
+        why: Padding is excluded here.
+      - text: The mask placeholder itself
+        why: That is an input marker.
+      - text: Its original token
+        why: The task is to reconstruct hidden content.
         correct: true
-      - text: Only the filename of the model
-        why: It does not determine the objective.
-      - text: Temperature and candidate set
-        why: Both affect the loss.
+  - id: b10-mask-reconstruction-targets-04
+    type: mcq
+    prompt: Must masked reconstruction be causal?
+    explanation: The architecture and task define available context.
+    options:
+      - text: No, the visibility policy can be bidirectional
+        why: The architecture and task define available context.
         correct: true
-  - id: b10-contrastive-logit-loss-06
-    type: cloze
-    prompt: The known matching example is the ______ case.
-    accept:
-      - positive
-    explanation: The loss rewards assigning the match probability.
-  - id: b10-contrastive-logit-loss-07
-    type: order
-    prompt: Order one stable contrastive calculation.
-    items:
-      - Construct candidate similarities
-      - Shift and scale scores
-      - Normalise exponentials
-      - Take negative log probability of the positive
-    explanation: The positive score competes with all candidates.
-  - id: b10-contrastive-logit-loss-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def contrastive_row(similarities,positive,temperature):
-          from math import exp,log
-          if not 0<=positive<len(similarities) or temperature<=0:
-              raise ValueError("invalid contrastive inputs")
-          high=max(similarities)
-          logits=[(score-high)/temperature for score in similarities]
-          return log(sum(exp(value) for value in logits))-logits[positive]
-
-      print(round(contrastive_row([0, 0], 1, 1), 3))
-    answer: "0.693"
-    explanation: A uniform distribution over two candidates gives ln(2).
+      - text: Yes, all token objectives are next-token training
+        why: Masked prediction can use surrounding evidence.
+      - text: Only on even sequence lengths
+        why: Length parity does not define visibility.
+  - id: b10-mask-reconstruction-targets-05
+    type: multi
+    prompt: Which should be checked on one example?
+    explanation: They define the scored targets. It can expose unintended shortcuts.
+    options:
+      - text: Hidden indices and original values
+        why: They define the scored targets.
+        correct: true
+      - text: The number of CPU cores alone
+        why: It does not verify supervision.
+      - text: Visible input after replacement
+        why: It can expose unintended shortcuts.
+        correct: true
+  - id: b10-contrastive-logit-loss-09
+    type: mcq
+    prompt: "A masked image model hides small patches, but the visible neighbouring patches overlap the hidden ones. Its training loss drops quickly, yet its features help little on downstream tasks. What is the most likely cause?"
+    explanation: When hidden content can be copied from what is still visible, the model can lower the loss without learning a useful representation.
+    options:
+      - text: The hidden values leak through the overlapping visible patches, so the model learns a copying shortcut
+        why: Overlap lets the model fill gaps locally instead of understanding the image.
+        correct: true
+      - text: The loss should also score the visible patches
+        why: Scoring visible patches would make the task easier still, not harder.
+      - text: Masked models can only read context to the left of a gap
+        why: Masked reconstruction may read context on both sides.

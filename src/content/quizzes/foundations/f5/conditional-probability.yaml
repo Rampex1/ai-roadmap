@@ -1,10 +1,47 @@
 items:
-  - id: f5-conditional-probability-01
+  - id: f5-probability-basics-02
+    type: mcq
+    prompt: "A friend says: \"With two dice, a sum of 2 and a sum of 7 are equally likely, because each is just one combination.\" What is wrong?"
+    explanation: "The 36 equally likely outcomes are ordered pairs. A sum of 2 needs (1, 1) only, but a sum of 7 has six ordered pairs, so it is six times as likely."
+    options:
+      - text: Dice are not random enough for probability to apply
+        why: Fair dice are the standard example of equally likely outcomes.
+      - text: A sum of 2 is impossible
+        why: Two ones give a sum of 2.
+      - text: Nothing, both have probability 1/11
+        why: There are 11 possible sums, but they are not equally likely.
+      - text: The equally likely outcomes are ordered pairs, and 7 has six of them while 2 has one
+        correct: true
+        why: Counting unordered combinations hides that (1, 6) and (6, 1) are different outcomes.
+  - id: f5-probability-basics-03
     type: numeric
-    prompt: "Of 500 students, 200 study maths. Of the maths students, 50 also study music. What is $P(\\text{music} \\mid \\text{maths})$?"
-    answer: 0.25
+    prompt: "A fair coin is flipped 5 times. Using the complement rule, what is the probability of **at least one** head?"
+    answer: 0.96875
     tol: 0.0001
-    explanation: "Restrict to the 200 maths students; 50 of them study music: 50/200 = 0.25."
+    explanation: "The complement is \"no heads\", all five tails: (1/2)^5 = 1/32. So the answer is 1 - 1/32 = 0.96875."
+  - id: f5-probability-basics-05
+    type: output
+    prompt: "What does this print?"
+    code: |
+      import numpy as np
+      hits = np.array([True, False, True, True, False])
+      print(hits.mean())
+    answer: "0.6"
+    explanation: "True counts as 1 and False as 0, so the mean is 3/5 = 0.6, the fraction of True values. This is how a simulation turns outcomes into a probability estimate."
+  - id: f5-probability-basics-09
+    type: mcq
+    prompt: "A simulation with 10,000 runs has an error of about 0.004. Roughly how many runs would you need to make the typical error about ten times smaller (0.0004)?"
+    explanation: "The error shrinks like 1 over the square root of the number of runs, so ten times less error needs a hundred times more runs."
+    options:
+      - text: No number of runs can reduce it
+        why: The error does keep shrinking as runs increase, just slowly.
+      - text: About 1,000,000
+        correct: true
+        why: A hundred times more runs gives ten times less error.
+      - text: About 100,000
+        why: Ten times more runs only reduces the error by about the square root of 10, roughly 3.2 times.
+      - text: About 20,000
+        why: Doubling the runs reduces the error by only about 30 percent.
   - id: f5-conditional-probability-02
     type: mcq
     prompt: "In the lesson's emails, $P(\\text{spam} \\mid \\text{free}) = 0.75$. What can you say about $P(\\text{free} \\mid \\text{spam})$ without more information?"
@@ -29,12 +66,6 @@ items:
       print(round(a[b].mean(), 3))
     answer: "0.667"
     explanation: "`a[b]` keeps a at the positions where b is True (0, 1, 2): [True, False, True]. Two of three are True, so this estimates P(A | B) = 0.667."
-  - id: f5-conditional-probability-04
-    type: numeric
-    prompt: "Two cards are drawn from a shuffled 52-card deck without replacement. What is the probability that **both are hearts**? (There are 13 hearts.)"
-    answer: 0.0588
-    tol: 0.0005
-    explanation: "Multiplication rule: P(first heart) = 13/52 and P(second heart | first heart) = 12/51. The product is 156/2652 ≈ 0.0588."
   - id: f5-conditional-probability-05
     type: numeric
     prompt: "A factory has two machines. Machine 1 makes 70% of the parts and 2% of its parts are faulty; machine 2 makes 30% and 5% of its parts are faulty. What fraction of all parts are faulty?"
@@ -55,46 +86,3 @@ items:
         why: The independence test fails, so they are dependent.
       - text: It cannot be decided from this information
         why: P(A), P(B) and P(A and B) = 0 are all you need for the test.
-  - id: f5-conditional-probability-07
-    type: multi
-    prompt: "Which statements say that A and B are independent (assume $P(A) > 0$ and $P(B) > 0$)? Select all."
-    explanation: "Independence means knowing one event does not change the probability of the other, which is the same as the product rule P(A and B) = P(A)P(B)."
-    options:
-      - text: P(A and B) = P(A) P(B)
-        correct: true
-        why: This is the standard test.
-      - text: P(B | A) = P(B)
-        correct: true
-        why: The relationship is symmetric.
-      - text: P(A and B) = 0
-        why: That says A and B are disjoint, which makes them dependent.
-      - text: P(A | B) = P(A)
-        correct: true
-        why: Learning B does not change the probability of A.
-  - id: f5-conditional-probability-08
-    type: mcq
-    prompt: "With two fair dice, is \"the first die is even\" independent of \"the sum is 8\"?"
-    explanation: "P(first even and sum 8) = 3/36 (pairs (2, 6), (4, 4), (6, 2)), but P(first even) × P(sum 8) = 1/2 × 5/36 = 5/72 ≈ 0.069. They differ, so the events are dependent."
-    options:
-      - text: Yes, exactly as for a sum of 7
-        why: A sum of 7 is independent of the first die; a sum of 8 is not, because a first die of 1 makes 8 impossible.
-      - text: No, because they are disjoint
-        why: They can happen together, for example (2, 6).
-      - text: Yes, dice are always independent
-        why: The two dice are independent of each other, but events built from the sum can depend on the first die.
-      - text: No, P(both) is 3/36 but the product of the probabilities is 5/72
-        correct: true
-        why: The product rule fails, so they are dependent.
-  - id: f5-conditional-probability-09
-    type: cloze
-    prompt: "Training examples assumed to be drawn independently from the same distribution are called i.i.d., short for independent and ________ distributed."
-    accept: [ "identically" ]
-    explanation: "i.i.d. means independent and identically distributed: every example comes from the same distribution, and knowing one tells you nothing about another."
-  - id: f5-conditional-probability-10
-    type: output
-    prompt: "What does this print?"
-    code: |
-      p_a, p_b, p_ab = 0.4, 0.5, 0.2
-      print(p_ab / p_b, p_ab == p_a * p_b)
-    answer: "0.4 True"
-    explanation: "P(A | B) = 0.2 / 0.5 = 0.4, which equals P(A), and 0.4 × 0.5 = 0.2 = P(A and B), so A and B are independent."

@@ -19,16 +19,6 @@ items:
     answer: 120
     tol: 0.001
     explanation: "A rectangle of height 80 and width 1.5 has area 120: the distance travelled."
-  - id: f4-integrals-03
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      width = 0.5
-      mids = np.array([0.25, 0.75])
-      print(np.sum(2 * mids * width))
-    answer: "1.0"
-    explanation: "This is a midpoint sum for f(x) = 2x on [0, 1] with 2 strips: (0.5 + 1.5) × 0.5 = 1.0, the exact area of that triangle."
   - id: f4-integrals-04
     type: numeric
     prompt: "Using the fundamental theorem of calculus with $F(x) = \\frac{x^3}{3}$ (whose derivative is $x^2$), what is $\\int_0^3 x^2\\,dx$?"
@@ -84,17 +74,3 @@ items:
         why: Dividing by x has no meaning here.
       - text: The largest x where p(x) is positive
         why: That is the top of the range, not the average.
-  - id: f4-integrals-09
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      x = np.linspace(0, 2, 3)
-      print(np.trapezoid(x, x))
-    answer: "2.0"
-    explanation: "Trapezoids under y = x at 0, 1, 2: (0 + 1)/2 + (1 + 2)/2 = 2.0. That is the exact area of the triangle under y = x from 0 to 2."
-  - id: f4-integrals-10
-    type: cloze
-    prompt: "A finite sum of thin strips, $\\sum f(x_i)\\,\\Delta x$, used to estimate an integral is called a ____ sum."
-    accept: [ "Riemann", "riemann", "Riemann sum" ]
-    explanation: "A Riemann sum. Choosing the midpoint of each strip gives the midpoint rule used in the lesson."

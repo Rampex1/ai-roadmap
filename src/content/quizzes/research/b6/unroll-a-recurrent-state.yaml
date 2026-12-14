@@ -25,7 +25,7 @@ items:
         why: Tanh changes with its argument.
   - id: b6-unroll-a-recurrent-state-03
     type: mcq
-    prompt: When should state reset in this example?
+    prompt: When should the recurrent state be reset?
     explanation: Unrelated contexts should not mix.
     options:
       - text: Only when a label is positive
@@ -47,47 +47,51 @@ items:
         why: The parameter nodes remain shared.
       - text: It sorts inputs by value
         why: Sequence order is preserved.
-  - id: b6-unroll-a-recurrent-state-05
-    type: multi
-    prompt: Which are needed for the first update?
-    explanation: It appears in the recurrence. It contributes through u.
+  - id: b6-backpropagate-through-time-01
+    type: mcq
+    prompt: Why sum multiple weight derivatives?
+    explanation: Each occurrence contributes to total loss.
     options:
-      - text: Initial hidden state
-        why: It appears in the recurrence.
+      - text: Each derivative must be discarded after one time step
+        why: That would lose paths.
+      - text: The weight changes identity at every step
+        why: It is shared.
+      - text: The same weight is used at several steps
+        why: Each occurrence contributes to total loss.
         correct: true
-      - text: The first input
-        why: It contributes through u.
+  - id: b6-backpropagate-through-time-02
+    type: mcq
+    prompt: What initial adjoint is used when the loss equals the final scalar state?
+    explanation: Its derivative with respect to itself is one.
+    options:
+      - text: Zero at every state
+        why: That would remove all gradients.
+      - text: One at each previous step independently
+        why: Previous adjoints are propagated.
+      - text: One at the final state
+        why: Its derivative with respect to itself is one.
         correct: true
-      - text: The last future state
-        why: The recurrence is causal.
-  - id: b6-unroll-a-recurrent-state-06
-    type: cloze
-    prompt: A hidden value passed from one time step to the next is a recurrent ______.
-    accept:
-      - state
-    explanation: The state summarises the processed prefix.
-  - id: b6-unroll-a-recurrent-state-07
-    type: order
-    prompt: Order a recurrent forward step.
-    items:
-      - Read previous state and current input
-      - Form the affine combination
-      - Apply tanh
-      - Carry the new state forward
-    explanation: The next step uses the result of this update.
-  - id: b6-unroll-a-recurrent-state-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def unroll(inputs,w,u,b,initial):
-          from math import tanh
-          trace = []
-          state = initial
-          for value in inputs:
-              state = tanh(w*state+u*value+b)
-              trace.append(state)
-          return trace
-
-      print(unroll([0, 0], 1, 1, 0, 0))
-    answer: "[0.0, 0.0]"
-    explanation: Zero state, input and bias keep the recurrence at zero.
+  - id: b6-backpropagate-through-time-03
+    type: mcq
+    prompt: What can truncation preserve while removing longer gradients?
+    explanation: The graph can be detached at the boundary.
+    options:
+      - text: Carried forward state values
+        why: The graph can be detached at the boundary.
+        correct: true
+      - text: All exact full-sequence derivatives
+        why: Those paths are deliberately cut.
+      - text: Only different model weights per chunk
+        why: Parameters remain shared.
+  - id: b6-backpropagate-through-time-04
+    type: mcq
+    prompt: What causes vanishing gradients here when the magnitude of w is less than one?
+    explanation: Products can decay with distance.
+    options:
+      - text: Repeated multiplication along long paths
+        why: Products can decay with distance.
+        correct: true
+      - text: Shape alone
+        why: Gradient magnitude depends on the recurrence.
+      - text: A larger vocabulary by itself
+        why: Vocabulary is unrelated to the scalar product.

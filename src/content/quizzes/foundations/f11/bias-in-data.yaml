@@ -111,17 +111,3 @@ items:
         correct: true
         why: "Past decisions filtered which outcomes were ever observed, so the data say little about the rejected."
     explanation: "Selection effects are the feedback loop from the first lesson in another form."
-  - id: f11-bias-in-data-09
-    type: order
-    prompt: "Put the path from the world to a trained model in order. Bias can enter at every step."
-    items:
-      - "Something happens in the world"
-      - "Someone records it and assigns a label"
-      - "A dataset is assembled"
-      - "A model is fitted"
-    explanation: "Historical bias lives in the world, measurement and label bias in recording and labelling, sampling bias in assembly, and the model learns all of it."
-  - id: f11-bias-in-data-10
-    type: cloze
-    prompt: "Deleting the sensitive attribute and hoping the model is then fair is called fairness through ____ (one word)."
-    accept: [ "unawareness" ]
-    explanation: "It rarely works because proxies carry the same information, and it removes your ability to audit."

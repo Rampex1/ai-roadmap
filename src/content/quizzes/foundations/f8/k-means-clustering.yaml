@@ -14,12 +14,6 @@ items:
     answer: 3
     tol: 0.001
     explanation: "The centroid is the mean: $(1 + 2 + 6)/3 = 3$."
-  - id: f8-k-means-clustering-03
-    type: numeric
-    prompt: "Points 1, 2 and 6 are all assigned to a centroid at 3. What is their contribution to the inertia?"
-    answer: 14
-    tol: 0.001
-    explanation: "Squared distances: $(1-3)^2 + (2-3)^2 + (6-3)^2 = 4 + 1 + 9 = 14$."
   - id: f8-k-means-clustering-04
     type: mcq
     prompt: "In scikit-learn 1.8 the default `n_init=\"auto\"` runs k-means++ once. Why is it worth setting `n_init=10`, which runs 10 initialisations and keeps the best?"
@@ -34,20 +28,6 @@ items:
         why: Keeping the lowest inertia among several runs avoids most bad local minima.
       - text: To average the cluster labels across runs
         why: Labels are arbitrary numbers and are not averaged; the best run is kept.
-  - id: f8-k-means-clustering-05
-    type: mcq
-    prompt: "How does k-means++ choose each new starting centroid after the first?"
-    explanation: "It samples points with probability proportional to their squared distance from the nearest centroid already chosen, so starting centroids tend to be spread out."
-    options:
-      - text: The mean of all data points
-        why: All centroids would start at the same place.
-      - text: At random, with probability proportional to its squared distance from the nearest chosen centroid
-        correct: true
-        why: Far-away points are favoured, spreading the starts out.
-      - text: Always the point farthest from all chosen centroids
-        why: That deterministic rule is very sensitive to outliers; k-means++ samples randomly.
-      - text: Uniformly at random
-        why: That is plain random initialisation.
   - id: f8-k-means-clustering-06
     type: mcq
     prompt: "Inertia keeps falling as k increases from 1 to 10. What should you conclude?"
@@ -62,12 +42,6 @@ items:
         why: Falling inertia happens whether or not clusters exist.
       - text: k = 10 is best
         why: By that logic k = n, one cluster per point, would be best.
-  - id: f8-k-means-clustering-07
-    type: numeric
-    prompt: "A point has mean distance $a = 2$ to the rest of its own cluster and mean distance $b = 5$ to the nearest other cluster. What is its silhouette?"
-    answer: 0.6
-    tol: 0.001
-    explanation: "$s = (b - a)/\\max(a, b) = (5 - 2)/5 = 0.6$."
   - id: f8-k-means-clustering-08
     type: mcq
     prompt: "A point's silhouette is negative. What does that suggest?"
@@ -112,8 +86,17 @@ items:
         why: DBSCAN does not optimise inertia at all.
       - text: Work without any parameters
         why: It needs eps and min_samples.
-  - id: f8-k-means-clustering-11
-    type: cloze
-    prompt: "In hierarchical clustering, the tree that records the full sequence of merges is called a ____."
-    accept: [ "dendrogram" ]
-    explanation: "Cutting the dendrogram at a chosen height gives a clustering with a particular number of clusters."
+  - id: f8-k-means-clustering-12
+    type: mcq
+    prompt: "You run k-means with $k = 5$ on customer data and get a decent silhouette score. A colleague concludes the company has five distinct customer types. What is the best response?"
+    explanation: "k-means always returns exactly k groups, and the silhouette rewards compact, round groups whether or not they are real. The clusters are suggestions to check against what they mean, not proof of five types."
+    options:
+      - text: Agree, because the silhouette score confirms the clusters are real
+        why: The silhouette has its own notion of a cluster and can even prefer a wrong split, as with the half-moons.
+      - text: Treat the five groups as suggestions and check whether they mean something and hold up across settings
+        correct: true
+        why: k-means returns k groups even for data with no clusters; interpretation and stability checks come first.
+      - text: Rerun with k = 10, since more clusters always give lower inertia
+        why: Inertia always falls with k, so it cannot justify any particular number of clusters.
+      - text: Switch to DBSCAN, which always finds the true number of groups
+        why: DBSCAN has its own assumptions and settings; no method reveals ground truth.

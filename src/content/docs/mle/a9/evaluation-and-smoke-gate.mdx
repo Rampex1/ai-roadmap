@@ -1,42 +1,63 @@
 ---
-title: Gate deployment on evaluation and smoke tests
+title: "Release gates and rollback"
 module: a9
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 4
 objectives:
-  - Separate offline quality gates from serving health
-  - Block critical regressions even with aggregate gains
+  - Distinguish what evaluation, smoke tests and readiness each prove
+  - Judge whether a candidate should be promoted when one gate fails or evidence is missing
+  - Choose a rollback target that is compatible, not just recent
 goDeeper: github-actions-workflow-artifacts
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="evaluation-and-smoke-gate" /> can combine required jobs, artifact provenance, evaluation outcomes and a staging smoke test. Each provides different evidence. Evaluation checks behaviour on labelled cases. A smoke test checks basic startup and response contract. Readiness alone does not establish model quality.
+[Lesson 1](/mle/a9/required-ci-checks/) made sure the bundle you test is the bundle you ship. This lesson
+decides *whether* to ship it, and how to undo the decision when it was wrong.
 
-Define gate thresholds before comparing experiment results. A candidate might have the same global score but regress on an important slice. Preserve a critical-stop rule and report missing conditions explicitly. Promotion should refer to an evaluated digest and decision log.
+## The promotion gate
 
-The fixture reports all failed gate conditions in a fixed order. A missing quality score fails the quality check, even if every other condition passes.
+A <Term id="evaluation-and-smoke-gate" /> is the set of conditions a candidate must meet before it
+moves on. Each condition is different evidence, and none substitutes for another:
 
-## Worked example
+- **Required CI checks** passed for this exact digest.
+- **Evaluation** on labelled test cases meets a quality floor. This is the only check that says the
+  model makes good predictions.
+- A **smoke test** in staging (a quick check that the deployed service starts and answers in the right
+  format) passes. It proves the plumbing works, not that the predictions are good, just as readiness in
+  [A8](/mle/a8/onnx-export-contract/) only says the model loaded.
+- **No critical regression**: no important slice of data (a customer group, a high-risk case type) got
+  worse, even if the overall score improved. An average can rise while a small, critical group
+  collapses.
 
-Overall quality passes, while smoke and critical checks block promotion.
+Fix thresholds *before* seeing the candidate's results, or the bar tends to move. Missing evidence
+fails: a quality score never computed is not a pass. List every failed condition, and record the
+decision with the candidate's digest so anyone can see later what was promoted and why.
 
-```python
-def gate_failures(ci, smoke, score, floor, critical):
-    return [name for name, failed in (
-        ("ci",not ci),("smoke",not smoke),("quality",score is None or score < floor),
-        ("critical",critical)) if failed]
+## Rolling back a compatible bundle
 
-print(gate_failures(True, False, 0.93, 0.9, True))
-```
+When a release misbehaves, the fastest fix is usually the previous one. The catch is compatibility: if
+the new service computes a feature differently, old weights behind it give wrong answers with no error.
+That is why you <Term id="restore-compatible-bundles" />: model, service image, preprocessing and
+configuration go back together.
 
-```text title="Output"
-['smoke', 'critical']
-```
+Choose the target carefully:
 
-Retain reasons and exact candidate identity for review.
+- It must be a previously **approved**, known-good release, never the one that is failing.
+- It must accept the **feature schema** the system produces today. The most recent old release is the
+  best pick only if it is compatible. After a data schema change you may need to roll back the producer
+  of the data too.
+- If no compatible target exists, use the agreed **manual fallback** (for example, send cases to human
+  review) rather than forcing an incompatible release.
 
-## Try it
+After switching traffic, verify: run the smoke test and confirm the service reports the version you
+meant to restore. Rehearse rollbacks before you need one.
 
-<CodeExercise id="a9-evaluation-and-smoke-gate-01" />
+## Summary
+
+- Promotion needs CI, evaluation, a staging smoke test and no critical regression; each is separate
+  evidence.
+- Smoke tests and readiness show the service works, not that the model is good.
+- Set thresholds in advance; missing evidence fails the gate; record reasons and the digest.
+- Roll back the whole compatible bundle, choose an approved release that fits today's schema, and
+  verify afterwards.

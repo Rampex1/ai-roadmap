@@ -23,18 +23,6 @@ items:
         why: The heads feed a shared representation.
       - text: Automatic token reordering
         why: Positions remain unchanged.
-  - id: b7-concatenate-attention-heads-03
-    type: mcq
-    prompt: What if one head has fewer tokens here?
-    explanation: Token alignment is required.
-    options:
-      - text: Reject it
-        why: Token alignment is required.
-        correct: true
-      - text: Silently discard extra rows
-        why: That hides misalignment.
-      - text: Append the shorter head as a later sequence
-        why: Heads describe the same positions.
   - id: b7-concatenate-attention-heads-04
     type: mcq
     prompt: How wide are three concatenated heads of width two?
@@ -47,46 +35,61 @@ items:
         why: That is one head width.
       - text: Three
         why: That is the number of heads.
-  - id: b7-concatenate-attention-heads-05
-    type: multi
-    prompt: Which should a head concatenate check preserve?
-    explanation: Each position maps to one row. The projection expects a consistent layout.
+  - id: b7-pre-norm-decoder-block-01
+    type: mcq
+    prompt: What does normalising across all sequence positions risk?
+    explanation: Earlier statistics could depend on later tokens.
     options:
-      - text: Token count
-        why: Each position maps to one row.
+      - text: Future-token leakage
+        why: Earlier statistics could depend on later tokens.
         correct: true
-      - text: Head order in feature layout
-        why: The projection expects a consistent layout.
+      - text: Increasing output head count
+        why: The normalisation axis does not add heads.
+      - text: A deliberate zero derivative everywhere
+        why: That is not implied.
+  - id: b7-pre-norm-decoder-block-02
+    type: mcq
+    prompt: Which residual is used after attention?
+    explanation: Pre-normalisation changes what enters the transform.
+    options:
+      - text: The unnormalised sublayer input
+        why: Pre-normalisation changes what enters the transform.
         correct: true
-      - text: A guarantee that each head has a unique linguistic role
-        why: That is not established by the architecture.
-  - id: b7-concatenate-attention-heads-06
-    type: cloze
-    prompt: The learned matrix after concatenation is the output ______.
-    accept:
-      - projection
-    explanation: It maps head features back to model width.
-  - id: b7-concatenate-attention-heads-07
+      - text: Only the normalised row
+        why: That would change the residual path.
+      - text: Only the final token row
+        why: Every position has a residual path.
+  - id: b7-pre-norm-decoder-block-03
+    type: mcq
+    prompt: What does position-wise feed-forward imply?
+    explanation: It mixes features within a position.
+    options:
+      - text: The same network applies separately to each token row
+        why: It mixes features within a position.
+        correct: true
+      - text: It necessarily has no parameters
+        why: It can have learned layers.
+      - text: It pools every sequence position
+        why: That is an operation across tokens.
+  - id: b7-pre-norm-decoder-block-05
+    type: multi
+    prompt: Which must preserve width for residual addition?
+    explanation: It must align with each input row. It must align with the updated stream.
+    options:
+      - text: Attention output after projection
+        why: It must align with each input row.
+        correct: true
+      - text: Feed-forward output after its final projection
+        why: It must align with the updated stream.
+        correct: true
+      - text: Key count must always equal model width
+        why: Sequence and feature axes are separate.
+  - id: b7-pre-norm-decoder-block-07
     type: order
-    prompt: Order the multi-head block.
+    prompt: Order a pre-norm block.
     items:
-      - Project input to queries keys and values
-      - Compute each head’s attention output
-      - Concatenate features per position
-      - Apply the output projection
-    explanation: Projection acts on the combined features.
-  - id: b7-concatenate-attention-heads-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def concatenate_heads(heads):
-          if not heads:
-              return []
-          count = len(heads[0])
-          if any(len(head)!=count for head in heads):
-              raise ValueError("different token counts")
-          return [[value for head in heads for value in head[t]] for t in range(count)]
-
-      print(concatenate_heads([[[1, 2]], [[3]], [[4]]]))
-    answer: "[[1, 2, 3, 4]]"
-    explanation: There is one token row with four features.
+      - Normalise the input rows
+      - Apply causal attention and add the residual
+      - Normalise the updated rows
+      - Apply the feed-forward sublayer and add its residual
+    explanation: Each update is formed from a normalised view of the current residual.

@@ -1,43 +1,66 @@
 ---
-title: Join delayed labels without hiding missing outcomes
+title: "Delayed labels, alerts and triage"
 module: a10
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 4
 objectives:
-  - Match predictions to labels by identity and availability
-  - Preserve denominators for pending cases
+  - Explain how to join late-arriving labels to predictions without hindsight or hidden gaps
+  - Judge an error rate in the light of outcome coverage and cohort age
+  - Explain why alerts need persistence and minimum samples
+  - Choose triage steps before retraining
 goDeeper: bigquery-model-monitoring-guide
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-Outcome-based monitoring arrives later than traffic and input diagnostics. Join predictions to labels using stable IDs and label availability. A future label should not appear in a historical report. If there are corrections, choose the latest revision actually available by the cutoff. Preserve the model version from the prediction instead of the currently deployed version.
+[Lesson 1](/mle/a10/monitor-service-and-data/) covered signals you get at once. "Is the model still
+right?" needs **labels**: true outcomes, such as whether a flagged transaction was really fraud, which
+often arrive weeks later. This lesson is about using them honestly and turning signals into alerts
+someone can act on.
 
-Low <Term id="join-delayed-monitoring-labels" /> can make an observed error rate misleading. Reporting channels can differ by group and outcome. Compare cohorts at similar maturity and retain the denominator of attempted predictions. An unknown label is pending rather than negative. This fixture assumes at most one label record per identity.
+## Joining delayed labels
 
-## Worked example
+Each prediction is logged with a request ID and the model version that made it. When labels arrive,
+join them to predictions by that ID, with three rules:
 
-The second prediction exists but its label is not available by time five.
+- **Keep the original version.** Attribute an outcome to the model that made the prediction, not to the
+  one deployed today.
+- **Respect the cutoff.** A report "as of 1 March" uses only labels available by 1 March. Adding later
+  labels would let hindsight leak in. If labels get corrected, take the latest correction available by
+  the cutoff.
+- **Unknown is pending, not negative.** A missing label means "not yet known". Counting it as a negative
+  would invent good news.
 
-```python
-def outcomes_at(predictions, labels, cutoff):
-    result = []
-    for request_id, version, predicted in predictions:
-        label = labels.get(request_id)
-        actual = label[1] if label is not None and label[0] <= cutoff else None
-        result.append((request_id,version,predicted,actual))
-    return result
+Report <Term id="join-delayed-monitoring-labels" /> beside any error rate: labelled predictions divided
+by all predictions. With low coverage the error rate describes only the labelled subset, which may be
+unusual (fraud reports arrive faster for some groups). Compare cohorts of similar age: last week's
+predictions have had less time to collect labels than last month's.
 
-print(outcomes_at([("r1","v1",1),("r2","v2",0)], {"r1":(3,1),"r2":(8,1)}, 5))
-```
+## Alerts that someone can act on
 
-```text title="Output"
-[('r1', 'v1', 1, 1), ('r2', 'v2', 0, None)]
-```
+An alert needs an **owner** and a defined next step, plus a reference, a threshold and a **minimum
+sample** (a window with 12 requests gives noisy numbers). <Term id="triage-drift-alerts" cap /> adds
+one more rule: fire only if the condition holds in each of the last few consecutive windows, so one noisy hour does not page anyone. A missing or
+too-small window breaks the streak rather than counting as evidence; a separate data-quality alert can
+flag the gap. Genuinely critical failures (the service is down) get an immediate path instead.
 
-Report labelled and attempted counts together, especially when comparing cohorts of different ages.
+## Triage before you retrain
 
-## Try it
+When an alert fires, find the cause before reaching for a fix:
 
-<CodeExercise id="a10-join-delayed-monitoring-labels-01" />
+1. Did a release, schema change or stale data feed happen in this window?
+2. Which slices moved (channel, region, version)? Are service errors involved?
+3. Do the matured labels and a sample of real cases show the decisions got worse?
+
+A pipeline bug calls for a fix or rollback ([A9](/mle/a9/evaluation-and-smoke-gate/)); a change in who
+uses the product may call for a policy change. Retraining on every unexplained signal can bake a bug
+into the next model.
+
+## Summary
+
+- Join labels by prediction ID, keep the original model version, and use only labels available by the
+  report's cutoff.
+- A missing label is pending; report outcome coverage next to every error rate and compare cohorts of
+  similar age.
+- Alerts need an owner, a minimum sample and persistence across windows; gaps break the streak.
+- Investigate releases, slices and labelled outcomes before choosing a fix; retraining is not a default.

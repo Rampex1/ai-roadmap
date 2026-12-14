@@ -1,44 +1,50 @@
 ---
-title: Debug a training loop with a tiny batch
+title: Debug training and validate fairly
 module: a2
 order: 1
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Verify feature shapes and label ranges
-  - Use a fixed tiny batch to check the complete training path
+  - Explain what a tiny fixed-batch run proves and what it does not
+  - Recognise why batch means must be weighted by batch size
+  - Choose a checkpoint with validation data and keep the test set for the end
 goDeeper: pytorch-transfer-tutorial
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-Before training a large model, inspect a few decoded inputs and labels. Check batch axes, tensor shape and the range of class IDs. For multiclass cross-entropy, the usual input is one row of raw logits per sample and one integer class index per sample. An accidental one-hot label, wrong axis or invalid index can change what the code trains.
+A training run can fail quietly: the code runs and the loss moves, yet the model learns the wrong thing.
+Cheap checks catch most such bugs early.
 
-A <Term id="training-sanity-check" /> can try to fit a tiny fixed batch with augmentation and regularisation reduced. If loss stalls on an easy problem, inspect whether gradients are nonzero, whether the optimiser owns the right parameters, and whether the labels match inputs. Success establishes that the model can fit those examples; the validation split still measures generalisation.
+## Check the mechanics on a tiny batch
 
-In a PyTorch-style loop, clear accumulated gradients, run the forward pass, compute loss, backpropagate and take the optimiser step. For validation also choose evaluation mode and disable gradient recording. Evaluation mode changes behaviour of modules such as dropout, while disabling gradient recording changes memory and autograd bookkeeping.
+First look at a few inputs and labels. For multiclass cross-entropy, each label should be one integer class
+index: with three classes, only 0, 1 and 2 are valid.
 
-This fixture validates a tabular batch without a tensor framework. It checks shape and labels, leaving feature values and dtype normalisation to ingestion.
+Then run a <Term id="training-sanity-check" />: try to fit one small fixed batch with augmentation and
+regularisation turned down. A working pipeline drives the loss near zero. If it stalls, check that gradients
+are nonzero, the optimiser holds the right parameters, and labels line up with inputs. Passing proves only
+that the model *can* fit those examples, not that it generalises.
 
-## Worked example
+Each training step clears old gradients, computes the loss, backpropagates, then updates the weights. For
+validation, switch to evaluation mode (it changes layers such as dropout) and turn off gradient tracking.
 
-Label 2 lies outside the permitted two-class index range.
+## Measure validation honestly
 
-```python
-def valid_batch(features, labels, width, n_classes):
-    return (bool(features) and len(features) == len(labels)
-            and all(len(row) == width for row in features)
-            and all(type(label) is int and 0 <= label < n_classes for label in labels))
+<Term id="validation" cap /> should mimic real inference: no random augmentation, and the same preprocessing
+for every candidate, or a change in measurement looks like a change in the model.
 
-print(valid_batch([[1,2],[3,4]], [0,2], 2, 2))
-```
+Watch the arithmetic. If four examples have mean loss 0.2 and a last batch of one has loss 1.0, the true
+mean is $(4 \times 0.2 + 1.0) / 5 = 0.36$. Averaging the two batch means gives 0.6, letting one example
+count as much as four. Weight each batch mean by its size; for F1, add up counts across batches first.
 
-```text title="Output"
-False
-```
+## Choose the checkpoint on validation
 
-Use a tiny memorisation run to debug mechanics before comparing generalisation.
+A <Term id="checkpoint" /> is a saved model state. Keep the one with the best validation score under a rule
+fixed in advance; the last epoch may be overfitting. To resume training later, also save the optimiser and
+scheduler state. Use the test set once, after the choice is final.
 
-## Try it
+## Summary
 
-<CodeExercise id="a2-training-loop-sanity-checks-01" />
+- A tiny-batch run checks the plumbing; only held-out data measures generalisation.
+- Validate deterministically and weight batch means by the number of examples.
+- Pick checkpoints on validation; keep the test set for one final comparison.

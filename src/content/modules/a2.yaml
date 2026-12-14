@@ -4,7 +4,7 @@ title: "Deep learning practice and transfer learning"
 order: 2
 prereqs: ["a1"]
 objectives:
-  - Debug a training pipeline with shape and loss checks
-  - Aggregate validation metrics and select a checkpoint without test leakage
-  - Compare a frozen feature extractor with gradual fine-tuning
-  - Apply training-only augmentation and evaluate it on a shared split
+  - Explain what a tiny-batch sanity check proves about a training pipeline
+  - Recognise unfair validation, such as unweighted batch means or test-set checkpoint choice
+  - Choose between training a new head and fine-tuning a pretrained backbone
+  - Judge whether a data augmentation keeps labels true and is applied after splitting

@@ -1,28 +1,4 @@
 items:
-  - id: b8-merge-subword-pairs-01
-    type: mcq
-    prompt: Why weight pair counts by word frequency?
-    explanation: A compressed corpus representation preserves multiplicity.
-    options:
-      - text: Repeated words contribute repeated evidence
-        why: A compressed corpus representation preserves multiplicity.
-        correct: true
-      - text: It removes all ties automatically
-        why: Equal totals are possible.
-      - text: Rare words must have infinite weight
-        why: No such rule is used.
-  - id: b8-merge-subword-pairs-02
-    type: mcq
-    prompt: Where should pair counting stop here?
-    explanation: Pairs must be within a row.
-    options:
-      - text: Only when an index is odd
-        why: No parity rule applies.
-      - text: Across all rows without delimiters
-        why: That would invent adjacency.
-      - text: At each sequence boundary
-        why: Pairs must be within a row.
-        correct: true
   - id: b8-merge-subword-pairs-03
     type: mcq
     prompt: Why save merge order?
@@ -35,18 +11,6 @@ items:
       - text: Order can change the tokenisation
         why: Later merges depend on earlier symbols.
         correct: true
-  - id: b8-merge-subword-pairs-04
-    type: mcq
-    prompt: What does the fixture do with overlapping identical adjacent pairs?
-    explanation: Counting precedes any merge pass.
-    options:
-      - text: Merge immediately during counting
-        why: That would change the statistics.
-      - text: Count each adjacent position
-        why: Counting precedes any merge pass.
-        correct: true
-      - text: Count only one pair per row
-        why: That ignores repeated positions.
   - id: b8-merge-subword-pairs-05
     type: multi
     prompt: Which are tokeniser artifacts?
@@ -60,34 +24,73 @@ items:
         correct: true
       - text: Only the final validation accuracy
         why: That cannot reconstruct tokens.
-  - id: b8-merge-subword-pairs-06
-    type: cloze
-    prompt: The merge-based subword procedure is commonly abbreviated ______.
-    accept:
-      - bpe
-    explanation: BPE stands for byte pair encoding.
-  - id: b8-merge-subword-pairs-07
-    type: order
-    prompt: Order one tokeniser training iteration.
-    items:
-      - Read current symbol sequences
-      - Count within-sequence adjacent pairs
-      - Choose the weighted winning pair
-      - Merge selected occurrences
-    explanation: Later counts use the updated symbols.
-  - id: b8-merge-subword-pairs-08
+  - id: b8-shift-pretraining-targets-01
+    type: mcq
+    prompt: What is target at first input position for BOS,a,b?
+    explanation: BOS supplies context for its successor.
+    options:
+      - text: a
+        why: BOS supplies context for its successor.
+        correct: true
+      - text: BOS
+        why: That trains token copying at position zero.
+      - text: b
+        why: That shifts two positions.
+  - id: b8-shift-pretraining-targets-02
+    type: mcq
+    prompt: What happens if labels are shifted twice?
+    explanation: The target moves away from the immediate successor.
+    options:
+      - text: Training predicts the wrong offset
+        why: The target moves away from the immediate successor.
+        correct: true
+      - text: The original next-token target is preserved
+        why: Each shift changes alignment.
+      - text: Only token vocabulary changes
+        why: The ID map is unchanged.
+  - id: b8-shift-pretraining-targets-08
     type: output
     prompt: What does this print?
     code: |
-      def choose_pair(rows):
-          from collections import Counter
-          counts = Counter()
-          for symbols,frequency in rows:
-              if frequency:
-                  for pair in zip(symbols,symbols[1:]):
-                      counts[pair] += frequency
-          return min(counts,key=lambda pair:(-counts[pair],pair),default=None)
+      def shifted_example(tokens):
+          return tokens[:-1],tokens[1:]
 
-      print(choose_pair([(["x", "y"], 0)]))
-    answer: None
-    explanation: A zero-frequency row adds no candidates.
+      print(shifted_example([0, 8]))
+    answer: ([0], [8])
+    explanation: The pair contains one input and one successor.
+  - id: b8-shift-pretraining-targets-04
+    type: mcq
+    prompt: Why keep document boundaries explicit?
+    explanation: Later tokens may read unrelated previous content.
+    options:
+      - text: Cross-document visibility can change the learned task
+        why: Later tokens may read unrelated previous content.
+        correct: true
+      - text: It removes the need for labels
+        why: Each token still needs an aligned target.
+      - text: It always increases model width
+        why: Packing changes sequence handling.
+  - id: b8-shift-pretraining-targets-03
+    type: mcq
+    prompt: How should corpus perplexity be computed?
+    explanation: The denominator weights each token equally.
+    options:
+      - text: Average all batch perplexities equally
+        why: Exponentiation and averaging do not commute.
+      - text: Exponentiate total token loss divided by valid token count
+        why: The denominator weights each token equally.
+        correct: true
+      - text: Exponentiate token count first
+        why: The exponent is mean loss.
+  - id: b8-merge-subword-pairs-09
+    type: mcq
+    prompt: "Paper A reports a perplexity of 12 with a 32k-token vocabulary; paper B reports 15 with a 100k-token vocabulary on the same text. What can you conclude?"
+    explanation: Perplexity is per token, and the two tokenisers predict different units, so the numbers are not directly comparable.
+    options:
+      - text: Nothing directly, because the models predict different units
+        why: Different tokenisers split the same text into different numbers of tokens, so per-token uncertainty is not like for like.
+        correct: true
+      - text: Model A is better, because its perplexity is lower
+        why: That holds only under the same tokeniser and evaluation text.
+      - text: Model B is better, because a larger vocabulary always wins
+        why: Vocabulary size alone says nothing about model quality.

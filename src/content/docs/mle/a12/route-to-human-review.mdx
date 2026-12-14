@@ -1,48 +1,68 @@
 ---
-title: Design a review path and fallback
+title: "Human review, release gates and incidents"
 module: a12
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 4
 objectives:
-  - Distinguish uncertain predictions from unsupported requests
-  - Use review bands and account for workload
+  - Explain when a case should go to human review, including unsupported inputs with high scores
+  - Judge how a review band trades automation risk against review workload
+  - Distinguish hold from rollback in a release gate, and when a critical incident overrides the numbers
 goDeeper: model-cards-reporting
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-<Term id="human-review" cap /> is useful when predictions are uncertain, cases are outside the documented scope or a decision requires judgement. Forward enough permitted context for a reviewer to act. Define the response deadline and what happens if the reviewer is unavailable. A fallback that no one can operate is not a release control.
+[Lesson 1](/mle/a12/own-the-decision/) set out what the model may decide and who owns it. This lesson
+covers the cases it should not decide alone, and how much authority a new version earns as it rolls out.
 
-A confidence threshold changes both prediction risk and review load. Choose it on validation using a realistic workload, then assess how it affects relevant slices. Confidence is only useful when its meaning is stable enough for the task. A high score on an unsupported input does not make it eligible for automation.
+## Routing cases to a person
 
-This fixture uses a binary probability and a review band. Low values select standard handling and high values select urgent handling. Interior values or unsupported requests go to a reviewer. Equal boundary values are assigned to their adjacent automatic outcome by contract.
+<Term id="human-review" cap /> handles cases the automatic policy should not: the model is unsure, the
+input is outside the documented scope, or the decision needs human judgement. A common design is a
+**review band** on the model's probability. For an urgent-ticket model with a band from 0.2 to 0.8:
 
-## Worked example
+- probability 0.2 or below: standard handling, automatically;
+- 0.8 or above: urgent, automatically;
+- in between: a person decides.
 
-The case is unsupported, so the high score cannot authorise automatic routing.
+One rule overrides the score: an **unsupported** request (a language, product or case type the model
+was never evaluated on) goes to review even at 0.95. A confident score on an input the model does not
+understand is not evidence.
 
-```python
-def route_ticket(probability, supported, lower, upper):
-    if not 0 <= lower < upper <= 1:
-        raise ValueError("invalid review band")
-    if not supported or probability is None:
-        return "review"
-    if not 0 <= probability <= 1:
-        raise ValueError("invalid probability")
-    if probability <= lower:
-        return "standard"
-    return "urgent" if probability >= upper else "review"
+Widen the band and fewer risky automatic decisions are made, but more cases land on reviewers. Choose
+it on validation data with realistic traffic (keep the test set for the final check), and check each
+slice. The review path is part of the system:
 
-print(route_ticket(0.95, False, 0.2, 0.8))
-```
+- send reviewers the context they need and are permitted to see, not everything;
+- set a response deadline, and decide what happens if no reviewer is available;
+- monitor queue volume, waiting time and review outcomes by slice.
 
-```text title="Output"
-review
-```
+A fallback that nobody is staffed to run is not a safety control.
 
-Measure review load and response time alongside the quality of automatic decisions.
+## Gates during rollout
 
-## Try it
+A new version usually reaches users in stages, for example through a **canary**: a small share of live
+traffic first, more as evidence comes in. At each stage a <Term id="release-gate" /> decides between
+three outcomes, not two:
 
-<CodeExercise id="a12-route-to-human-review-01" />
+- **Promote**: enough labelled evidence, and it meets the thresholds.
+- **Hold**: not enough evidence yet. A score of 0.97 on 50 labelled cases, when the rule asks for 100, is
+  a hold, not a pass.
+- **Roll back**: the evidence shows the candidate fails.
+
+A predefined **critical incident** (for example, a truly urgent ticket left unflagged with real harm)
+triggers rollback straight away, before there are enough cases to estimate any rate. Some failures are
+serious enough that one is too many.
+
+Roll back as in [A9](/mle/a9/evaluation-and-smoke-gate/), to a rehearsed compatible bundle, and keep
+watching the fallback. Record the incident: version, known impact, who stopped the rollout and what they
+did.
+
+## Summary
+
+- Send uncertain, unsupported or judgement-heavy cases to review; a high score on an unsupported input
+  does not authorise automation.
+- A wider review band means fewer automatic risks and more reviewer work; tune it on validation data and
+  staff the path.
+- A release gate can promote, hold (not enough evidence) or roll back (evidence of failure).
+- A critical incident triggers rollback before the metrics settle; record what happened and who acted.

@@ -47,27 +47,6 @@ items:
         why: Headings often hold exactly the context that a referring paragraph leaves out.
       - text: Use one token per chunk
         why: Single tokens carry no paragraph meaning at all, so the reference problem gets worse, not better.
-  - id: c5-index-citeable-chunks-05
-    type: multi
-    prompt: Which support traceable citations?
-    explanation: To follow a citation back to text you need to know which document it came from, and which version and span of that document. A similarity score describes one query's match and locates nothing.
-    options:
-      - text: A stable document identifier
-        why: It says which source document the passage came from, across queries and rebuilds.
-        correct: true
-      - text: The version and offsets
-        why: The revision says which edition of the document, and the offsets say exactly which span of it was cited.
-        correct: true
-      - text: Only a similarity score
-        why: A score changes with every query and says nothing about where the text lives.
-  - id: c5-index-citeable-chunks-06
-    type: cloze
-    prompt: The repeated region shared by adjacent chunks is called ______.
-    accept:
-      - overlap
-      - overlaps
-      - chunk overlap
-    explanation: The overlap $o$ makes the stride $w - o$ instead of $w$, so a sentence that straddles a boundary appears whole in at least one window. The cost is that the shared tokens are stored and embedded twice.
   - id: c5-index-citeable-chunks-07
     type: order
     prompt: Order the ingestion stages.
@@ -77,30 +56,12 @@ items:
       - Encode each chunk
       - Store searchable vectors and source metadata
     explanation: The revision must be known before chunking so it can go into each chunk ID. Offsets are produced by chunking, encoding needs the chunk text, and storage needs both the vector and the ID-to-source metadata.
-  - id: c5-index-citeable-chunks-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def chunk_tokens(tokens, width, overlap):
-          if width <= 0 or not 0 <= overlap < width:
-              raise ValueError("require 0 <= overlap < width")
-          chunks = []
-          for start in range(0, len(tokens), width - overlap):
-              end = min(start + width, len(tokens))
-              chunks.append((start, end, tokens[start:end]))
-              if end == len(tokens):
-                  break
-          return chunks
-
-      print(chunk_tokens(list("abc"), 2, 0))
-    answer: "[(0, 2, ['a', 'b']), (2, 3, ['c'])]"
-    explanation: With no overlap the stride equals the width, 2. The first window is offsets 0 to 2. The second starts at 2, but only one token remains, so `end` is clipped to 3 and the window holds just `c`. It reaches the last token, so the loop stops.
   - id: c5-index-citeable-chunks-09
     type: numeric
-    prompt: Using the lesson's `chunk_tokens`, how many windows does a 10-token document produce with width 4 and overlap 1?
+    prompt: How many token windows does a 10-token document produce with width 4 and overlap 1?
     answer: 3
     tol: 0
-    explanation: The stride is $4 - 1 = 3$, so windows start at 0, 3 and 6, covering offsets 0 to 4, 3 to 7 and 6 to 10. The third reaches the last token, so the loop stops. The formula $\lceil (10-1)/(4-1) \rceil = 3$ agrees.
+    explanation: Each window starts $4 - 1 = 3$ tokens after the last, so windows start at 0, 3 and 6, covering offsets 0 to 4, 3 to 7 and 6 to 10. The third reaches the end of the document. The formula $\lceil (10-1)/(4-1) \rceil = 3$ agrees.
   - id: c5-index-citeable-chunks-10
     type: mcq
     prompt: A policy changes from revision 1 to revision 2. Why build the new index beside the old one and then repoint the search alias, instead of replacing chunks one document at a time?

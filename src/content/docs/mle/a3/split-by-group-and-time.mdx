@@ -1,46 +1,42 @@
 ---
-title: Choose group and time boundaries
+title: Splits and features without leakage
 module: a3
 order: 2
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Keep correlated observations together
-  - Match the split structure to the deployment question
+  - Choose a group, time or combined split to match the deployment question
+  - Explain why a feature needs both an event time and an availability time
+  - Recognise a join that leaks future information
 goDeeper: sklearn-group-kfold
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="group-split" /> protects evaluation when records share a patient, device, document or source image. A random row split can put closely related examples on both sides. When you want to predict for entirely new patients, keep each patient's rows in one split. Crops, augmentations or edited copies of a source must share its group. If the goal is to predict tomorrow for known patients, a chronological split with point-in-time features may be a better match.
+An evaluation is only useful if it resembles the model's real job. Two leaks break that: related records on
+both sides of the split, and features the model could not yet have known.
 
-Sometimes deployment requires both dimensions. To evaluate new groups in a future interval, decide which groups qualify and impose the cutoff without allowing future observations into training. Document how records straddling the cutoff are handled. Sort or partition deterministically and verify group/time invariants on the final tables.
+## Split the way you will deploy
 
-The example maps group IDs to explicitly assigned destinations. Real allocation may use a seeded group-level sampler or a group-aware cross-validation splitter. Report class balance and group size after splitting. A valid boundary can still leave a rare class underrepresented.
+A <Term id="group-split" /> keeps all records sharing a patient, device or source image on one side. A
+random row split puts near-copies in both training and test, so the score is too optimistic. To predict for
+new patients, hold out whole patients; crops and edited copies belong with their source.
 
-## Worked example
+To predict next week for known patients, split by time: train on earlier data, test on later data. Some
+questions need both, such as new patients in a future period. Afterwards, check class balance and group
+counts per split; a valid split can still leave a rare class nearly absent.
 
-The single group was explicitly assigned to test.
+## Use only what was known at decision time
 
-```python
-def partition_groups(rows, assignment):
-    result = {"train": [], "validation": [], "test": []}
-    for row in rows:
-        split = assignment.get(row["group"])
-        if split not in result:
-            raise ValueError("unassigned group or unknown split")
-        result[split].append(row)
-    return result
+A <Term id="point-in-time-join" /> attaches to each prediction only the values the deployed model could have
+seen then. Every value has two times: when the event happened and when it reached your system. A lab result
+taken at noon but loaded at 3 p.m. is unavailable to a 2 p.m. prediction. Joining "the latest value" from
+the whole table leaks the future.
 
-print(partition_groups([{"group":"g","id":4}], {"g":"test"}))
-```
+So require the entity to match and both times to be at or before the decision, then take the newest
+eligible value. If none qualifies, use your missing-value rule, never a later value.
 
-```text title="Output"
-{'train': [], 'validation': [], 'test': [{'group': 'g', 'id': 4}]}
-```
+## Summary
 
-A split should reflect who and when the deployed model is expected to predict.
-
-## Try it
-
-<CodeExercise id="a3-split-by-group-and-time-01" />
+- Match the split to deployment: groups for new entities, time for future periods, or both.
+- Keep derived copies with their source, and check class balance after splitting.
+- A feature is valid only if it had happened *and* been recorded before the prediction.

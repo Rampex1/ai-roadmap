@@ -4,7 +4,6 @@ title: "CNN architectures"
 order: 6
 prereqs: ["b4"]
 objectives:
-  - Compute CNN output shapes and implement shared filters
-  - Track receptive fields through stacked CNN layers
-  - Handle residual connections and understand global pooling
-  - Justify architectural choices using shape and locality
+  - Explain convolution as a shared sliding filter and work out output shapes
+  - Explain how receptive fields grow through stacked layers
+  - Explain why residual connections help deep networks and when global pooling fits a task

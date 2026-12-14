@@ -4,6 +4,7 @@ title: "Trees, ensembles and clustering"
 order: 9
 prereqs: ["f7"]
 objectives:
-  - "Train decision trees, random forests and gradient boosting"
-  - "Cluster data with k-means"
-  - "Choose between model families for tabular data"
+  - "Explain how decision trees split and why a single tree overfits"
+  - "Explain why random forests and gradient boosting usually win on tabular data"
+  - "Choose between tree ensembles and linear models for a tabular problem"
+  - "Judge what k-means clustering and 2-D pictures such as t-SNE can and can't tell you"

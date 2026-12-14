@@ -1,28 +1,27 @@
 ---
 title: "Cross-validation and hyperparameter search"
 module: f7
-order: 7
-estMinutes: 15
+order: 5
+estMinutes: 4
 objectives:
   - "Explain why a single validation split gives a noisy score, and how k-fold cross-validation reduces the noise"
-  - "Use cross_val_score with KFold or StratifiedKFold and report a mean and spread"
-  - "Tune hyperparameters with GridSearchCV over a pipeline, then evaluate once on the test set"
-  - "Pick a splitter that respects time order or groups"
+  - "Read cross-validation results reported as a mean and spread"
+  - "Describe how a grid search picks a hyperparameter, and why its best score is optimistic"
+  - "Choose a split that respects time order or groups"
 goDeeper: sklearn-cross-validation
 ---
 import Term from '@/components/Term.astro';
 import Figure from '@/components/Figure.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 import kfoldImg from '@/assets/diagrams/f7-kfold.svg';
 
-Lesson 3 chose hyperparameters with one validation set. That works, but the score depends on *which*
-rows happened to land in it. With small datasets that luck can be larger than the difference between
-the models you are comparing.
+[Lesson 3](/foundations/f7/overfitting-and-bias-variance/) chose hyperparameters with one validation
+set. But the score depends on *which* rows landed in it, and that luck can outweigh the difference
+between the models you are comparing.
 
 ## One split is noisy
 
-The breast cancer dataset that ships with scikit-learn has 569 tumours, 30 measurements each, labelled
-malignant or benign. Score the same model on ten different random 80/20 splits:
+The breast cancer dataset in scikit-learn has 569 tumours, 30 measurements each, labelled malignant or
+benign. Score the same model on ten different random 80/20 splits:
 
 ```python
 import numpy as np
@@ -47,21 +46,17 @@ print(f"min {min(scores):.3f}  max {max(scores):.3f}")
 min 0.947  max 0.982
 ```
 
-Same model, same data: anywhere from 94.7% to 98.2% depending on the shuffle. A validation set of 114
-rows is a *sample*, and its accuracy has a standard error, just like any estimate from
-[F5](/foundations/f5/sampling-and-the-clt/). If two models differ by one point, a single split cannot
-tell them apart.
+Same model, same data: 94.7% to 98.2%, depending on the shuffle. A validation score is an estimate with
+a standard error ([F5](/foundations/f5/sampling-and-the-clt/)), so one split cannot separate models one
+point apart.
 
 ## k-fold cross-validation
 
 <Term id="cross-validation" text="Cross-validation" /> uses every training row for validation exactly
-once. Split the training data into $k$ equal **folds** (5 or 10 are usual). Fit on $k - 1$ folds, score on
-the remaining one, and rotate:
+once. Split the training data into $k$ equal **folds** (5 or 10 are usual), fit on $k - 1$ of them,
+score on the one left out, and rotate:
 
 <Figure src={kfoldImg} alt="Five-fold cross-validation drawn as a grid. Each of five rounds is a row of five fold boxes; in round i, fold i is highlighted as the validation fold and the other four are used for fitting. A separate dashed box on the right is the test set, marked untouched until the end. A legend says the CV score is the mean of the five scores." caption="5-fold cross-validation. The test set is split off first and is not part of the rotation." />
-
-The result is $k$ scores. Their mean is a more stable estimate than one split, and their spread shows how
-much the score depends on the data.
 
 ```python
 from sklearn.model_selection import cross_val_score, StratifiedKFold
@@ -79,21 +74,11 @@ mean 0.965  std 0.021
 0.981
 ```
 
-Details worth knowing:
+Report the $k$ scores as *mean ± standard deviation*, here $0.965 \pm 0.021$; a large spread is a
+warning sign. `StratifiedKFold` keeps the class mix in every fold, and `scoring=` picks the metric. The
+cost is $k$ fits instead of one.
 
-- `cross_val_score` clones the model and fits a fresh copy for each fold, so nothing carries over.
-- Passing `cv=5` uses `StratifiedKFold` for classifiers (each fold keeps the class mix) and `KFold` for
-  regressors, **without shuffling**. If your rows are sorted (say, all class 0 first), pass a splitter
-  with `shuffle=True` as above.
-- `scoring=` picks the metric: `"accuracy"`, `"roc_auc"`, `"f1"`, `"neg_mean_squared_error"` and many
-  more. Error metrics are negated so that higher is always better.
-- The cost is $k$ fits instead of one. For classical models on tabular data that is usually cheap.
-
-Report results as *mean ± standard deviation over folds*, for example $0.965 \pm 0.021$. The folds
-share most of their training rows, so this spread understates the true uncertainty a little, but it is
-a useful warning sign when it is large.
-
-## Hyperparameter search with GridSearchCV
+## Hyperparameter search
 
 A <Term id="hyperparameter" /> such as $k$, $\alpha$ or `C` is chosen, not learned. The recipe:
 
@@ -102,9 +87,8 @@ A <Term id="hyperparameter" /> such as $k$, $\alpha$ or `C` is chosen, not learn
 3. Pick the best value and refit on the whole training set.
 4. Score the refitted model on the test set, once.
 
-`GridSearchCV` does steps 2 and 3. Hyperparameters of a step inside a pipeline are named
-`<step name>__<parameter>`, with a double underscore; `make_pipeline` names each step after its class in
-lower case.
+`GridSearchCV` does steps 2 and 3. In the code below, `logisticregression__C` means "the `C` of the
+pipeline step called `logisticregression`".
 
 ```python
 from sklearn.model_selection import GridSearchCV
@@ -137,44 +121,27 @@ best: {'logisticregression__C': 0.1} 0.9954
 test AUC: 0.994
 ```
 
-The U-shape of lesson 3 again: too strong a penalty (small `C`) underfits, too weak overfits. After
-`fit`, `search` *is* the refitted best model: `search.predict`, `search.score` and
-`search.best_estimator_` all use it. Notice that `C=0.1` and `C=1` differ by less than one standard
-deviation; when scores are this close, preferring the simpler (more regularised) model is a sensible
-tie-breaker.
+Lesson 3's U-shape again: small `C` (strong penalty) underfits, large `C` overfits. `C=0.1` and `C=1`
+differ by less than one standard deviation; when scores are that close, prefer the simpler (more
+regularised) model.
 
-Three refinements to know about:
-
-- **Grids grow fast.** Three hyperparameters with 10 values each is 1,000 combinations times $k$ fits.
-  `RandomizedSearchCV` samples a fixed number of random combinations instead and is usually nearly as
-  good for a fraction of the cost.
-- **`best_score_` is optimistic.** It is the maximum of several noisy scores, so it is biased upwards,
-  the same selection effect as with a single validation set. That is why the test set exists. If you
-  need an unbiased estimate without a test set, **nested cross-validation** runs the whole search inside
-  an outer CV loop.
-- **Respect the structure of the data.** Use `TimeSeriesSplit` for time-ordered rows, so each fold
-  validates on data later than its training data. Use `GroupKFold` when several rows belong to one
-  patient or user, so a group never appears on both sides.
+- **Grids grow fast.** Three hyperparameters with 10 values each is 1,000 combinations, times $k$ fits.
+  `RandomizedSearchCV` tries a fixed number of random combinations instead.
+- **`best_score_` is optimistic.** It is the maximum of several noisy scores, the same selection effect
+  as with a single validation set. That is why the test set exists.
+- **Respect the structure of the data.** `TimeSeriesSplit` always validates on rows later than its
+  training rows. `GroupKFold` keeps all rows of one patient or user on the same side.
 
 :::tip[Search over the whole pipeline]
-Put preprocessing in the pipeline you pass to `GridSearchCV`. Then the scaler is refitted on each
-training fold, and you can tune preprocessing choices too, for example
-`{"polynomialfeatures__degree": [1, 2, 3], "ridge__alpha": [0.1, 1, 10]}`. The next lesson explains why
-this matters so much.
+Put preprocessing inside the pipeline you cross-validate. Then the scaler is refitted on each training
+fold, which [lesson 6](/foundations/f7/preprocessing-and-pipelines/) shows matters a great deal.
 :::
-
-## Try it
-
-<CodeExercise id="f7-cross-validation-01" />
-
-<CodeExercise id="f7-cross-validation-02" />
 
 ## Summary
 
-- A single validation split gives a noisy score; k-fold CV averages $k$ scores, using every row for
-  validation once.
-- `cross_val_score(model, X, y, cv=..., scoring=...)`; shuffle sorted data; report mean ± std.
-- `GridSearchCV` cross-validates every candidate, refits the best on all training data, and is then
-  scored once on the test set. Pipeline parameters are named `step__param`.
-- `best_score_` is optimistic; nested CV or a test set gives an honest estimate.
-- Use `TimeSeriesSplit` and `GroupKFold` when rows are not independent.
+- A single validation split gives a noisy score; k-fold CV averages $k$ scores, using every training
+  row for validation once. Report mean ± standard deviation.
+- Grid search cross-validates every candidate, refits the best on all training data, and is then
+  scored once on the test set.
+- The best CV score is optimistic; the untouched test set gives the honest estimate.
+- Use time-ordered or group-aware splits when rows are not independent.

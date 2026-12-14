@@ -4,7 +4,7 @@ title: "Generative models"
 order: 10
 prereqs: ["b8"]
 objectives:
-  - Compute analytic Gaussian KL and interpret the VAE objective
-  - Distinguish adversarial generator and discriminator updates
-  - Derive the forward diffusion marginal using cumulative retention
-  - Compute and test an epsilon-parameterised reverse mean
+  - Explain the two terms of the VAE objective and the reparameterisation trick
+  - Explain how GAN generator and discriminator updates differ, and why the non-saturating loss is used
+  - Explain the forward diffusion process and its closed-form noisy sample
+  - Explain how a noise-predicting denoiser drives each reverse diffusion step

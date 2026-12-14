@@ -7,7 +7,6 @@ import {
   save,
   compact,
   markLessonDone,
-  recordExercise,
   exportState,
   parseImport,
   mergeImport,
@@ -157,21 +156,6 @@ describe('markLessonDone', () => {
     expect(after.lessons['foundations/f0/welcome']).toMatchObject({ done: true, completedAt: NOW.toISOString(), updatedAt: NOW.toISOString() });
     expect(before.lessons).toEqual({});
     expect(after).not.toBe(before);
-  });
-});
-
-describe('recordExercise', () => {
-  it('records a pass', () => {
-    expect(recordExercise(emptyState(), 'ex', true, NOW).exercises.ex.passed).toBe(true);
-  });
-
-  it('keeps passed sticky once true', () => {
-    const s = recordExercise(recordExercise(emptyState(), 'ex', true, NOW), 'ex', false, new Date(NOW.getTime() + 1000));
-    expect(s.exercises.ex.passed).toBe(true);
-  });
-
-  it('records a failure when never passed', () => {
-    expect(recordExercise(emptyState(), 'ex', false, NOW).exercises.ex.passed).toBe(false);
   });
 });
 

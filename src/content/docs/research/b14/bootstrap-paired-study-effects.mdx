@@ -1,45 +1,53 @@
 ---
-title: Quantify uncertainty across paired runs
+title: "Uncertainty, reporting and ethics"
 module: b14
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 3
 objectives:
-  - Resample matched effect values by independent unit
-  - Interpret small-sample bootstrap ranges cautiously
+  - "Explain paired effects and the paired bootstrap, and identify the right independent unit"
+  - "Judge when an uncertainty interval from a few seeds is misleadingly narrow"
+  - "Check a paper's reporting for traceable claims, data permissions, failure cases and limitations"
 goDeeper: neurips-paper-checklist
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-Calculate a <Term id="bootstrap-paired-study-effects" /> within each matched unit, then summarise the distribution across units. If the question concerns training randomness, the independent unit is usually a training seed or a larger independently sampled split. Hundreds of test examples from one trained model do not supply hundreds of independent training runs.
+Once a study has run, two things decide how far its result can be trusted: how its uncertainty was
+measured, and how honestly its limits are reported. This lesson looks at both from the reader's and
+reviewer's side.
 
-A paired bootstrap draws complete paired effects with replacement and recomputes their mean. Do not sample baseline and candidate independently; that loses matching. Show every seed result when there are few pairs. A percentile interval with very few pairs can look deceptively precise if the observed effects are similar.
+## Uncertainty over paired runs
 
-This exercise returns a deterministic list of bootstrap means given a fixed seed. It assumes complete already-paired finite scalar effects and does not promote the interval to proof of causal or external validity.
+In a matched design, the <Term id="bootstrap-paired-study-effects" /> is computed within each matched
+unit, for example candidate minus baseline for the same seed, and then summarised across units. The unit
+matters. If the question is whether a method survives training randomness, the independent units are
+training seeds: a thousand test examples from one trained model are not a thousand independent training
+runs.
 
-## Worked example
+A <Term id="paired-bootstrap" /> resamples the complete paired effects with replacement, recomputes their
+mean many times and reads an interval from the spread. Pairs stay intact; resampling baseline and
+candidate separately throws away the matching that made the comparison precise. With three seeds whose
+effects are $+0.8$, $+1.1$ and $+0.9$, the interval looks narrow only because three numbers happened to be
+close, so a good paper shows every seed's result too. An interval describes variation in this setup, not
+proof that the result generalises.
 
-All matched effects are the same, so every bootstrap mean is two.
+## Reporting and review
 
-```python
-def bootstrap_effects(effects,draws,seed):
-    from random import Random
-    if not effects or draws<=0:
-        raise ValueError("need effects and positive draws")
-    rng=Random(seed)
-    n=len(effects)
-    return [sum(effects[rng.randrange(n)] for _ in range(n))/n for _ in range(draws)]
+A good paper separates question, related work, method, results and limitations, and ties each headline
+claim to a baseline, protocol and evidence, as in [reading a paper](/research/b13/extract-paper-claims/).
+A <Term id="review-methods-and-ethics" /> also checks:
 
-print(bootstrap_effects([2,2],3,4))
-```
+- **Data**: its source, permission to use it, limits on sharing private data, and known exclusions.
+- **Failure cases and intended use.**
+- **Limitations**: what the study cannot conclude. Synthetic data eases privacy concerns but narrows how
+  far results transfer, and convincing examples may cover only a few cases.
+- **Items marked "not applicable"**, each with a reason.
 
-```text title="Output"
-[2.0, 2.0, 2.0]
-```
+When reviewing, first restate the claim and its evidence accurately in your own words. Then separate
+correctness problems from missing documentation, and both from preferences about presentation.
 
-Report the actual experimental units and limits of the resampling estimate.
+## Summary
 
-## Try it
-
-<CodeExercise id="b14-bootstrap-paired-study-effects-01" />
+- Compute effects within matched units and resample whole pairs; the independent unit is usually the seed.
+- Few seeds give fragile intervals, so show every seed.
+- Responsible reporting covers traceable claims, data permissions, failure cases and limitations.

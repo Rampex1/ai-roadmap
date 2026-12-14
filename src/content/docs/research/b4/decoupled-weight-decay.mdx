@@ -1,41 +1,46 @@
 ---
-title: Distinguish AdamW decay from L2 in Adam
+title: Weight decay in AdamW, and gradient clipping
 module: b4
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Compute a decoupled decay step
-  - Explain when adding L2 to the gradient gives a different update
+  - Explain why an L2 penalty and decoupled weight decay differ under Adam
+  - Explain what global gradient clipping preserves, and what it does not bound
 goDeeper: adamw-original-paper
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-An L2 penalty adds a term proportional to the parameter into the loss gradient. For plain SGD without momentum, this can match a direct shrink if coefficients and learning rate agree. In an adaptive optimiser that added gradient also enters the moment estimates and is scaled by the adaptive denominator. It generally no longer matches a separate shrink.
+The other two knobs in a typical training recipe, weight decay and gradient clipping, look simple but
+behave differently from what their names suggest when combined with [Adam](/research/b4/momentum-recurrence/).
 
-<Term id="decoupled-weight-decay" cap /> applies the penalty directly to the old parameter while keeping the objective gradient separate. In this fixture, AdamW subtracts both rate times adaptive direction and rate times decay times the old value. If value is 4, rate is 0.1, decay is 0.2 and direction is zero, the result is 3.92.
+## L2 penalty versus decoupled decay
 
-Decide which groups decay and document exemptions. Bias and normalisation parameters are sometimes exempt in practice, but that choice depends on the model and study. Compare at matched data and training budgets rather than assuming a coefficient transfers unchanged across optimisers.
+Weight decay shrinks weights towards zero to discourage overfitting. An **L2 penalty** does it through
+the loss, adding a term proportional to each weight to its gradient. With plain gradient descent that is
+the same as shrinking every weight by a fixed fraction each step. In Adam it is not: the added term
+passes through the running averages and gets divided by the adaptive scale, so weights with a history of
+large gradients are barely decayed.
 
-## Worked example
+<Term id="decoupled-weight-decay" cap />, the "W" in AdamW, keeps the shrink out of the averages and
+applies it directly: $\theta \leftarrow \theta - \eta(\text{Adam direction} + \lambda \theta)$, where
+$\lambda$ is the decay coefficient. With $\theta = 4$, $\eta = 0.1$, $\lambda = 0.2$ and a zero Adam
+direction, the weight becomes 3.92: decay acts even without a gradient. Papers often exempt biases and
+normalisation parameters, and a coefficient tuned for one method does not transfer to the other.
 
-A zero task direction can still produce decay.
+## Global gradient clipping
 
-```python
-def adamw_value(value,direction,rate,decay,apply_decay):
-    shrink = decay*value if apply_decay else 0
-    return value - rate*(direction+shrink)
+<Term id="clip-gradient-norm" cap /> guards against a sudden huge gradient. Compute the length (norm) of
+all parameters' gradients together; if it exceeds a cap $c$, multiply every gradient by $c$ divided by
+that length. The direction is preserved and only the length shrinks; smaller gradients are never scaled
+up. The gradient $(3, 4)$ has length 5, so a cap of 2.5 gives $(1.5, 2)$. Clipping each coordinate
+separately would change the direction instead.
 
-print(adamw_value(4,0,0.1,0.2,True))
-```
+Clipping bounds the gradient, not the step Adam finally takes. With mixed precision, clip the unscaled
+gradients. Logging how often clipping fires separates occasional spikes from steady instability.
 
-```text title="Output"
-3.92
-```
+## Summary
 
-Record the optimiser and parameter-group rule, not just the numeric decay coefficient.
-
-## Try it
-
-<CodeExercise id="b4-decoupled-weight-decay-01" />
+- Under Adam, an L2 penalty is reshaped by the adaptive scale; AdamW applies decay directly to the
+  weights.
+- Global clipping rescales the whole gradient to a maximum length, keeping its direction.

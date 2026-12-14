@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 
-const LESSON = '/foundations/f0/welcome/';
-const LESSON_ID = 'foundations/f0/welcome';
+const LESSON = '/foundations/f0/how-to-learn/';
+const LESSON_ID = 'foundations/f0/how-to-learn';
 const KEY = 'airoadmap:v1';
 
 const markButton = (page: Page) => page.getByRole('button', { name: /mark (as )?complete/i });

@@ -1,44 +1,57 @@
 ---
-title: Sample a forward diffusion marginal
+title: "Diffusion models: adding and removing noise"
 module: b9
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 3
 objectives:
-  - Build cumulative signal retention from a noise schedule
-  - Sample x_t directly from x_0 and supplied noise
+  - "Explain the forward noising process and why any step can be sampled directly from clean data"
+  - "Explain what a noise-predicting denoiser learns and how a reverse step uses its prediction"
+  - "Recognise which conventions must match before comparing two diffusion models"
 goDeeper: ddpm-original-paper
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A Gaussian diffusion step scales the previous signal by the square root of α_t and adds independent noise with scale the square root of 1−α_t. The <Term id="diffusion-forward-marginal" /> specifies β_t = 1−α_t. Signal retention through t is the product of α values, written ᾱ_t. At zero steps that product is one.
+Diffusion models generate by learning to undo gradual noising. A fixed **forward process** adds a little
+Gaussian noise over many steps until the data is pure noise. A learned **reverse process** removes it
+step by step, so starting from pure noise produces a new sample.
 
-Because a combination of independent Gaussian noises is Gaussian, the conditional marginal takes a simple form: x_t = sqrt(ᾱ_t)·x_0 + sqrt(1−ᾱ_t)·ε. This allows a training batch to pick a time and construct a noisy input directly instead of iterating from zero. A denoiser can learn to predict the noise that was added.
+## The forward process
 
-The fixture accepts ᾱ_t and a noise vector you already drew, making it deterministic for testing. Keep the distinction between one-step retention and cumulative retention; using α_t by mistake generally gives too little noise at later steps.
+Each forward step keeps a fraction $\sqrt{\alpha_t}$ of the previous signal and adds noise of scale
+$\sqrt{1-\alpha_t}$. The values $\beta_t = 1 - \alpha_t$ form the <Term id="diffusion-forward-marginal" />.
+The total signal kept after $t$ steps is the product $\bar\alpha_t = \alpha_1 \alpha_2 \cdots \alpha_t$.
+Because sums of independent Gaussians are Gaussian, you can jump straight to any step:
 
-## Worked example
+$$
+x_t = \sqrt{\bar\alpha_t}\,x_0 + \sqrt{1-\bar\alpha_t}\,\varepsilon
+$$
 
-Full retention corresponds to the original input.
+where $x_0$ is the clean data and $\varepsilon$ is standard normal noise. With $\bar\alpha_t$ near 1,
+$x_t$ is almost clean; near 0, almost pure noise. This is why training is cheap: pick a random $t$, build
+$x_t$ in one go, and ask a network $\varepsilon_\theta(x_t, t)$ to predict the noise $\varepsilon$, with
+a squared-error loss.
 
-```python
-def forward_noise(clean,noise,retained):
-    from math import sqrt
-    if len(clean)!=len(noise) or not 0<=retained<=1:
-        raise ValueError("invalid noise inputs")
-    a,b = sqrt(retained),sqrt(1-retained)
-    return [a*x+b*e for x,e in zip(clean,noise)]
+## The reverse process
 
-print(forward_noise([3,-4],[2,1],1.0))
-```
+To generate, start from noise and step backwards. With a noise-predicting network (the DDPM paper's
+choice), the <Term id="diffusion-reverse-mean" /> for one step is
 
-```text title="Output"
-[3.0, -4.0]
-```
+$$
+\mu = \frac{1}{\sqrt{\alpha_t}}\Big(x_t - \frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\,\varepsilon_\theta(x_t, t)\Big)
+$$
 
-Record the schedule and indexing convention when comparing denoisers.
+In words: subtract the scaled predicted noise, then rescale to undo that step's shrinking. The sampler
+then adds fresh noise around this mean (usually not at the final step), so the mean alone is not a
+sample. Hundreds of such steps make sampling slow, which later samplers address.
 
-## Try it
+Papers differ in what the network predicts (the noise, the clean sample, or a mix), the schedule, how
+time is indexed and the reverse-step variance. Each changes the formulas, so compare models only with
+these fixed, and judge samples on quality and coverage, not on the training loss.
 
-<CodeExercise id="b9-diffusion-forward-marginal-01" />
+## Summary
+
+- The forward process has a closed form: $x_t$ mixes clean data and noise in proportions set by
+  $\bar\alpha_t$.
+- A denoiser learns to predict the added noise; each reverse step subtracts it and adds fresh noise.
+- Parameterisation, schedule, time indexing and variance must match before comparing results.

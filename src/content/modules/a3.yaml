@@ -4,7 +4,7 @@ title: "Data management"
 order: 3
 prereqs: ["a2"]
 objectives:
-  - Validate incoming rows with explicit data contracts
-  - Build reproducible splits that protect related observations
-  - Construct features using only information available at decision time
-  - Version a manifest that records dataset and split lineage
+  - Explain what a data contract specifies and why to check it at ingestion
+  - Choose a group, time or combined split that matches the deployment question
+  - Recognise features that use information unavailable at decision time
+  - Explain how a dataset manifest makes training data reproducible

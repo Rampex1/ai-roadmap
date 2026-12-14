@@ -4,7 +4,7 @@ title: "Learning theory"
 order: 2
 prereqs: ["b0"]
 objectives:
-  - Distinguish empirical risk from population risk
-  - Derive finite-class uniform convergence from Hoeffding and the union bound
-  - Relate shattering and VC dimension to threshold classifiers
-  - Separate approximation and estimation errors
+  - Distinguish empirical risk from population risk, and explain why a selected model's training score is optimistic
+  - Read a finite-class generalisation bound and explain how sample size, class size, accuracy and confidence trade off
+  - Explain shattering and VC dimension, and why capacity is not parameter count
+  - Separate approximation and estimation error, and judge which one a change targets

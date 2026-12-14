@@ -11,12 +11,6 @@ items:
         correct: true
         why: "Statistics from held-out rows must not influence training."
     explanation: "fit on train, transform everything. A pipeline does this automatically."
-  - id: f7-preprocessing-and-pipelines-02
-    type: numeric
-    prompt: "A scaler learned mean 50 and standard deviation 10 from the training set. What does it map a test value of 75 to?"
-    answer: 2.5
-    tol: 0.001
-    explanation: "(75 − 50) / 10 = 2.5. Test values may fall outside the training range; that is fine."
   - id: f7-preprocessing-and-pipelines-03
     type: mcq
     prompt: "Why not encode the cities Hull, Leeds and York as 0, 1 and 2 for a linear model?"
@@ -69,42 +63,6 @@ items:
         correct: true
         why: "The validation folds influenced the choice of features, so they were not really held out."
     explanation: "Put feature selection, and every other learned step, inside the pipeline that is cross-validated."
-  - id: f7-preprocessing-and-pipelines-07
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      from sklearn.preprocessing import OneHotEncoder
-      enc = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
-      enc.fit(np.array([["b"], ["a"], ["b"]]))
-      print(enc.transform(np.array([["b"], ["c"]])))
-    answer: |
-      [[0. 1.]
-       [0. 0.]]
-    explanation: "The categories learned are sorted, a then b. \"b\" gets a 1 in the second column; the unseen \"c\" gets all zeros."
-  - id: f7-preprocessing-and-pipelines-08
-    type: numeric
-    prompt: "A ColumnTransformer scales 2 numeric columns and one-hot encodes a column with 3 categories and another with 5. How many columns come out?"
-    answer: 10
-    tol: 0
-    explanation: "2 scaled columns + 3 + 5 one-hot columns = 10."
-  - id: f7-preprocessing-and-pipelines-09
-    type: cloze
-    prompt: "The scikit-learn transformer that fills missing values with a statistic such as the median is called ____ ."
-    accept: [ "SimpleImputer", "simple imputer", "SimpleImputer()" ]
-    explanation: "`SimpleImputer(strategy=\"median\")` for numbers, `strategy=\"most_frequent\"` for categories."
-  - id: f7-preprocessing-and-pipelines-10
-    type: mcq
-    prompt: "Why impute a skewed numeric column such as income with the median rather than the mean?"
-    options:
-      - text: "The mean cannot be computed when values are missing"
-        why: "The imputer computes it from the non-missing values."
-      - text: "The median is always smaller than the mean"
-        why: "Only for right-skewed data; robustness is the real reason."
-      - text: "A few very large values pull the mean up, but barely move the median"
-        correct: true
-        why: "The median is robust to outliers."
-    explanation: "Median imputation gives a typical value even when the distribution has a long tail."
   - id: f7-preprocessing-and-pipelines-11
     type: mcq
     prompt: "What is the main benefit of putting the scaler, encoder and model in one Pipeline and passing it to cross_val_score?"
@@ -117,3 +75,26 @@ items:
         correct: true
         why: "That is what makes the cross-validation honest."
     explanation: "Pipelines prevent preprocessing leakage and let one object turn raw data into predictions."
+  - id: f7-k-nearest-neighbours-09
+    type: mcq
+    prompt: "You start a new tabular classification project. What should come first after splitting off a test set?"
+    options:
+      - text: "Plotting the test set to choose features"
+        why: "Looking at the test set to make choices leaks it into the model."
+      - text: "A cross-validated baseline such as DummyClassifier, then a regularised logistic regression in a pipeline"
+        correct: true
+        why: "The baseline sets the bar; a simple model shows how much signal there is."
+      - text: "The most complex model available, tuned on the test set"
+        why: "Start simple, and never tune on the test set."
+    explanation: "Baseline, simple model, then more complex models compared with the same CV folds."
+  - id: f7-k-nearest-neighbours-10
+    type: order
+    prompt: "Put the lesson's workflow for a tabular project in order."
+    items:
+      - "Split off a test set"
+      - "Score a dummy baseline with cross-validation"
+      - "Fit a simple regularised model in a pipeline"
+      - "Compare model families with the same CV folds and metric"
+      - "Choose the decision threshold on cross-validated predictions"
+      - "Evaluate the final model once on the test set"
+    explanation: "Every choice uses training data and cross-validation; the test set is touched only at the end."

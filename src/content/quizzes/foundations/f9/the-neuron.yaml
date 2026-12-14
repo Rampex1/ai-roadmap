@@ -1,64 +1,16 @@
 items:
-  - id: f9-the-neuron-01
-    type: mcq
-    prompt: "What does a single neuron compute from an input vector $\\mathbf{x}$?"
-    explanation: "A neuron forms the weighted sum plus bias z = w·x + b, then applies a fixed activation function: a = g(z)."
-    options:
-      - text: "w · x + b, with nothing applied afterwards"
-        why: That is only the pre-activation z; without the activation g it is a purely linear function.
-      - text: "g(x), applied separately to each input"
-        why: The inputs are combined with weights first; the activation acts on that single sum.
-      - text: "The average of the inputs"
-        why: The weights let each input count differently, and the bias shifts the result.
-      - text: "g(w · x + b): a weighted sum plus a bias, passed through an activation function"
-        correct: true
-        why: Those are the two steps of every neuron.
-  - id: f9-the-neuron-02
-    type: numeric
-    prompt: "A neuron has weights $\\mathbf{w} = (2, -1)$ and bias $b = 0.5$. For the input $\\mathbf{x} = (1, 3)$, what is the pre-activation $z$?"
-    answer: -0.5
-    tol: 0.0001
-    explanation: "z = 2·1 + (−1)·3 + 0.5 = 2 − 3 + 0.5 = −0.5."
-  - id: f9-the-neuron-03
-    type: numeric
-    prompt: "How many parameters (weights plus bias) does a single neuron with 784 inputs have?"
-    answer: 785
-    tol: 0
-    explanation: "One weight per input plus one bias: 784 + 1 = 785."
-  - id: f9-the-neuron-04
+  - id: f9-forward-pass-02
     type: output
     prompt: "What does this print?"
     code: |
       import numpy as np
-      X = np.ones((5, 3))
-      w = np.array([1.0, 2.0, 3.0])
-      print((X @ w + 1).shape)
-    answer: "(5,)"
-    explanation: "(5, 3) @ (3,) gives one number per row, shape (5,). Adding the scalar bias keeps the shape."
-  - id: f9-the-neuron-05
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      X = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
-      w = np.array([2.0, -1.0])
-      print(X @ w + 0.5)
-    answer: "[ 2.5 -0.5  1.5]"
-    explanation: "Row by row: 2 + 0.5 = 2.5, −1 + 0.5 = −0.5, 2 − 1 + 0.5 = 1.5."
-  - id: f9-the-neuron-06
-    type: mcq
-    prompt: "A sigmoid neuron predicts class 1 when its output is above 0.5. In terms of the pre-activation, when does that happen?"
-    explanation: "σ(z) > 0.5 exactly when z > 0, so the decision boundary is w·x + b = 0."
-    options:
-      - text: "When z = w · x + b is greater than 0"
-        correct: true
-        why: The sigmoid equals 0.5 at z = 0 and is increasing.
-      - text: "When z is between 0 and 1"
-        why: Any positive z gives σ(z) above 0.5, however large.
-      - text: "When every weight is positive"
-        why: The sign of the weights alone does not decide it; the inputs and bias matter too.
-      - text: "When z is greater than 0.5"
-        why: The threshold 0.5 applies to σ(z), not to z; σ(0.5) is about 0.62.
+      X = np.zeros((8, 3))
+      W1, b1 = np.zeros((3, 5)), np.zeros(5)
+      W2, b2 = np.zeros((5, 2)), np.zeros(2)
+      H = np.maximum(0, X @ W1 + b1)
+      print(H.shape, (H @ W2 + b2).shape)
+    answer: "(8, 5) (8, 2)"
+    explanation: "(8, 3) @ (3, 5) gives (8, 5); (8, 5) @ (5, 2) gives (8, 2). The batch dimension 8 is unchanged."
   - id: f9-the-neuron-07
     type: mcq
     prompt: "What shape is the decision boundary of a single sigmoid neuron with two inputs?"
@@ -89,22 +41,66 @@ items:
         why: Both are linearly separable; weights (10, 10) with bias −15 or −5 do it.
       - text: It can separate any two classes if trained long enough
         why: Its boundary is always a straight line, so classes that need a curved boundary are out of reach.
-  - id: f9-the-neuron-09
+  - id: f9-forward-pass-01
     type: mcq
-    prompt: "Training a sigmoid neuron with binary cross-entropy, the gradient of the loss with respect to $z$ for one example is $p - y$. If $p = 0.9$ and the label is $y = 0$, what does a gradient descent step do to $z$ for this example?"
-    explanation: "The gradient is 0.9 − 0 = 0.9 > 0, so a step against it lowers z, which lowers p towards the label 0."
+    prompt: "A layer has 10 inputs and 4 neurons, and the batch $X$ has shape (32, 10). With the course convention $Z = XW + \\mathbf{b}$, what shape is $W$?"
+    explanation: "W must map 10 inputs to 4 outputs with examples in rows: (32, 10) @ (10, 4) gives (32, 4)."
     options:
-      - text: It leaves z unchanged because the prediction is already confident
-        why: A confident wrong prediction has a large gradient, not a zero one.
-      - text: It pushes z up, raising the predicted probability
-        why: That would make the wrong prediction even more confident.
-      - text: It pushes z down, lowering the predicted probability
+      - text: "(10, 4)"
         correct: true
-        why: The gradient is positive, so moving against it decreases z and p.
-      - text: It sets z to exactly 0
-        why: A step moves z by an amount proportional to the learning rate, not to a fixed value.
-  - id: f9-the-neuron-10
-    type: cloze
-    prompt: "Weights and biases are learned by training and are called parameters. Settings you choose yourself, such as the learning rate, are called ______."
-    accept: [ "hyperparameters", "hyperparameter", "hyper-parameters" ]
-    explanation: "Hyperparameters are chosen before or around training; parameters are what training adjusts."
+        why: Inner dimensions 10 and 10 match, and the result has one column per neuron.
+      - text: "(32, 10)"
+        why: That is the shape of the batch X.
+      - text: "(32, 4)"
+        why: That is the shape of Z, not of W.
+      - text: "(4, 10)"
+        why: That is PyTorch's storage layout, used with a transpose; (32, 10) @ (4, 10) fails.
+  - id: f9-forward-pass-03
+    type: numeric
+    prompt: "How many parameters (weights plus biases) does an MLP with layer sizes [4, 10, 3] have?"
+    answer: 83
+    tol: 0
+    explanation: "(4 + 1) × 10 + (10 + 1) × 3 = 50 + 33 = 83."
+  - id: f9-forward-pass-06
+    type: mcq
+    prompt: "Why does the last layer of a classification MLP usually have **no** ReLU?"
+    explanation: "The last layer outputs logits, which must be free to be negative or positive; the loss function turns them into probabilities. A ReLU would clip every negative score to 0."
+    options:
+      - text: Its outputs are logits that must be able to take any real value; the loss turns them into probabilities
+        correct: true
+        why: Clipping negative scores to 0 would stop the model saying a class is unlikely.
+      - text: ReLU cannot be applied to more than one output
+        why: ReLU works element by element on any shape.
+      - text: The last layer has no weights
+        why: It has weights and biases like every other layer.
+      - text: To save computation
+        why: ReLU is cheap; the reason is what the outputs must represent.
+  - id: f9-forward-pass-07
+    type: mcq
+    prompt: "`X @ W` raises `ValueError: matmul: ... (size 16 is different from 2)` where `X` has shape (5, 2). What is wrong?"
+    explanation: "Matrix multiplication needs X's columns to equal W's rows. W has 16 rows, so it is the weight matrix of a layer expecting 16 inputs, not 2."
+    options:
+      - text: W has 16 rows, so it expects 16 inputs per example, but X has only 2 features
+        correct: true
+        why: The inner dimensions must match; this W belongs to a later layer.
+      - text: The batch has too few examples
+        why: The batch size is never part of the inner dimension.
+      - text: The bias was not added
+        why: The error is raised by the product, before any bias is added.
+      - text: W must be transposed whenever the batch size is not 16
+        why: The batch size does not appear in W at all.
+  - id: f9-forward-pass-08
+    type: multi
+    prompt: "For a batch $X$ of shape (n, d) going through a layer of m neurons, which statements are true? Select all that apply."
+    explanation: "The bias has one entry per neuron and broadcasts over the n rows; the output has n rows and m columns; column j is neuron j's output on every example; changing n changes no parameter shape."
+    options:
+      - text: Changing the batch size n requires a different weight matrix
+        why: The same W works for any n; that is why we can train on mini-batches and predict on one example.
+      - text: The bias vector has shape (m,) and is added to every row
+        correct: true
+        why: Broadcasting adds the same bias vector to each example.
+      - text: The weight matrix has n rows
+        why: W has d rows, one per input feature; it does not depend on the batch size.
+      - text: The output has shape (n, m)
+        correct: true
+        why: One row per example, one column per neuron.

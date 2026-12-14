@@ -4,7 +4,7 @@ title: "Probabilistic ML"
 order: 3
 prereqs: ["b1"]
 objectives:
-  - Derive a Beta–Bernoulli posterior and predictive probability
-  - Distinguish likelihood, posterior mode and posterior mean
-  - Compute stable latent-state responsibilities
-  - Derive and implement weighted Gaussian mixture updates
+  - Explain how a Beta prior updates with Bernoulli counts and what the predictive probability is
+  - Distinguish likelihood, MAP estimate and posterior mean, and say what a point estimate loses
+  - Explain mixture responsibilities and why they are computed in log space
+  - Describe an EM iteration and judge its guarantees and failure modes

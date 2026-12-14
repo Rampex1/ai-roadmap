@@ -4,7 +4,7 @@ title: "Software engineering for ML"
 order: 6
 prereqs: ["a5"]
 objectives:
-  - Separate training, feature transformation and serving code
-  - Reuse fitted transformations consistently at inference
-  - Validate configuration and artifact compatibility
-  - Preserve a deterministic feature contract
+  - Explain why model inputs need a declared, versioned feature order
+  - Explain why fitted preprocessing must be reused unchanged at inference
+  - Judge whether a training config is validated and recorded well enough to reproduce a run
+  - Recognise what a model artifact contract must check before serving

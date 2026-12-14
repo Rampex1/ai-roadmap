@@ -1,46 +1,51 @@
 ---
-title: Choose representations for multimodal inputs
+title: "Choose a representation and search across modalities"
 module: c12
 order: 1
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Compare native multimodal inputs with extracted text
-  - Select representations based on which evidence matters
+  - Choose between raw media and extracted text based on the evidence a task needs
+  - Explain why text-to-image search needs encoders trained into one shared space
+  - Recognise what a cross-modal similarity score does and does not mean
 goDeeper: clip-paper
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="multimodal-input" /> can combine a user question with an image or an audio clip. The system may process the media directly or first extract text. An OCR transcript can preserve words from a schedule but omit which column a time belonged to. Audio transcription captures speech while discarding speaker cues unless timestamps and speaker annotations are retained.
+Questions often arrive with a photo, a scanned page or a recording. How you represent that media
+decides what evidence the model can see.
 
-Pick the smallest representation that supports the task. A printed title may need only OCR. A question about the layout of a map needs the image. A recorded board meeting may be easier to search as timestamped text, while an uncertain transcription can be checked against the source clip.
+## Raw media or extracted text?
 
-Record the representation and original source identity. Preserve enough accessible evidence to inspect doubtful outputs, subject to retention and consent requirements. The example routes declared requirements to an available representation. It does not inspect image pixels or audio samples.
+A <Term id="multimodal-input" /> combines a question with media such as an image or audio. The system
+can pass the media to the model directly, or first turn it into text:
 
-## Worked example
+- **OCR** (optical character recognition) reads the words off an image, but can lose layout: which column
+  a time belonged to in a timetable.
+- **Transcription** turns speech into text, but loses who spoke and how, unless timestamps and speaker
+  labels are kept.
 
-A layout-dependent request keeps the image even when a transcript is available.
+Pick the smallest representation that keeps the evidence the task needs: a printed title needs only
+OCR, a question about a map's icons needs the image, a long meeting is easier to search as timestamped
+text. Keep a link from extracted text to its source, so a reviewer can check doubtful parts. If
+extraction dropped something the question needs, use the original media or abstain; never guess.
 
-```python
-def choose_input(media, need_layout, has_transcript):
-    if media == "text":
-        return "text"
-    if media not in {"image", "audio"}:
-        raise ValueError("unsupported media")
-    if not need_layout and has_transcript:
-        return "transcript"
-    return media
+## Search images with text
 
-print(choose_input("image", True, True))
-```
+Finding images from a text query needs a <Term id="cross-modal-embedding" />: image and text encoders
+trained together so a picture and a matching caption land on nearby vectors. CLIP is the classic
+example, trained on image-caption pairs that pull matches together and push mismatches apart.
 
-```text title="Output"
-image
-```
+The joint training is what matters: two separately trained encoders can output vectors of the same
+length whose coordinates mean different things. Search encodes every image once, encodes the query with
+the paired text encoder, and ranks images by cosine similarity (for unit vectors, the dot product).
 
-Keep a link from each derived representation to the source evidence it came from.
+A high score means "close in this model's space", not "true" or a probability. Test on labelled
+queries, including **hard negatives**: near-identical images with a crucial difference, such as two
+timetable photos for different dates.
 
-## Try it
+## Summary
 
-<CodeExercise id="c12-choose-a-modality-01" />
+- Choose the smallest representation that keeps the needed evidence; OCR and transcripts can drop layout or speakers.
+- Cross-modal search needs encoders trained into one aligned space; equal vector length is not enough.
+- Similarity is closeness in the model's space, not truth; test with hard negatives.

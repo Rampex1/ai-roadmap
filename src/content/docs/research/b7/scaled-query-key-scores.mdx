@@ -1,44 +1,49 @@
 ---
-title: Derive scaled query–key scores
+title: Scaled dot-product attention and the causal mask
 module: b7
 order: 1
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Track query, key and value dimensions
-  - Explain why the dot product is scaled by key width
+  - Explain queries, keys and values, and why scores are divided by the square root of the key width
+  - Explain how a causal mask keeps a decoder from seeing the future, and how to test it
 goDeeper: attention-is-all-you-need
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A query and key both live in a space of width d. Compare them by dot product. Each key is paired with a value vector, whose width can differ; attention returns a weighted sum in value space. For a batch, write down the token axis and feature axis separately before multiplying.
+Attention is the core of the transformer, and so of modern LLMs. Papers change it constantly (sparse,
+linear and faster variants), so you need the baseline they start from.
 
-In <Term id="scaled-query-key-scores" />, divide each score by the square root of d. Under the simplifying assumption of independent, zero-mean, unit-variance query and key coordinates, a dot product has variance d. Scaling makes the variance one in that model and reduces needless softmax saturation. It does not imply trained coordinates satisfy those assumptions.
+## Queries, keys and values
 
-The exercise computes one row of query–key scores. A row of weights comes from a softmax over keys, not over the coordinates of the query vector.
+Learned projections turn each token into three vectors: a **query** (what it is looking for), a **key**
+(what it offers) and a **value** (what it passes on). A token's query is compared with every key by dot
+product, so queries and keys share a width $d$. A softmax over the keys turns the scores into weights
+that sum to 1, and the output is the weighted sum of the values, so its width is the value width. For
+all tokens at once, this is <Term id="scaled-query-key-scores" />:
 
-## Worked example
+$$
+\text{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d}}\right) V
+$$
 
-The width-four query gives a scale of two.
+where the rows of $Q$, $K$ and $V$ are the queries, keys and values and the softmax runs along each row.
 
-```python
-def scaled_scores(query,keys):
-    from math import sqrt
-    if not query or any(len(key)!=len(query) for key in keys):
-        raise ValueError("key width must match the nonempty query")
-    scale = sqrt(len(query))
-    return [sum(q*k for q,k in zip(query,key))/scale for key in keys]
+Why divide by $\sqrt{d}$? If query and key entries were independent with mean 0 and variance 1, a dot
+product would have variance $d$. Dividing by $\sqrt{d}$ (4 for width 16) brings it back to 1. Without
+it, wide models produce huge scores, the softmax puts nearly all weight on one key, and gradients become
+tiny. The independence assumption is a motivation; trained models do not satisfy it exactly.
 
-print(scaled_scores([1,0,0,0], [[2,0,0,0], [0,2,0,0]]))
-```
+## The causal mask
 
-```text title="Output"
-[1.0, 0.0]
-```
+A decoder such as GPT predicts the next token, so position $t$ must not see later positions. A
+<Term id="causal-attention-weights" text="causal attention row" /> sets future scores to $-\infty$
+before the softmax, giving them exactly zero weight; each position may still see itself. Setting them to
+0 instead would still give them weight, because $e^0 = 1$, and zeroing weights after the softmax breaks
+the sum to 1. For numerical stability, subtract the largest *allowed* score, never a masked one. To
+test a mask, change only later tokens: earlier outputs must not move.
 
-Draw the key axis explicitly before deciding where softmax goes.
+## Summary
 
-## Try it
-
-<CodeExercise id="b7-scaled-query-key-scores-01" />
+- Attention compares a query with every key, softmaxes the scaled scores and averages the values.
+- Scaling by $\sqrt{d}$ keeps the softmax from saturating as width grows.
+- A causal mask sends future scores to $-\infty$ before the softmax.

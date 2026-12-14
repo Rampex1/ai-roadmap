@@ -4,7 +4,7 @@ title: "Testing"
 order: 7
 prereqs: ["a6"]
 objectives:
-  - Write unit tests for threshold boundaries and missing inputs
-  - Audit split and data invariants
-  - Test numerical parity and decision parity separately
-  - Exercise the serving path with versioned integration fixtures
+  - Choose unit test cases for threshold boundaries and missing or invalid inputs
+  - Explain why split-overlap checks must cover every split pair
+  - Distinguish numerical parity from decision parity when converting a model
+  - Judge what an endpoint integration test should assert

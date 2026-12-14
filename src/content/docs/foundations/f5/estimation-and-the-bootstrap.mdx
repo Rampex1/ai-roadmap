@@ -1,228 +1,140 @@
 ---
-title: "Describing data and estimating with uncertainty: confidence intervals and the bootstrap"
+title: "The bootstrap, p-values and A/B tests"
 module: f5
-order: 7
-estMinutes: 15
+order: 5
+estMinutes: 5
 objectives:
-  - "Choose between the mean and the median, and explain why the sample variance divides by n - 1"
-  - "Build a 95% confidence interval for a mean and interpret it correctly"
-  - "Compute a bootstrap confidence interval for any statistic by resampling"
-goDeeper: blitzstein-hwang-probability
+  - "Explain how a bootstrap interval is built, and recognise data where it misleads"
+  - "Read a permutation test and explain what its p-value measures"
+  - "Spot common p-value mistakes: reading p as P(no effect), ignoring effect size, and multiple testing"
+goDeeper: seeing-theory
 ---
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A number without an error bar is half an answer. "The new model is 2% better" means something very different
-if the uncertainty is ±0.3% or ±5%. This lesson turns the theory of the last lesson into practical tools: summaries
-that describe a dataset, and intervals that say how far an estimate could reasonably be from the truth.
+The confidence interval formula in the [last lesson](/foundations/f5/sampling-and-the-clt/) works for means.
+Two resampling tools cover the rest: the bootstrap puts an interval on **any** statistic, and the permutation
+test asks whether a difference between two groups could be chance. Both replace formulas with computation, and
+both show plainly what the answer means.
 
-## Describing data
+## The bootstrap
 
-**Descriptive statistics** summarise a sample. In [F2](/foundations/f2/aggregations/) you met the main ones in
-NumPy; here is what they are for.
+What is the uncertainty of a median, a ratio or a model's F1 score? The <Term id="bootstrap" /> avoids needing
+a formula for each. The sample is our best picture of the population, so to imitate drawing new samples,
+resample **from the sample**:
 
-- **Centre:** the **mean** (the average) and the **median** (the middle value once sorted).
-- **Spread:** the **variance**, the **standard deviation**, and **percentiles** (the 25th percentile has 25% of
-  the values below it; the 25th to 75th percentile range is the **interquartile range**).
+1. Draw $n$ values from the data **with replacement** (some appear twice, others not at all).
+2. Compute the statistic on this resample.
+3. Repeat thousands of times.
+4. The 2.5th and 97.5th percentiles of the results form a 95% interval.
 
-The mean and median answer different questions, and the difference matters when data are skewed or contain
-errors:
-
-```python
-import numpy as np
-
-minutes = np.array([12, 15, 14, 13, 16, 15, 90])   # delivery times; one order got lost
-print(minutes.mean(), np.median(minutes))
-print(np.percentile(minutes, [25, 50, 75]))
-print(round(minutes.std(), 2), round(minutes.std(ddof=1), 2))
-```
-
-```text title="Output"
-25.0 15.0
-[13.5 15.  15.5]
-26.57 28.69
-```
-
-One lost order drags the mean to 25 minutes, longer than every other delivery. The median, 15, ignores how
-extreme the outlier is; it is **robust**. Report the median for "a typical customer's wait" and the mean when the
-total matters (the mean times the number of orders is the total delivery time). Quoting both, as here, is often
-the most honest summary.
-
-### Why divide by n − 1?
-
-F2 left a puzzle: NumPy's `.std()` divides by $n$, while `ddof=1` (and pandas) divide by $n - 1$. The **sample
-variance** with $n - 1$ is
-
-$$
-s^2 = \frac{1}{n - 1}\sum_{i=1}^{n} (x_i - \bar{x})^2
-$$
-
-The reason: the deviations are measured from the **sample** mean $\bar{x}$, which is fitted to these very data
-and so sits closer to them than the true mean $\mu$ does. Dividing by $n$ therefore underestimates the true
-variance on average. Dividing by $n - 1$ exactly corrects this (it is called **Bessel's correction**). An estimate
-that is right on average is called **unbiased**. A simulation with true variance 1 and tiny samples of 5 makes the
-bias visible:
-
-```python
-import numpy as np
-
-rng = np.random.default_rng(0)
-samples = rng.normal(0, 1, size=(100_000, 5))      # many samples of size 5, true variance 1
-print(round(samples.var(axis=1).mean(), 3))          # divide by n
-print(round(samples.var(axis=1, ddof=1).mean(), 3))  # divide by n - 1
-```
-
-```text title="Output"
-0.802
-1.003
-```
-
-Dividing by $n$ is off by the factor $\frac{n - 1}{n} = 0.8$. For large datasets the difference is negligible;
-for small samples, use `ddof=1` when you want to estimate the population's spread.
-
-## Estimates and confidence intervals
-
-A sample mean $\bar{x}$ is an **estimate** of the unknown population mean $\mu$. From the last lesson, it is
-approximately normal with standard error $\frac{\sigma}{\sqrt{n}}$. We do not know $\sigma$, so we plug in the
-sample standard deviation $s$, giving the estimated standard error $\frac{s}{\sqrt{n}}$. Since $\bar{x}$ lands
-within 1.96 standard errors of $\mu$ about 95% of the time, the interval
-
-$$
-\bar{x} \pm 1.96\,\frac{s}{\sqrt{n}}
-$$
-
-is an approximate 95% <Term id="confidence-interval" /> (CI) for $\mu$. Here are 50 delivery times from a
-distribution whose true mean is 30 minutes:
+Without replacement, every resample would just be the data reshuffled, and the statistic would never vary.
 
 ```python
 import numpy as np
 
 rng = np.random.default_rng(1)
-x = rng.exponential(scale=30, size=50)     # 50 delivery times, true mean 30 minutes
-mean = x.mean()
-se = x.std(ddof=1) / np.sqrt(len(x))
-print(round(mean, 2), round(se, 2))
-print(round(mean - 1.96 * se, 2), round(mean + 1.96 * se, 2))
+x = rng.exponential(scale=30, size=50)    # 50 delivery times, true mean 30 minutes
+boot = [np.median(rng.choice(x, size=len(x), replace=True)) for _ in range(10_000)]
+print(round(np.median(x), 2), np.round(np.percentile(boot, [2.5, 97.5]), 2))
 ```
 
 ```text title="Output"
-37.07 6.18
-24.97 49.18
+25.64 [16.97 34.04]
 ```
 
-The estimate is 37.1 minutes, with a 95% CI from about 25 to 49. This sample happened to run high, and the
-interval is wide enough to cover the true value of 30.
+The median delivery time is 25.6 minutes, with a 95% bootstrap interval of about 17 to 34. Swap `np.median` for
+any statistic and the same code works. Bagging and random forests (F8) train each model on a bootstrap resample.
 
-### What "95%" means
-
-The 95% describes the **procedure**, not this one interval. If you repeated the whole study many times, each time
-drawing a new sample and building a new interval, about 95% of those intervals would contain $\mu$. Let us check by
-doing exactly that 10,000 times:
-
-```python
-import numpy as np
-
-rng = np.random.default_rng(2)
-covered = 0
-for _ in range(10_000):
-    s = rng.exponential(scale=30, size=50)
-    m, se = s.mean(), s.std(ddof=1) / np.sqrt(50)
-    covered += (m - 1.96 * se < 30 < m + 1.96 * se)
-print(covered / 10_000)
-```
-
-```text title="Output"
-0.9268
-```
-
-About 93%, a little short of 95%. The CLT approximation is not perfect for skewed data at $n = 50$; with larger
-samples, or less skewed data, the coverage gets closer to 95%. Approximate methods are approximate, and simulation
-is how you find out how good the approximation is.
-
-:::caution[A common misreading]
-"There is a 95% probability that $\mu$ is between 25 and 49" is not what a confidence interval says. $\mu$ is a
-fixed number; this particular interval either contains it or not. The 95% is the success rate of the method.
-In practice, read a CI as "the range of values consistent with the data", and pay attention to its **width**: a
-wide interval means you do not know much yet.
+:::caution[When the bootstrap misleads]
+It cannot invent information the sample lacks. It struggles with tiny samples and with statistics that depend
+on extremes (a resample never exceeds the sample maximum). And it assumes independent data points: resampling
+single days of a time series, or single images when several come from one patient, understates the
+uncertainty. Resample the independent units instead.
 :::
 
-## The bootstrap
+## Hypothesis tests: could chance explain it?
 
-The formula $\bar{x} \pm 1.96\,s/\sqrt{n}$ works for means. What about a median, a ratio, a correlation or a
-model's F1 score? Each would need its own formula, if one exists at all. The <Term id="bootstrap" /> replaces the
-formula with computation.
+A test works by contradiction:
 
-The idea: the sample is our best picture of the population. So to imitate "drawing new samples from the
-population", draw new samples **from the sample**, of the same size, **with replacement** (so some values appear
-twice and others not at all). Compute the statistic on each such **resample**, and the spread of those values
-estimates the statistic's sampling variability.
+1. **Null hypothesis** $H_0$: the boring explanation, "nothing is going on".
+2. **Test statistic**: a number measuring how far the data are from what $H_0$ predicts.
+3. **<Term id="p-value" />**: the probability, **assuming $H_0$ is true**, of a statistic at least as extreme as
+   the one observed.
 
-1. Draw a resample of size $n$ from the data, with replacement.
-2. Compute the statistic on it.
-3. Repeat thousands of times (10,000 is typical).
-4. The 2.5th and 97.5th percentiles of the results form a 95% **percentile bootstrap interval**.
+A small p-value means the data would be surprising if nothing were going on. By convention $p < 0.05$ is called
+**statistically significant**. For example, 60 heads in 100 flips of a fair coin, or something at least as
+lopsided, happens about 5.7% of the time: suggestive, but not past the bar.
 
-```python
-import numpy as np
+## An A/B test by permutation
 
-rng = np.random.default_rng(3)
-boot_means = np.empty(10_000)
-for b in range(10_000):
-    resample = rng.choice(x, size=len(x), replace=True)
-    boot_means[b] = resample.mean()
-print(np.round(np.percentile(boot_means, [2.5, 97.5]), 2))
-```
-
-```text title="Output"
-[26.44 50.52]
-```
-
-Close to the formula's 25.0 to 49.2, but shifted to the right: the bootstrap picks up the skew of the data, which
-the symmetric formula cannot. The same code works for any statistic. A faster, loop-free version draws all the
-resample **indices** at once and uses fancy indexing:
+A shop shows its old page to 1,000 visitors (A) and a new page to 1,000 others (B), assigned at random. Each
+visitor buys (1) or not (0):
 
 ```python
 import numpy as np
 
-rng = np.random.default_rng(4)
-idx = rng.integers(0, len(x), size=(10_000, len(x)))   # 10,000 resamples at once
-boot_medians = np.median(x[idx], axis=1)
-print(round(np.median(x), 2), np.round(np.percentile(boot_medians, [2.5, 97.5]), 2))
+rng = np.random.default_rng(1)
+a = (rng.random(1000) < 0.10).astype(int)   # old page: 1 = converted
+b = (rng.random(1000) < 0.13).astype(int)   # new page
+observed = b.mean() - a.mean()
+print(a.mean(), b.mean(), round(observed, 3))
 ```
 
 ```text title="Output"
-25.64 [16.97 34.21]
+0.092 0.123 0.031
 ```
 
-`x[idx]` is a 10,000 by 50 array, one resample per row, and `np.median(..., axis=1)` takes each row's median.
-(The true median of this distribution is $30 \ln 2 \approx 20.8$, inside the interval.)
+The new page converted 3.1 points more. If the page made no difference, each visitor would have bought or not
+regardless of their label, so the labels are interchangeable. A <Term id="permutation-test" /> shuffles them to
+see what differences chance alone produces:
 
-:::note[Limits of the bootstrap]
-The bootstrap cannot invent information the sample lacks. With very small samples (say under 15) or statistics
-that depend on extremes (the maximum), it can be badly off. And it assumes the data points are independent:
-resampling individual time steps of a time series, or individual images when several come from the same patient,
-underestimates the uncertainty.
+```python
+pooled = np.concatenate([a, b])
+n_a = len(a)
+diffs = np.empty(10_000)
+for i in range(10_000):
+    shuffled = rng.permutation(pooled)                  # forget who saw which page
+    diffs[i] = shuffled[n_a:].mean() - shuffled[:n_a].mean()
+p_value = np.mean(np.abs(diffs) >= abs(observed))
+print(round(diffs.std(), 4), round(p_value, 4))
+```
+
+```text title="Output"
+0.0138 0.0292
+```
+
+Chance differences have a standard deviation of about 1.4 points, and one of 3.1 points or more (in either
+direction, hence `np.abs`) turns up about 3% of the time: $p \approx 0.03$. Random assignment is the only
+assumption. Formula tests such as the t-test (`scipy.stats.ttest_ind`) give similar answers for large samples.
+
+## What a p-value does not mean
+
+:::caution[A p-value is NOT...]
+- **...the probability that $H_0$ is true.** That would be $P(H_0 \mid \text{data})$, the flipped conditional;
+  getting it needs a prior. If most ideas you test are duds, many "significant" results are false positives,
+  the [base-rate fallacy](/foundations/f5/bayes-theorem/) again.
+- **...the size of an effect.** With millions of users, a 0.02-point difference can have a tiny p-value and be
+  worthless. Report the effect size with a confidence interval.
+- **...proof of no effect when it is large.** $p = 0.3$ means the data are consistent with no effect; the study
+  may simply be too small.
 :::
+
+**Multiple testing.** When $H_0$ is true, $p < 0.05$ still happens 5% of the time. Test 20 independent things
+(metrics, user segments, random seeds) and the chance of at least one false positive is
+$1 - 0.95^{20} \approx 64\%$. Trying many analyses and reporting the one that worked is **p-hacking**. Decide the
+main comparison before looking; if you must run $m$ tests, the **Bonferroni correction** requires $p < 0.05/m$
+for each.
 
 ## Why this matters for ML
 
-- Report evaluation metrics with intervals. Bootstrapping the test set (resample test examples, recompute the
-  metric) gives a CI for accuracy, F1 or any other metric, with no formula needed.
-- Bagging and random forests (F8) train each model on a bootstrap resample of the training data.
-- Robust summaries such as the median help when data contain outliers or logging errors, which real datasets
-  usually do.
-
-## Try it
-
-<CodeExercise id="f5-estimation-and-the-bootstrap-01" />
-
-<CodeExercise id="f5-estimation-and-the-bootstrap-02" />
+- **Comparing models:** a small accuracy gain from one run may be noise. Rerun with several seeds and use a
+  permutation or bootstrap test on per-example results.
+- **Benchmark chasing is multiple testing:** try enough variants against one test set and some win by luck,
+  which is why a held-out test set should be used rarely.
 
 ## Summary
 
-- The median is robust to outliers; the mean is not but relates to totals. Percentiles describe spread and shape.
-- The sample variance divides by $n - 1$ (`ddof=1`) to be unbiased; dividing by $n$ underestimates on average.
-- An approximate 95% CI for a mean is $\bar{x} \pm 1.96\,s/\sqrt{n}$. The 95% is the long-run success rate of the
-  procedure; check coverage by simulation when unsure.
-- The bootstrap resamples the data with replacement, recomputes the statistic, and takes percentiles: a CI for any
-  statistic, as long as the data points are independent and the sample is not tiny.
+- Bootstrap: resample with replacement, recompute, take percentiles. Needs independent units and a sample that is not tiny.
+- The p-value is $P(\text{data at least this extreme} \mid H_0)$. A permutation test builds the null by shuffling labels.
+- It is not $P(H_0)$, not an effect size, and not proof of no effect. Report effect sizes with intervals.
+- Many tests mean false positives: decide comparisons in advance or correct for them.

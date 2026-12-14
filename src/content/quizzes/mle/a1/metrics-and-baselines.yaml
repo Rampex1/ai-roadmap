@@ -33,12 +33,6 @@ items:
       - text: "AUC is computed incorrectly whenever classes are imbalanced"
         why: "AUC is well defined under imbalance; the issue is whether it reflects the decision being made."
     explanation: "Offline metrics are proxies whose job is to predict the online result. Report the metric at the operating point that will actually be deployed."
-  - id: a1-metrics-and-baselines-04
-    type: numeric
-    prompt: "At some threshold a model produces 120 false positives and 8 false negatives on a validation month. With $c_{FP} = £5$ and $c_{FN} = £150$, what is the total cost in pounds?"
-    answer: 1800
-    tol: 0.5
-    explanation: "$5 \\times 120 + 150 \\times 8 = 600 + 1{,}200 = £1{,}800$."
   - id: a1-metrics-and-baselines-05
     type: multi
     prompt: "A fraud model's target metric is fraud losses per £1,000 transacted. Which of these are guardrail metrics for it? Select all that apply."
@@ -69,12 +63,6 @@ items:
       - text: "Because it is required to compute ROC AUC"
         why: "AUC needs no success threshold."
     explanation: "A success criterion fixed in advance, with guardrails and a stated dataset, keeps the evaluation honest."
-  - id: a1-metrics-and-baselines-07
-    type: numeric
-    prompt: "2% of insurance claims are fraudulent. If investigators reviewed 200 claims picked completely at random, how many frauds would they expect to find?"
-    answer: 4
-    tol: 0.01
-    explanation: "A random selection has expected precision equal to the base rate: $200 \\times 0.02 = 4$. Any model must beat this random baseline at the same $k$."
   - id: a1-metrics-and-baselines-08
     type: mcq
     prompt: "On held-out data, \"flag nothing\" costs £27,000, the current rule £22,220, and a logistic regression at a cost-based threshold £16,615. Which comparison best answers \"is the model worth launching\"?"
@@ -115,8 +103,3 @@ items:
       0.05 flag
       0.5 flag
     explanation: "At $p = 0.02$: $5 \\times 0.98 = 4.9$ is not below $150 \\times 0.02 = 3$, so pass. At 0.05: $4.75 < 7.5$, flag. The break-even is $5/155 \\approx 0.032$."
-  - id: a1-metrics-and-baselines-11
-    type: cloze
-    prompt: "\"When a measure becomes a target, it ceases to be a good measure\" is known as ____'s law."
-    accept: [ "Goodhart", "Goodharts", "Goodhart's", "Goodhart’s" ]
-    explanation: "Goodhart's law. Pair every target metric with guardrails so that gaming it shows up."

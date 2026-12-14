@@ -1,108 +1,39 @@
 ---
-title: "Rates of change: from straight lines to curves"
+title: "Derivatives: rates of change"
 module: f4
 order: 1
-estMinutes: 14
+estMinutes: 5
 objectives:
-  - "Compute the slope of a line from two points and say what it means in words"
-  - "Compute the average rate of change of any function between two inputs"
-  - "Explain why secant slopes over shrinking intervals approach a single number for a smooth curve"
+  - "Explain the derivative as the slope of the tangent line, the limit of secant slopes"
+  - "Read the sign and size of a derivative: rising, falling, flat, steep"
+  - "Use the local linear approximation, change in output ≈ derivative × change in input"
+  - "Explain why gradient descent relies on small steps"
 goDeeper: 3b1b-essence-calculus
 ---
 import Term from '@/components/Term.astro';
 import Figure from '@/components/Figure.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 import secantImg from '@/assets/diagrams/f4-secant-tangent.svg';
 
-Calculus is the mathematics of change. Machine learning needs it for one reason above all: training a
-model means asking "if I nudge this parameter a little, how much does the error change?" That
-question is about a **rate of change**, and this module teaches you to answer it.
+Calculus is the mathematics of change. ML needs it for one question above all: "if I nudge this
+parameter a little, how much does the **loss** (the number saying how wrong the model is) change?"
+That is a question about a **rate of change**.
 
-We start where every calculus course starts: with a straight line.
+## Slopes and secants
 
-## Functions as machines
-
-A function takes an input and returns an output. You met them in Python in F1; maths uses the same
-idea with shorter notation. $f(x) = 2x + 1$ means "the function $f$ takes a number $x$, doubles it and
-adds 1". So $f(3) = 7$.
-
-In ML, almost everything is a function: a model maps an input to a prediction, and a **loss**
-function maps the model's parameters to a single number that says how wrong the model is. Training is
-the search for parameters that make that number small.
-
-## The slope of a line
-
-For a straight line, the rate of change is the same everywhere. It is called the **slope**: how much
-the output goes up for each one-unit step to the right.
+For a straight line the rate of change is the same everywhere: the **slope**,
 
 $$
-\text{slope} = \frac{\text{change in output}}{\text{change in input}} = \frac{f(b) - f(a)}{b - a}
+\text{slope} = \frac{f(b) - f(a)}{b - a}
 $$
 
-Here $a$ and $b$ are any two different inputs. People often write the changes as $\Delta y$ and
-$\Delta x$ (the Greek letter delta, "change in"), so slope $= \Delta y / \Delta x$.
-
-```python
-def f(x):
-    return 2 * x + 1
-
-for a, b in [(0, 1), (1, 4), (-3, 5)]:
-    slope = (f(b) - f(a)) / (b - a)
-    print(a, b, slope)
-```
-
-```text title="Output"
-0 1 2.0
-1 4 2.0
--3 5 2.0
-```
-
-Whichever two points you pick, the slope of $2x + 1$ is 2. That is what "straight" means. The general
-line $y = mx + c$ has slope $m$; $c$ is where it crosses the vertical axis.
-
-- A positive slope means the output rises as the input rises.
-- A negative slope means it falls.
-- A slope of 0 means a flat line: changing the input does nothing to the output.
-
-## Average rate of change
-
-Most functions are not straight lines. You can still compute the same fraction between two points.
-For a curve it is called the **average rate of change** over the interval from $a$ to $b$: it is the
-slope of the straight line through the two points $(a, f(a))$ and $(b, f(b))$. That line is called a
-**secant line**.
-
-A road trip makes this concrete. Here is the distance driven after each hour:
-
-```python
-import numpy as np
-
-t = np.array([0, 1, 2, 3, 4])             # hours
-dist = np.array([0, 50, 130, 170, 260])   # km driven so far
-rates = np.diff(dist) / np.diff(t)
-print(rates)
-print((dist[-1] - dist[0]) / (t[-1] - t[0]))
-```
-
-```text title="Output"
-[50. 80. 40. 90.]
-65.0
-```
-
-`np.diff` gives the change between neighbours, so `rates` is the average speed in each hour. Over the
-whole trip the average is 65 km/h, but the car was never steady: it did 40 km/h in one hour and 90 in
-another. And within any single hour the speed changed too. The speedometer shows something sharper:
-the speed *right now*. That is the idea we are heading for.
+the change in output divided by the change in input between any two inputs $a$ and $b$. For a curve,
+the same fraction is the **average rate of change**: the slope of the **secant line** through the two
+points. A car that covers 260 km in 4 hours averaged 65 km/h, but the speedometer shows something
+sharper: the speed *right now*.
 
 ## From a secant to a tangent
 
-Take the curve $f(x) = x^2$ and stand at the point $a = 1$, where $f(1) = 1$. Pick a second point a
-distance $h$ to the right and compute the secant slope:
-
-$$
-\frac{f(1 + h) - f(1)}{h}
-$$
-
-Now make $h$ smaller and smaller:
+Take $f(x) = x^2$ at $x = 1$. Pick a second point a distance $h$ to the right and shrink $h$:
 
 ```python
 def f(x):
@@ -121,10 +52,8 @@ h = 0.01   slope = 2.0100
 h = 0.001  slope = 2.0010
 ```
 
-The slopes settle down towards 2. Geometrically, the second point slides along the curve towards the
-first, and the secant line swings round until it just touches the curve at $x = 1$. That limiting line
-is the **tangent line**, and its slope, 2, is the rate of change of $x^2$ *at the single point*
-$x = 1$.
+The slopes settle towards 2 (the secant slope here is exactly $2 + h$). The secant swings round
+until it just touches the curve: the **tangent line**, with slope 2.
 
 <Figure
   src={secantImg}
@@ -132,43 +61,74 @@ $x = 1$.
   caption="As the second point slides towards (1, 1), the secant slopes 3, then 2.5, approach the tangent slope 2."
 />
 
-Why 2 and not something else? A little algebra shows it. Expand $(1 + h)^2 = 1 + 2h + h^2$:
+## The derivative
+
+That limiting slope is the <Term id="derivative" />:
 
 $$
-\frac{(1 + h)^2 - 1}{h} = \frac{2h + h^2}{h} = 2 + h
+f'(a) = \lim_{h \to 0} \frac{f(a + h) - f(a)}{h}
 $$
 
-That matches the table exactly: $h = 0.1$ gives $2.1$, $h = 0.01$ gives $2.01$. As $h$ shrinks
-towards 0, $2 + h$ gets as close to 2 as you like. This number, the slope you approach as the interval
-shrinks to nothing, is the <Term id="derivative" />. The next lesson makes it precise.
+Read $\lim_{h \to 0}$ as "the value this approaches as $h$ gets closer to 0". You cannot just set
+$h = 0$: that gives $\frac{0}{0}$. The derivative at every point is a new function, written $f'(x)$ or
+$\frac{df}{dx}$ ("d f by d x": a tiny change in $f$ over a tiny change in $x$). For example,
+$\frac{d}{dx}x^2 = 2x$, so the slope of $x^2$ is 2 at $x = 1$, 6 at $x = 3$ and $-4$ at $x = -2$.
 
-:::note[Why not just set h = 0?]
-With $h = 0$ the fraction becomes $\frac{0}{0}$, which means nothing: you cannot get a slope from
-one point. The trick of calculus is to look at what happens *as* $h$ gets close to 0, without ever
-reaching it.
+The sign and size tell you the shape near $x$:
+
+- $f'(x) > 0$: **rising**. $f'(x) < 0$: **falling**.
+- $f'(x) = 0$: **flat** for an instant. Minimums and maximums of smooth functions happen at such points.
+- $|f'(x)|$ large: **steep**, very sensitive to its input.
+
+So if the loss rises as a weight increases, decrease the weight, and vice versa.
+
+## Zoom in: every smooth curve looks like a line
+
+Zoom in far enough on a smooth curve and it looks like its tangent line. Near $a$, for a small step
+$\Delta x$,
+
+$$
+f(a + \Delta x) \approx f(a) + f'(a)\,\Delta x
+$$
+
+In words: *change in output ≈ derivative × change in input*. This is the **local linear
+approximation**. For $f(x) = x^2$ at $a = 3$, where $f'(3) = 6$:
+
+```python
+def f(x):
+    return x ** 2
+
+def tangent(x, a):
+    return f(a) + 2 * a * (x - a)   # f'(a) = 2a
+
+a = 3.0
+for dx in [1.0, 0.1, 0.01]:
+    x = a + dx
+    print(f"dx = {dx:<5} f = {f(x):.4f}  tangent = {tangent(x, a):.4f}  gap = {f(x) - tangent(x, a):.4f}")
+```
+
+```text title="Output"
+dx = 1.0   f = 16.0000  tangent = 15.0000  gap = 1.0000
+dx = 0.1   f = 9.6100  tangent = 9.6000  gap = 0.0100
+dx = 0.01  f = 9.0601  tangent = 9.0600  gap = 0.0001
+```
+
+Shrink the step 10 times and the gap shrinks 100 times. For small steps the line is an excellent
+stand-in for the curve; for big ones it is not.
+
+:::tip[Why ML cares]
+A network's loss is a hugely complicated function of millions of parameters. But near the current
+parameters it behaves like a flat plane, and derivatives give that plane's slope. Gradient descent
+trusts the plane for one small step, then recomputes. That is why the steps must be small.
 :::
 
-## Rates of change you will meet in ML
-
-- **Loss versus a weight.** If increasing a weight $w$ makes the loss go up, the rate of change is
-  positive, so you should decrease $w$. If the rate is negative, increase it. If it is 0, you may be
-  at the bottom.
-- **Loss versus training step.** A loss curve that flattens out (slope near 0) tells you training has
-  stopped making progress.
-- **Steepness matters.** A large rate means a small change to the input makes a big change to the
-  output. That is useful to know, and sometimes dangerous, as you will see with learning rates in F6.
-
-## Try it
-
-<CodeExercise id="f4-rates-of-change-01" />
-
-<CodeExercise id="f4-rates-of-change-02" />
+At a sharp corner there is no single tangent, so no derivative: $|x|$ has slope $-1$ on the left of 0
+and $+1$ on the right. The ReLU, $\max(0, x)$, has such a corner; ML simply picks a value there.
 
 ## Summary
 
-- The slope of a line is $\frac{f(b) - f(a)}{b - a}$, the same for every pair of points.
-- For a curve, the same fraction is the **average rate of change**: the slope of the secant line
-  through two points.
-- Shrinking the interval makes secant slopes approach the slope of the **tangent line**: the rate of
-  change at a single point.
-- For $x^2$ at $x = 1$, the secant slope is exactly $2 + h$, which approaches 2.
+- The average rate of change is a secant slope; shrinking the interval gives the tangent slope.
+- The derivative $f'(a) = \lim_{h \to 0} \frac{f(a + h) - f(a)}{h}$ is the rate of change at one point.
+- Sign says rising or falling; zero means flat (a candidate minimum); size says how steep.
+- $f(a + \Delta x) \approx f(a) + f'(a)\,\Delta x$, accurate for small steps: the idea gradient descent
+  relies on.

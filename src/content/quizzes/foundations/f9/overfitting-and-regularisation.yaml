@@ -27,26 +27,6 @@ items:
         why: Not necessarily; the point is keeping the test set unused.
       - text: L2 only works on validation data
         why: L2 is part of the training loss; λ is merely chosen with the validation set.
-  - id: f9-overfitting-and-regularisation-03
-    type: numeric
-    prompt: "With weight decay, each step first multiplies the weights by $(1 - \\eta\\lambda)$. For learning rate $\\eta = 0.1$ and $\\lambda = 0.01$, what is that factor?"
-    answer: 0.999
-    tol: 0.00001
-    explanation: "1 − ηλ = 1 − 0.1 × 0.01 = 1 − 0.001 = 0.999."
-  - id: f9-overfitting-and-regularisation-04
-    type: mcq
-    prompt: "The loss is $L_\\text{data} + \\frac{\\lambda}{2}\\lVert W\\rVert^2$. What does the penalty add to the gradient $dW$?"
-    explanation: "The derivative of (λ/2) Σ W² with respect to each entry is λW, so the gradient becomes dW + λW."
-    options:
-      - text: "λ W"
-        correct: true
-        why: Each entry contributes (λ/2)·2W = λW.
-      - text: "Nothing; penalties do not change gradients"
-        why: Anything added to the loss changes its gradient.
-      - text: "λ / 2"
-        why: The penalty depends on W, so its gradient does too.
-      - text: "λ ‖W‖²"
-        why: That is twice the penalty itself, not its gradient.
   - id: f9-overfitting-and-regularisation-05
     type: numeric
     prompt: "With inverted dropout at $p = 0.2$, a surviving hidden unit had activation 3.0 before dropout. What value is passed on during training?"

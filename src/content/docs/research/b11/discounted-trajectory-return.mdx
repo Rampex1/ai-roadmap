@@ -1,47 +1,65 @@
 ---
-title: Compute discounted returns over a trajectory
+title: "MDPs, returns and value functions"
 module: b11
 order: 1
-estMinutes: 8
+estMinutes: 3
 objectives:
-  - Explain states, actions, transitions and rewards
-  - Compute return from each point in an episode
+  - "Explain states, actions, transitions, rewards and policies in a Markov decision process"
+  - "Explain the discounted return and the difference between termination and a time limit"
+  - "Explain the Bellman expectation backup and what bootstrapping means"
 goDeeper: sutton-barto-rl
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A Markov decision process specifies states, actions, transition probabilities and rewards. A policy selects actions using the available state. The Markov assumption says that the state and action contain the information needed to specify the distribution of the next transition. An observation that hides important variables may not be a sufficient state.
+Reinforcement learning (RL) trains an agent by trial and error: it acts, receives rewards, and learns to
+choose actions that earn more reward over time. It underlies game-playing systems and the reward-based
+stage of LLM post-training, and its papers share the small vocabulary this lesson sets up.
 
-Given a sequence of rewards after actions, the <Term id="discounted-trajectory-return" /> at an index is that reward plus gamma times the return at the next index. Compute the vector backward starting from zero after a true terminal step. The immediate reward has coefficient one; later terms are multiplied by powers of gamma.
+## Markov decision processes
 
-In a continuing task the value may include a continuation beyond the collected window. Discounting and termination are distinct choices. This exercise treats the supplied list as complete through termination.
+A **Markov decision process** (MDP) has states, actions, transition probabilities (which next state
+follows an action) and rewards. A **policy** $\pi$ chooses an action in each state, possibly at random.
+The Markov assumption says the current state and action are enough to determine what happens next; an
+observation that hides something important, such as speed in a single video frame, is not a full state.
 
-## Worked example
+## The discounted return
 
-The final reward is not discounted in its own return.
+The agent tries to maximise the <Term id="discounted-trajectory-return" /> from time $t$:
 
-```python
-def discounted_returns(rewards,gamma):
-    if not 0<=gamma<=1:
-        raise ValueError("invalid discount")
-    future=0.0
-    returns=[]
-    for reward in reversed(rewards):
-        future=reward+gamma*future
-        returns.append(future)
-    return list(reversed(returns))
+$$
+G_t = r_t + \gamma r_{t+1} + \gamma^2 r_{t+2} + \cdots = r_t + \gamma G_{t+1}
+$$
 
-print(discounted_returns([1,2,4],0.5))
-```
+where $r_t$ is the reward at step $t$ and the discount factor $\gamma$, between 0 and 1, sets how much
+later rewards count: $\gamma = 0$ keeps only the immediate reward. The recursive form means returns are
+computed backwards from the end. For rewards 1, 2, 4 with $\gamma = 0.5$, the returns are 4, then
+$2 + 0.5 \times 4 = 4$, then $1 + 0.5 \times 4 = 3$.
 
-```text title="Output"
-[3.0, 4.0, 4.0]
-```
+After a true ending (the game is over) the future return is zero. A time limit is different: the task
+would have continued, so treating a timeout as an ending biases what the agent learns. Papers should say
+which they did.
 
-Inspect the reward and termination conventions before comparing policies.
+## Value functions and the Bellman backup
 
-## Try it
+The value $V^\pi(s)$ is the expected return from state $s$ when following $\pi$. The <Term id="bellman-policy-backup" />
+writes it recursively:
 
-<CodeExercise id="b11-discounted-trajectory-return-01" />
+$$
+V^\pi(s) = \mathbb{E}\big[\,r + \gamma\, V^\pi(s')\,\big]
+$$
+
+the immediate reward $r$ plus the discounted value of the next state $s'$, averaged over the actions the
+policy picks and the outcomes that follow. An ending contributes its reward only. Say two outcomes are
+equally likely, $\gamma = 0.5$: reward 2 leading to a state worth 6 gives $2 + 3 = 5$, and reward 1 that
+ends the episode gives 1, so the backup is 3.
+
+Using an existing estimate of the next value inside the target is called **bootstrapping**. Without a
+model of the environment, algorithms replace the average with one sampled transition: noisy but cheap.
+
+## Summary
+
+- An MDP has states, actions, transitions and rewards; a policy picks actions.
+- The discounted return weights later rewards by powers of $\gamma$; a true ending and a time limit are
+  different.
+- The Bellman backup averages reward plus discounted next value; sampled targets estimate it.

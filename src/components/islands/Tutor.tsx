@@ -11,7 +11,7 @@ export default function Tutor({ lessonTitle, objectives }: { lessonTitle: string
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState('');
-  const [context, setContext] = useState<{ question?: string; error?: string }>({});
+  const [context, setContext] = useState<{ question?: string }>({});
   const [history, setHistory] = useState<Msg[]>([]);
   const [streaming, setStreaming] = useState('');
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,7 @@ export default function Tutor({ lessonTitle, objectives }: { lessonTitle: string
   const abort = useRef<AbortController | null>(null);
 
   const open = (fresh = true) => {
-    if (fresh) setContext({}); // the plain button starts without stale quiz/exercise context
+    if (fresh) setContext({}); // the plain button starts without stale quiz context
     dialog.current?.showModal();
     setTimeout(() => input.current?.focus(), 0);
   };
@@ -27,7 +27,7 @@ export default function Tutor({ lessonTitle, objectives }: { lessonTitle: string
   useEffect(() => {
     const onAsk = (e: Event) => {
       const d = (e as CustomEvent<AskDetail>).detail;
-      setContext({ question: d.question, error: d.error });
+      setContext({ question: d.question });
       setDraft(d.prompt);
       open(false);
     };

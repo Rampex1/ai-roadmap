@@ -4,6 +4,7 @@ title: "Neural nets from scratch, then PyTorch"
 order: 10
 prereqs: ["f6"]
 objectives:
-  - "Implement an MLP and backpropagation in NumPy"
-  - "Train a small network in PyTorch"
-  - "Tune initialisation, activation and regularisation"
+  - "Explain how neurons, layers and activations turn inputs into predictions"
+  - "Choose a loss function and explain how backpropagation and autograd compute its gradients"
+  - "Read a short PyTorch training loop and say what each line does"
+  - "Recognise overfitting and choose between L2, dropout, early stopping and more data"

@@ -1,43 +1,51 @@
 ---
-title: Backpropagate through a shared scalar
+title: Backprop along paths, and through a dense layer
 module: b3
 order: 1
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Apply the chain rule along paths in reverse
-  - Add contributions when an input is reused
+  - Explain how the backward pass multiplies local derivatives and adds contributions from reused nodes
+  - Recognise the dense-layer gradient formulas and check them by shape
 goDeeper: pytorch-autograd-mechanics
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-Backpropagation evaluates a computation graph forward, then propagates derivatives backward. The adjoint of a node is the derivative of the final scalar loss with respect to that node. Each edge contributes the downstream adjoint multiplied by the local derivative. A reused node receives a sum of contributions, which is <Term id="accumulate-shared-paths" />.
+Frameworks compute gradients for you, but papers about vanishing gradients, residual connections or
+new layers all assume you know how gradients flow backwards. That is backpropagation.
 
-Let z = x+y, q = z² and L = q+z. Start with derivative one for L. The addition gives one to q and one directly to z. The square sends another 2z to z, so z receives 2z+1, and the input addition passes that same derivative to x and y. Overwriting the first contribution would give the wrong result.
+## The backward pass
 
-Process a general acyclic graph in reverse topological order, after all downstream contributions are available. The fixture returns the forward loss and both input gradients for this small graph.
+The forward pass computes every value in the computation graph. The backward pass then finds, for each
+node, the derivative of the final loss with respect to that node, called its *adjoint*. Start with 1 at
+the loss and work backwards: each edge multiplies the adjoint by its local derivative. When a node feeds
+several later nodes, its adjoint is the **sum** of what each path sends back.
+This is <Term id="accumulate-shared-paths" />.
 
-## Worked example
+Take $z = x + y$ and $L = z^2 + z$. Through the square, $z$ receives $2z$; directly, it receives 1. So
+$\partial L / \partial z = 2z + 1$, and the addition passes that unchanged to $x$ and $y$. At $x = 1$,
+$y = 2$ (so $z = 3$) both gradients are 7. Keeping only one path's contribution gives 6 or 1, which is
+wrong. Nodes are processed in reverse order so that every contribution arrives before a node passes its
+adjoint on.
 
-At z=3, a square path contributes six and a direct path contributes one.
+## A dense layer
 
-```python
-def shared_path(x,y):
-    z = x+y
-    loss = z*z+z
-    adjoint = 2*z+1
-    return loss,(adjoint,adjoint)
+Write a batch as rows: inputs $X$ ($N$ examples by $D$ features), weights $W$ ($D$ by $K$) and bias $b$
+($K$ values), giving $Z = XW + b$. Given the upstream gradient $G = \partial L / \partial Z$ ($N$ by
+$K$):
 
-print(shared_path(1,2))
-```
+$$
+dX = G W^\top, \qquad dW = X^\top G, \qquad db = \textstyle\sum_{\text{rows}} G
+$$
 
-```text title="Output"
-(12, (7, 7))
-```
+Each gradient has the same shape as the thing it belongs to, which is the quickest check. The bias
+gradient sums over examples because one shared bias touches every row: the same adding rule as above.
+Frameworks compute these as a <Term id="dense-layer-backward" /> without building the full table of
+derivatives. If the loss averages over the batch, the $1/N$ is already inside $G$; dividing again is a
+classic bug.
 
-Accumulate all incoming adjoints before propagating farther upstream.
+## Summary
 
-## Try it
-
-<CodeExercise id="b3-accumulate-shared-paths-01" />
+- Backprop seeds 1 at the loss, multiplies by local derivatives, and adds contributions where paths
+  meet.
+- Dense layer: $dX = GW^\top$, $dW = X^\top G$, $db$ sums $G$ over rows; shapes match the originals.

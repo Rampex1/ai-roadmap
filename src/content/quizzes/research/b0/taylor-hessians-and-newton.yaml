@@ -13,13 +13,6 @@ items:
       - text: "A local maximum"
         why: "A maximum needs every eigenvalue negative; the 3 direction curves up."
     explanation: "Mixed signs mean a saddle: like x² − y² at the origin, it is a minimum in one direction and a maximum in another."
-  - id: b0-taylor-hessians-and-newton-02
-    type: numeric
-    prompt: |
-      What is the condition number of the Hessian of $f(x, y) = x^2 + 3xy + 5y^2$?
-    answer: 11
-    rtol: 0.001
-    explanation: "The Hessian is [[2, 3], [3, 10]], with eigenvalues 6 ± 5, that is 1 and 11. The condition number is 11 / 1 = 11. The 3xy term contributes 3 to both off-diagonal entries."
   - id: b0-taylor-hessians-and-newton-03
     type: mcq
     prompt: |
@@ -35,13 +28,6 @@ items:
         correct: true
         why: "The quadratic model is the function itself, so jumping to the model's minimum solves the problem."
     explanation: "x − A⁻¹(Ax − b) = A⁻¹b for every x. This is exact in exact arithmetic. An ill-conditioned linear solve can still lose numerical accuracy."
-  - id: b0-taylor-hessians-and-newton-04
-    type: numeric
-    prompt: |
-      Take one Newton step to minimise $f(x) = x^4$, starting from $x = 1$. What is the new $x$?
-    answer: 0.6667
-    tol: 0.001
-    explanation: "x − f′(x)/f″(x) = 1 − 4/12 = 2/3. On x⁴ the Hessian vanishes at the minimum, so Newton only converges linearly here (each step multiplies x by 2/3), not quadratically."
   - id: b0-taylor-hessians-and-newton-05
     type: multi
     prompt: "Which are real reasons that plain Newton's method is rarely used to train large neural networks?"
@@ -66,20 +52,6 @@ items:
       print(np.linalg.eigvalsh(np.array([[3.0, 2.0], [2.0, 3.0]])))
     answer: "[1. 5.]"
     explanation: "eigvalsh returns the eigenvalues of a symmetric matrix in increasing order. Both are positive, so this Hessian describes a bowl, with the flattest direction along (1, −1)/√2."
-  - id: b0-taylor-hessians-and-newton-07
-    type: mcq
-    prompt: "You halve a small step h in a second-order Taylor approximation whose leading error term is cubic. Roughly how much smaller does its error get?"
-    options:
-      - text: "2 times"
-        why: "That would be an error proportional to h."
-      - text: "8 times"
-        correct: true
-        why: "The second-order error is proportional to h³, and 2³ = 8."
-      - text: "4 times"
-        why: "That is the first-order (tangent plane) approximation, with error proportional to h²."
-      - text: "It does not change"
-        why: "Taylor errors shrink as the step shrinks."
-    explanation: "Including the Hessian term leaves an error of order h³. In the lesson, a 10× smaller step cut it by 1,000."
   - id: b0-taylor-hessians-and-newton-08
     type: cloze
     prompt: "On a quadratic, gradient descent with a safe learning rate needs a number of steps roughly proportional to the Hessian's ____ number."

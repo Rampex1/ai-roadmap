@@ -1,41 +1,52 @@
 ---
-title: MCP roles and session lifecycle
+title: "MCP roles, sessions and primitives"
 module: c8
 order: 1
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Distinguish host, client and server
-  - Gate discovery on advertised capabilities
+  - Distinguish the host, the client session and the server in MCP
+  - Describe how a session starts and why discovery follows the advertised capabilities
+  - Choose between a tool, a resource and a prompt for a given need
 goDeeper: mcp-python-sdk
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-In C6, the application registered tools directly. <Term id="model-context-protocol" cap /> adds a protocol boundary so applications and servers can discover supported primitives and exchange requests. A host is the application the user interacts with. It manages client sessions and decides what to show to the model. Each client session communicates with a server that exposes capabilities.
+In [C6](/llm/c6/tool-call-contract/) the application wrote its own tools. The <Term id="model-context-protocol" />
+(MCP) is a standard way to plug in tools and data that someone else wrote, so one server works with any
+MCP-capable app. When an assistant "connects to" a database or ticket system, this is usually how.
 
-A session starts with initialisation. The parties agree on a protocol version and exchange capabilities. After the client signals initialisation is complete, it can make requests appropriate to those capabilities. For example, use tools/list after the server advertises tools. An empty tools capability object still advertises tools. It simply declares no optional fields under that capability.
+## Three roles
 
-Discovery is an inventory, not authorisation. The host still chooses which operations to expose and the server still checks access at execution. This lesson models only the decision of which discovery requests are relevant. It omits transport, version negotiation and the initialized notification.
+- The **host** is the app the user works in, such as a chat app or IDE. It decides what the model sees
+  and when to ask the user for approval.
+- A **client session** is the host's connection to one server; it sends that server's requests.
+- A **server** exposes capabilities the host may list and use.
 
-## Worked example
+## How a session starts
 
-The server advertised tools and resources without extra options.
+The session opens with **initialisation**: client and server agree a protocol version and list their
+**capabilities**, then the client signals it is done. Only then does it discover what is on offer, and
+only what was advertised: `tools/list` if the server advertised tools, `resources/list` for resources.
 
-```python
-def discovery_methods(capabilities):
-    names = ("tools", "resources", "prompts")
-    return [name + "/list" for name in names if name in capabilities]
+Discovery is an inventory, not permission. The host still picks which tools the model sees and when a
+call needs approval, and the server still checks access on every call.
 
-print(discovery_methods({"resources": {}, "tools": {}}))
-```
+## Tools, resources and prompts
 
-```text title="Output"
-['tools/list', 'resources/list']
-```
+A server can offer three kinds of thing, called *primitives*:
 
-Initialise the session and respect the capability inventory before attempting discovery.
+| Primitive | What it is | Library example | Usually chosen by |
+|---|---|---|---|
+| Tool | An operation with arguments, computed at call time | Search the catalogue by title, with a result limit | The model |
+| <Term id="mcp-resource" text="Resource" /> | Existing data, named by a URI | The opening-hours page `library://hours` | The application |
+| Prompt | A reusable template for starting a task | A librarian's format for summarising a source | The user |
 
-## Try it
+Use a resource when the host already knows which object to load, and a tool when the answer needs
+arguments and fresh work. None of them is a security control: resource text is data, not instructions.
 
-<CodeExercise id="c8-mcp-roles-and-lifecycle-01" />
+## Summary
+
+- Hosts connect through client sessions to servers; a session initialises, then discovers only what was advertised.
+- Tools run operations, resources supply known data, prompts are user-facing templates.
+- Listing something does not authorise it: the host and server still enforce policy.

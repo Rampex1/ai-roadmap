@@ -6,5 +6,5 @@ prereqs: ["c7"]
 objectives:
   - Distinguish a host, client session and server in MCP
   - Choose among tools, resources and prompt templates
-  - Validate advertised capabilities and distinguish protocol errors from tool errors
-  - Connect a local read-only Python server using the documented SDK lifecycle
+  - Read a tool call and its reply, and distinguish missing replies, protocol errors and tool errors
+  - Explain how a local stdio server runs and why it must be a trusted command

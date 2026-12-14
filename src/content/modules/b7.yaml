@@ -4,7 +4,7 @@ title: "Transformers from scratch"
 order: 8
 prereqs: ["b6"]
 objectives:
-  - Derive scaled dot-product attention and implement a stable softmax
-  - Enforce causality and test prefix invariance
-  - Combine multiple attention heads and preserve axis order
-  - Build a pre-normalised decoder block and trace its residual paths
+  - Explain scaled dot-product attention and why scores are scaled
+  - Explain how a causal mask prevents future leakage and how to test it
+  - Explain how attention heads are combined
+  - Trace the residual stream of a pre-norm decoder block

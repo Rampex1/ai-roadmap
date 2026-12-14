@@ -8,7 +8,7 @@ items:
         why: That provides only one assignment.
       - text: Only one correct labelling is attainable
         why: That does not establish shattering.
-      - text: Every one of the 2^n labelings is attainable
+      - text: Every one of the 2^n labellings is attainable
         why: Shattering includes all assignments.
         correct: true
   - id: b1-shattering-and-vc-02
@@ -25,7 +25,7 @@ items:
         correct: true
   - id: b1-shattering-and-vc-03
     type: mcq
-    prompt: How many distinct labelings are possible on three sorted points here?
+    prompt: How many distinct labellings are possible on three sorted points by thresholds that predict 1 at or above a cut-off?
     explanation: There are zero through three leading zeroes.
     options:
       - text: Four
@@ -47,43 +47,52 @@ items:
         correct: true
       - text: The model has a numeric parameter
         why: Parameter existence does not prove the upper bound.
-  - id: b1-shattering-and-vc-05
-    type: multi
-    prompt: What are monotone threshold labelings here?
-    explanation: A threshold can lie below every point. The sorted scores cross the threshold once.
+  - id: b1-approximation-and-estimation-01
+    type: mcq
+    prompt: What is the approximation component?
+    explanation: It measures class restriction.
     options:
-      - text: All ones
-        why: A threshold can lie below every point.
+      - text: Best in-class risk minus broader reference risk
+        why: It measures class restriction.
         correct: true
-      - text: Zeroes followed by ones
-        why: The sorted scores cross the threshold once.
+      - text: Training risk minus test risk
+        why: That is an empirical generalisation-gap estimate.
+      - text: Selected risk minus best in class
+        why: That is estimation error.
+  - id: b1-approximation-and-estimation-03
+    type: mcq
+    prompt: When is the estimation component zero?
+    explanation: There is no gap within the class.
+    options:
+      - text: Whenever training risk is zero
+        why: Population risk can still be higher.
+      - text: Selected model reaches the best in-class population risk
+        why: There is no gap within the class.
         correct: true
-      - text: Ones followed by zeroes with both labels present
-        why: That reverses the prediction rule.
-  - id: b1-shattering-and-vc-06
-    type: cloze
-    prompt: Realising every labelling on a set is called ______ the set.
-    accept:
-      - shattering
-    explanation: The hypothesis class can realise all assignments.
-  - id: b1-shattering-and-vc-07
-    type: order
-    prompt: Order a VC dimension proof that establishes the lower bound before the upper bound.
-    items:
-      - Specify the binary class
-      - Exhibit a shattered set of the claimed size
-      - Show that no set of the next size is shattered
-      - Conclude the dimension
-    explanation: Both lower and upper bounds are needed.
-  - id: b1-shattering-and-vc-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def threshold_labelings(n):
-          if type(n) is not int or n < 0:
-              raise ValueError("invalid number of points")
-          return [(0,)*zeros + (1,)*(n-zeros) for zeros in range(n+1)]
-
-      print(len(threshold_labelings(4)))
-    answer: "5"
-    explanation: Four points admit five distinct threshold labelings.
+      - text: When the class contains many members
+        why: Size alone is insufficient.
+  - id: b1-approximation-and-estimation-04
+    type: mcq
+    prompt: Why avoid substituting training loss?
+    explanation: Training loss answers a different question.
+    options:
+      - text: The decomposition compares population risks
+        why: Training loss answers a different question.
+        correct: true
+      - text: It necessarily exceeds all population risks
+        why: It can be lower or higher.
+      - text: Training loss is always negative
+        why: Losses here are nonnegative.
+  - id: b1-approximation-and-estimation-05
+    type: multi
+    prompt: Which can explain failure of a trained model?
+    explanation: A finite sample can select a worse in-class member, which is estimation error. A class that cannot express a good predictor gives approximation error.
+    options:
+      - text: The candidate class cannot express a good predictor
+        why: This produces approximation error.
+        correct: true
+      - text: Finite sample selection missed a better in-class member
+        why: This produces estimation error.
+        correct: true
+      - text: The model has exactly the reference population risk
+        why: There is no excess risk in that case.

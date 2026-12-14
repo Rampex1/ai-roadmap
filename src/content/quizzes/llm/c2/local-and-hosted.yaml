@@ -79,16 +79,9 @@ items:
       - Aggregate latency and failures
       - Compare quality and deployment trade-offs
     explanation: Decide how to score before collecting results.
-  - id: c2-local-and-hosted-08
-    type: output
-    prompt: What does this benchmark report?
-    code: |
-      def summarize_runs(seconds):
-          from math import ceil
-          successful = sorted(value for value in seconds if value is not None)
-          p90 = successful[ceil(0.9 * len(successful)) - 1] if successful else None
-          return p90, len(seconds) - len(successful)
-
-      print(summarize_runs([None, 2.0, 1.0, None]))
-    answer: (2.0, 2)
-    explanation: Two completed times have nearest-rank p90 of 2.0, and two requests failed.
+  - id: c2-local-and-hosted-09
+    type: numeric
+    prompt: Each request uses 1,000 input tokens and 100 output tokens. A hosted API charges 0.50 dollars per million input tokens and 1.50 dollars per million output tokens. What do 1,000 requests cost, in dollars?
+    answer: 0.65
+    tol: 0.001
+    explanation: One request costs 1,000 × 0.50 / 10^6 + 100 × 1.50 / 10^6 = 0.00065 dollars, so 1,000 requests cost 0.65 dollars.

@@ -1,45 +1,49 @@
 ---
-title: Compute convolution output dimensions
+title: Convolutions, shared filters and output shapes
 module: b5
 order: 1
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Include padding, dilation and stride in shape calculations
-  - Track spatial axes independently of channels
+  - Explain a convolution layer as a shared filter sliding over the input, and why sharing helps
+  - Work out an output size from kernel width, padding, stride and dilation
 goDeeper: d2l-padding-strides
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A convolution-like layer slides a filter over local input neighborhoods. For one axis of input size n, symmetric padding p, stride s, kernel width k and dilation d, the <Term id="convolution-shapes" /> is 1+d(k−1). Count the starting positions whose entire kernel fits: floor((n+2p−effective)/s)+1. Compute height and width separately in 2D.
+CNNs, and the convolution layers inside many audio and vision models, are built from one operation.
+Papers describe them in terms of kernels, strides and padding, so you need to picture what each does.
 
-For n=8, k=3, d=2, p=1 and s=2, the effective kernel is 5 and the padded input is 10. Origins 0, 2 and 4 fit. The output size is 3, even though the original kernel has only three weights. Dilation spaces those weights without adding taps.
+## A shared sliding filter
 
-Output channel count depends on the number of filters, not the spatial formula. Verify both axes and channel layout before flattening or connecting a residual branch. This fixture assumes symmetric explicit padding and rejects inputs with no valid window.
+A convolution layer slides a small filter, the *kernel*, along the input and takes a dot product at
+each position. In deep learning this is really <Term id="shared-kernel-cross-correlation" />: the
+kernel is not flipped, as it would be in a mathematical convolution. A learned filter does not care,
+but the difference matters when you check a result by hand or import fixed weights. Signal
+$[1, 2, 4]$ with kernel $[2, -1]$ gives $2 \cdot 1 - 2 = 0$, then $2 \cdot 2 - 4 = 0$.
 
-## Worked example
+Why it works: the same few weights are used at every position. That needs far fewer parameters than a
+dense layer, and a pattern is detected wherever it appears. With several input channels (such as red,
+green and blue), each filter sums its responses over all of them, and the number of output channels is
+the number of filters.
 
-Dilation gives an effective width of five.
+## Output size
 
-```python
-def convolution_size(n,k,stride=1,padding=0,dilation=1):
-    if min(n,k,stride,dilation)<1 or padding<0:
-        raise ValueError("invalid convolution settings")
-    remaining = n+2*padding-(1+dilation*(k-1))
-    if remaining<0:
-        raise ValueError("kernel does not fit")
-    return remaining//stride+1
+Along one axis, take input length $n$, padding $p$ added on each side, kernel width $k$, stride $s$ (how
+far the filter moves each step) and dilation $d$ (the gap between kernel taps).
+The <Term id="convolution-shapes" /> is $1 + d(k-1)$, and the output length is the number of positions where
+the whole kernel fits:
 
-print(convolution_size(8,3,2,1,2))
-```
+$$
+\left\lfloor \frac{n + 2p - (1 + d(k-1))}{s} \right\rfloor + 1
+$$
 
-```text title="Output"
-3
-```
+For $n = 8$, $k = 3$, $d = 2$, $p = 1$ and $s = 2$, the effective width is 5 and the output length
+is 3. Dilation widens the view without adding weights. Height and width are worked out separately; the
+channel count comes from the number of filters, not from this formula.
 
-Check spatial dimensions and channels at architecture boundaries.
+## Summary
 
-## Try it
-
-<CodeExercise id="b5-convolution-shapes-01" />
+- A convolution layer slides one shared, unflipped filter over the input; sharing saves parameters and
+  finds patterns anywhere.
+- Output length = floor of (padded length minus effective kernel width) over stride, plus one.

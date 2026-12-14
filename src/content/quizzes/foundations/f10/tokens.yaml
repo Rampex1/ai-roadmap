@@ -19,19 +19,6 @@ items:
     answer: 20
     tol: 0
     explanation: '`u g` appears once in hug, pug and hugs: 10 + 5 + 5 = 20. Each occurrence is weighted by the word''s frequency. It is the most frequent pair, so it would be the first merge.'
-  - id: f10-tokens-03
-    type: output
-    prompt: What does this print?
-    code: |
-      from collections import Counter
-      words = {("a", "b", "c"): 3, ("b", "c"): 2, ("a", "b"): 1}
-      c = Counter()
-      for symbols, freq in words.items():
-          for pair in zip(symbols, symbols[1:]):
-              c[pair] += freq
-      print(c.most_common(1))
-    answer: '[((''b'', ''c''), 5)]'
-    explanation: '`a b` occurs in the first and third words: 3 + 1 = 4. `b c` occurs in the first and second: 3 + 2 = 5, the winner.'
   - id: f10-tokens-04
     type: mcq
     prompt: The learned merges, in order, are `e s`, `es t`, `est </w>`, `l o`, `lo w`. How is the unseen word "lowest" tokenised?
@@ -97,12 +84,3 @@ items:
     answer: 2000
     tol: 250
     explanation: '1,500 / 0.75 = 2,000 tokens. It is only a rule of thumb: code, numbers and many other languages need more tokens per word.'
-  - id: f10-tokens-10
-    type: order
-    prompt: Put the steps of training a BPE tokeniser in order.
-    items:
-      - Split every word into characters plus an end-of-word marker
-      - Count every adjacent pair of symbols, weighted by word frequency
-      - Merge the most frequent pair into a new symbol everywhere and record the merge
-      - Repeat counting and merging until the vocabulary reaches the target size
-    explanation: BPE starts from characters, then alternates counting and merging, recording each merge so it can be replayed on new text.

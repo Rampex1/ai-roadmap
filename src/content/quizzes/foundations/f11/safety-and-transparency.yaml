@@ -57,20 +57,6 @@ items:
         correct: true
         why: "Readers need to know what the model is for and not for."
     explanation: "Model cards document intended use, evaluation data and per-group performance, plus caveats."
-  - id: f11-safety-and-transparency-05
-    type: mcq
-    prompt: "What is a datasheet for a dataset?"
-    options:
-      - text: "A document describing why a dataset was made, what it contains, how it was collected and labelled, who is represented, and recommended uses"
-        correct: true
-        why: "Proposed by Gebru and colleagues by analogy with electronic component datasheets."
-      - text: "A spreadsheet version of the dataset"
-        why: "It is documentation about the data, not the data itself."
-      - text: "A list of the model's hyperparameters"
-        why: "That belongs to model documentation, not dataset documentation."
-      - text: "A legal licence for the data"
-        why: "A datasheet may mention licensing, but its purpose is much broader."
-    explanation: "Datasheets make the sources of sampling and label bias visible to anyone who reuses the data."
   - id: f11-safety-and-transparency-06
     type: mcq
     prompt: "A loan officer must approve or reject each application within 30 seconds and sees only the model's recommendation. Why is this weak human oversight?"
@@ -113,28 +99,9 @@ items:
       - text: "A law that applies only to models with more than one billion parameters"
         why: "Its main structure is based on the use and its risk, not simply on model size."
     explanation: "For anything that matters, read the current official text and get proper legal advice; timelines and guidance have been revised."
-  - id: f11-safety-and-transparency-09
-    type: mcq
-    prompt: "How is an adversarial example for an image classifier typically found?"
-    options:
-      - text: "By retraining the model on random noise"
-        why: "Adversarial examples attack a fixed, trained model."
-      - text: "By changing the model's weights"
-        why: "The attacker changes the input, not the model."
-      - text: "By deleting pixels until the model fails"
-        why: "The changes are usually tiny and spread out, often invisible to people."
-      - text: "By following the gradient of the loss with respect to the input pixels, making a tiny change that flips the prediction"
-        correct: true
-        why: "The same gradient machinery used for training, pointed at the input instead of the weights."
-    explanation: "Small, carefully computed input changes can flip predictions, which is a robustness concern."
   - id: f11-safety-and-transparency-10
     type: numeric
     prompt: "A fraud model has TPR 0.9 and FPR 0.05. At a 1% fraud rate its precision is about 0.15. During an attack the fraud rate rises to 10% while TPR and FPR stay the same (label shift). What is its precision now? (Use Bayes: precision = TPR x p / (TPR x p + FPR x (1 - p)).)"
     answer: 0.667
     tol: 0.005
     explanation: "0.9 x 0.1 = 0.09 true alerts and 0.05 x 0.9 = 0.045 false ones per transaction, so precision = 0.09 / 0.135, about 0.667. Label shift changed precision fourfold without the model changing at all."
-  - id: f11-safety-and-transparency-11
-    type: cloze
-    prompt: "The short document shipped with a trained model, describing its intended use and its performance broken down by group, is called a model ____ (one word)."
-    accept: [ "card" ]
-    explanation: "Model cards were proposed by Mitchell and colleagues in 2019. Datasheets for datasets are the companion document for data."

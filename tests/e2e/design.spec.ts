@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { parse } from 'yaml';
 
-const LESSON = '/foundations/f0/welcome/';
+const LESSON = '/foundations/f0/how-to-learn/';
 const MODULE = '/foundations/f0/';
 
 const read = (p: string) => parse(readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8'));
@@ -48,15 +48,15 @@ test.describe('sidebar', () => {
 
 test.describe('Term component', () => {
   test('renders the glossary term', async ({ page }) => {
-    await page.goto(LESSON);
-    const term = page.locator('[data-term="gradient"]').first();
+    await page.goto('/foundations/f4/gradient/');
+    const term = page.locator('[data-term=\"gradient\"]').first();
     await expect(term).toBeVisible();
     await expect(term).toContainText(new RegExp(gradient.term, 'i'));
   });
 
   test('exposes the short definition via title or role=tooltip', async ({ page }) => {
-    await page.goto(LESSON);
-    const term = page.locator('[data-term="gradient"]').first();
+    await page.goto('/foundations/f4/gradient/');
+    const term = page.locator('[data-term=\"gradient\"]').first();
     await expect(term).toHaveCount(1);
     const title = (await term.getAttribute('title')) ?? '';
     const describedBy = await term.getAttribute('aria-describedby');

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { parse } from 'yaml';
 
-const LESSON = '/foundations/f0/welcome/';
+const LESSON = '/foundations/f0/how-to-learn/';
 const GLOSSARY = '/glossary/';
 const RESOURCES = '/resources/';
 
@@ -120,9 +120,9 @@ test.describe('sidebar', () => {
 });
 
 test.describe('lesson goDeeper', () => {
-  test('welcome lesson shows a "Go deeper" link to its resource', async ({ page }) => {
+  test('python-with-uv lesson shows a "Go deeper" link to its resource', async ({ page }) => {
     expect(missingSemester, 'src/content/resources/missing-semester.yaml').toBeTruthy();
-    await page.goto(LESSON);
+    await page.goto('/foundations/f0/python-with-uv/');
     const link = page.locator(`main a[href="${missingSemester.url}"]`);
     await expect(link.first()).toBeVisible();
     const linkText = (await link.first().textContent()) ?? '';
@@ -136,8 +136,8 @@ test.describe('lesson goDeeper', () => {
 
 test.describe('Term links to the glossary', () => {
   test('the gradient term links to /glossary/#gradient', async ({ page }) => {
-    await page.goto(LESSON);
-    const term = page.locator('[data-term="gradient"]').first();
+    await page.goto('/foundations/f4/gradient/');
+    const term = page.locator('[data-term=\"gradient\"]').first();
     await expect(term).toBeVisible();
     const href = `${GLOSSARY}#gradient`;
     const isLink = await term.evaluate((el, h) => el.tagName === 'A' && el.getAttribute('href') === h, href);
@@ -147,8 +147,8 @@ test.describe('Term links to the glossary', () => {
   });
 
   test('the gradient term still exposes its tooltip', async ({ page }) => {
-    await page.goto(LESSON);
-    const term = page.locator('[data-term="gradient"]').first();
+    await page.goto('/foundations/f4/gradient/');
+    const term = page.locator('[data-term=\"gradient\"]').first();
     const describedBy = await term.getAttribute('aria-describedby');
     const tip = describedBy ? page.locator(`[id="${describedBy}"]`) : term.locator('[role="tooltip"]');
     await expect(tip).toHaveCount(1);

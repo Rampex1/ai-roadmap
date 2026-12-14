@@ -1,46 +1,50 @@
 ---
-title: Separate matched runs from changed settings
+title: "Judging a reproduction: deviations and discrepancies"
 module: b13
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 3
 objectives:
-  - Check data and compute controls for a comparison
-  - Label resource-constrained variants explicitly
+  - "Identify protocol deviations and explain how they change the question a reproduction answers"
+  - "Distinguish a changed setting from an unknown one"
+  - "Judge whether a reproduction reports its discrepancies honestly: signed, paired and with failures shown"
 goDeeper: neurips-paper-checklist
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="check-reproduction-comparability" /> can arise from unavailable data, a changed tokeniser, different hardware or a smaller training budget. Such deviations do not make the work useless; they change what conclusion it supports. Identify the exact fields that differ, and state whether the new run aims to replicate the original result or test a nearby question.
+Reproductions rarely match the original exactly. Whether you are reading a reproduction report, a "we
+could not reproduce" claim or a colleague's rerun, two questions decide what the outcome means: was it
+the same experiment, and how big is the gap, honestly measured? Both build on the
+[protocol](/research/b13/extract-paper-claims/) from the previous lesson.
 
-Review the most consequential controls first: data, objective, split, metric, comparators and number of examples or updates. Wall-clock time depends on hardware and workload, so use the appropriate resource unit. Calibration, preprocessing and data augmentation may also change interpretation.
+## Was it the same experiment?
 
-The exercise compares explicit required fields only. A missing field on either side is classified separately from a mismatch. Use that distinction to decide what can be resolved before spending compute.
+A <Term id="check-reproduction-comparability" /> comes from unavailable data, a changed tokeniser,
+different hardware or a smaller training budget. It does not make the work useless; it changes the
+question. A run that matches the protocol tests the original result; a run with a smaller budget tests a
+nearby one ("does it still hold with less training?").
 
-## Worked example
+Check the most consequential controls first: data and split, objective, metric and scorer version,
+comparators, and training budget measured in steps or examples seen rather than wall-clock time, which
+depends on hardware. Keep "this setting differs" apart from "this setting is unknown": an unknown setting
+leaves the comparison unresolved, and is worth settling before spending compute.
 
-Steps changed and the seed is absent.
+## How big is the gap?
 
-```python
-def protocol_differences(original,repeat,fields):
-    missing,changed=[],[]
-    for field in fields:
-        if field not in original or field not in repeat or original[field] is None or repeat[field] is None:
-            missing.append(field)
-        elif original[field]!=repeat[field]:
-            changed.append(field)
-    return missing,changed
+A <Term id="summarize-reproduction-discrepancies" /> can come from random variation, software versions,
+data changes or a bug. An honest report:
 
-print(protocol_differences({"split":"v1","steps":100},{"split":"v1","steps":50},["split","steps","seed"]))
-```
+- compares matched units, such as the same seed or task, when the paper gives them; if it reports only an
+  average, the report says so instead of inventing pairs;
+- uses signed differences (repeat minus reference), since averaging absolute gaps hides their direction;
+- lists failed and missing runs, because dropping them makes a method look more stable than it is;
+- treats a min–max range over a few runs as a description, not a confidence interval.
 
-```text title="Output"
-(['seed'], ['steps'])
-```
+For example, with references 1 and 4, repeats 2 and 2, and a third run that has no reference, the
+differences are $+1$ and $-2$: a mean of $-0.5$ over two pairs, with one incomplete pair reported.
 
-Label what was reproduced, what was changed and which result comparison remains defensible.
+## Summary
 
-## Try it
-
-<CodeExercise id="b13-check-reproduction-comparability-01" />
+- A deviation changes the question a reproduction answers; label it rather than hide it.
+- An unknown setting is different from a changed one.
+- Report signed, paired differences, and keep failed and missing runs in view.

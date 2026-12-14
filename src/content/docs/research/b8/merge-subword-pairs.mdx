@@ -1,46 +1,63 @@
 ---
-title: Learn and replay subword merges
+title: "Pretraining data: tokens and next-token targets"
 module: b8
 order: 1
-estMinutes: 8
+estMinutes: 3
 objectives:
-  - Count adjacent pairs within strings
-  - Keep tokenisation and dataset splitting reproducible
+  - "Explain how byte-pair encoding builds a vocabulary from frequent adjacent pairs, and why its merge rules are versioned"
+  - "Explain how inputs and targets are shifted by one token in causal pretraining"
+  - "Judge whether a reported perplexity was computed and compared fairly"
 goDeeper: neural-machine-translation-bpe
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A model trains on integer token IDs, so vocabulary construction is part of data design. A common subword strategy, <Term id="byte-pair-encoding" />, starts with small units and learns frequent adjacent merges. The training step counts pairs over the corpus, picks a pair, merges its occurrences and repeats. Inference uses the learned merge ranks rather than learning new pairs from requests.
+<Term id="pretraining" cap /> asks a model to predict the next piece of text at every position. Two
+choices underneath it change what a paper's numbers mean: how text is cut into pieces, and how each piece
+is lined up with the one it should predict.
 
-This exercise counts weighted pair occurrences within symbol sequences. A word observed ten times contributes ten times as much as one observed once. Do not count across separate sequence boundaries. Implement a stable tie rule, because changing merge order can change the vocabulary and downstream IDs.
+## Building a vocabulary with merges
 
-Production tokenisers may begin with bytes and add pretokenisation or special tokens. Record normalisation, vocabulary IDs, merge rules and corpus version. Fit the tokeniser on training data, and keep near-duplicate documents together or deduplicate before splitting.
+A model reads integer token IDs, not text. The common subword method, <Term id="byte-pair-encoding" />,
+starts from characters or bytes and repeatedly merges the most frequent adjacent pair into a new unit:
+"t" and "h" become "th", then "th" and "e" become "the". Frequent words count more, and pairs never span
+two separate words or documents.
 
-## Worked example
+The result is an *ordered* list of merges, which the tokeniser replays on new text. Since later merges
+build on earlier ones, a different corpus or tie-breaking rule gives different IDs, so the tokeniser is
+versioned like any other artefact and fitted on training data only.
 
-The b–a pair appears in both rows.
+## Shifting targets by one
+
+The <Term id="shift-pretraining-targets" /> pairs each position with the token after it. For
+`[BOS, a, b, EOS]` (BOS and EOS mark the start and end), the inputs are `[BOS, a, b]` and the targets
+`[a, b, EOS]`:
 
 ```python
-def choose_pair(rows):
-    from collections import Counter
-    counts = Counter()
-    for symbols,frequency in rows:
-        if frequency:
-            for pair in zip(symbols,symbols[1:]):
-                counts[pair] += frequency
-    return min(counts,key=lambda pair:(-counts[pair],pair),default=None)
+def shifted_example(tokens):
+    return tokens[:-1],tokens[1:]
 
-print(choose_pair([(["a","b","a"],2),(["b","a"],3)]))
+print(shifted_example([0,4,5,1]))
 ```
 
 ```text title="Output"
-('b', 'a')
+([0, 4, 5], [4, 5, 1])
 ```
 
-Version every tokeniser choice that affects model input IDs.
+Shift exactly once: some libraries shift labels internally, and shifting again trains the model to
+predict two tokens ahead. When several documents are packed into one sequence, say whether a token may
+attend to (read) the unrelated earlier ones, since that changes the task. Padding is never scored.
 
-## Try it
+## Reading a perplexity
 
-<CodeExercise id="b8-merge-subword-pairs-01" />
+Results are often given as <Term id="perplexity" />, $\exp(\bar{L})$, where $\bar{L}$ is the mean
+negative log likelihood per token. A perplexity of 20 means the model is as unsure as a uniform pick among
+20 tokens. It should be total loss over total tokens, then exponentiated, not an average of per-batch
+perplexities. And it only compares cleanly under the same tokeniser, because the unit being predicted
+changes.
+
+## Summary
+
+- Byte-pair encoding learns ordered merges; the tokeniser is versioned with the data.
+- Causal pretraining shifts targets by exactly one token and masks padding.
+- Perplexity is the exponential of the per-token mean loss; compare it only under one tokeniser.

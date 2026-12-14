@@ -110,8 +110,3 @@ items:
         why: Speed is unaffected.
       - text: Because scikit-learn refuses different folds
         why: It allows any folds; fairness is the reason.
-  - id: f8-trees-vs-linear-models-09
-    type: cloze
-    prompt: "A tree's prediction outside the range of its training data is ____: it does not keep rising or falling."
-    accept: [ "flat", "constant" ]
-    explanation: "Beyond the last split every input lands in the same leaf, so the prediction stays constant."

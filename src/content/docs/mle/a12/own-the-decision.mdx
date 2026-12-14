@@ -1,42 +1,70 @@
 ---
-title: Assign ownership and document intended use
+title: "Owning a model: intended use, owners and slice audits"
 module: a12
 order: 1
-estMinutes: 8
+estMinutes: 4
 objectives:
-  - State the decision a model is authorised to support
-  - Identify responsible owners and escalation paths
+  - State what decision a model is allowed to support, and what is out of scope
+  - Recognise what a useful model card and ownership plan contain
+  - Explain the false-negative rate, its denominator and why unknown labels stay separate
+  - Judge per-slice error rates in the light of their counts
 goDeeper: model-cards-reporting
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="model-card" /> records a deployment decision that another team member can revisit. Describe the user, decision, population and deployment setting. A ticket classifier can propose a queue for staff to review. That is a different authority boundary from automatically denying service or closing cases.
+A model in production shapes real decisions about people. Someone must be able to say what it is for,
+who answers for it, and whether it fails some groups more than others.
 
-Name the team responsible for the training data, the owner of the release, the people reading monitoring alerts and the fallback operator. Make handoffs explicit. An ownership chart is useful only if someone can act when a monitored signal leaves bounds. A card should also state how to pause the model, how to find its version and when to revisit the decision.
+## Intended use and ownership
 
-Include evaluation split versions and sample counts for affected groups. Write limitations where users or operators can find them. The following minimal metadata check catches empty fields. It does not judge whether the stated use or evidence is adequate.
+A <Term id="model-card" /> is a short document that travels with the model. It describes the users, the
+decision the model supports, the population it was evaluated on and where it is deployed. The
+**decision boundary** matters most. A ticket classifier that *suggests* a queue for staff to confirm has
+far less authority than one that automatically closes tickets or denies service, and needs less evidence
+before it ships. State the **out-of-scope** uses too, so nobody relies on the model where it was never
+tested.
 
-## Worked example
+The card should also say:
 
-Naming an owner and a use still leaves other fields missing.
+- who owns the training data, who owns the release, who watches the monitoring alerts and who runs the
+  fallback, with handoffs between them written down;
+- how to pause the model and how to find which version is running;
+- which evaluation data (versions and sample counts per group) the claims rest on, and the known
+  limitations, placed where operators will actually see them.
 
-```python
-def missing_card_fields(card):
-    required = ("owner", "intended_use", "out_of_scope", "training_snapshot", "eval_report", "fallback")
-    return [field for field in required
-            if not isinstance(card.get(field), str) or not card[field].strip()]
+An owners list helps only if a named person can act when an alert fires, and a complete card is not
+the same as adequate evidence: someone still judges whether it supports the stated use.
 
-print(missing_card_fields({"owner":"Support Ops","intended_use":"Recommend a queue"}))
-```
+## Auditing errors by slice
 
-```text title="Output"
-['out_of_scope', 'training_snapshot', 'eval_report', 'fallback']
-```
+A single overall accuracy can hide a model that fails a small but important group. So break results down
+by **slice**: groups chosen for this deployment's risks, such as customer segment, channel or ticket type.
 
-Make the owner and fallback actionable before adding model authority.
+Choose the error rate that matches the harm. For an urgent-ticket classifier, missing a truly urgent
+ticket is worse than a false alarm, so the key number is the <Term id="false-negative-rate" />:
 
-## Try it
+$$
+\text{FNR} = \frac{\text{FN}}{\text{known positives}}
+$$
 
-<CodeExercise id="a12-own-the-decision-01" />
+where FN (false negatives) counts truly urgent tickets the model marked as not urgent, and known
+positives counts all truly urgent tickets whose outcome is known. Three rules keep it honest:
+
+- **Unknown outcomes are not negatives.** Count them separately as unlabelled, as with delayed labels in
+  [A10](/mle/a10/join-delayed-monitoring-labels/).
+- **No known positives means no rate.** A slice with zero known positives has an undefined FNR, not an
+  FNR of 0.
+- **Show the counts.** In a slice with 4 known positives, one more miss moves the rate by 25 points.
+  Small denominators call for more evidence, not strong claims.
+
+Report how groups were recorded and which cases were left out. A gap between groups shows where to
+look, not why: investigate the workflow, labelling and likely harms before concluding.
+
+## Summary
+
+- A model card states the users, decision, population, intended and out-of-scope uses, evidence and
+  limitations.
+- Name owners for data, release, monitoring and fallback, and say how to pause the model.
+- Audit errors by slice; the false-negative rate divides misses by known positives.
+- Keep unlabelled cases separate, treat zero-positive slices as undefined and always show counts.

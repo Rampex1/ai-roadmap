@@ -1,41 +1,41 @@
 ---
-title: Test numerical and decision parity
+title: Parity and endpoint integration tests
 module: a7
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Choose explicit absolute and relative tolerances
-  - Fail parity checks on shape mismatch
+  - Choose absolute or relative tolerances for comparing two runtimes' scores
+  - Explain why score parity does not guarantee decision parity near a threshold
+  - Judge what an endpoint integration test should assert beyond a status code
 goDeeper: pytest-fixtures-reference
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-<Term id="prediction-parity-tests" cap /> matters when converting a trained model to another runtime. Test comparable scores, shapes and row order. Floating-point differences are normal; choose tolerances suited to the runtime and downstream decision. Check decisions separately around a threshold, where a tiny score change can flip a label.
+Unit tests check pieces. Before release you also need to know that a converted model still behaves like the
+original, and that the whole service, end to end, returns what clients expect.
 
-Relative tolerance scales with magnitude. Absolute tolerance is important near zero. Reject nonfinite outputs unless the contract explicitly supports them. A list comparison using zip alone can hide extra values because it silently truncates to the shorter input.
+## Same model, new runtime
 
-## Worked example
+<Term id="prediction-parity-tests" cap /> compare a trained model with its converted version (for example
+in a faster serving runtime) on the same frozen inputs. Small floating-point differences are normal, so
+compare within a tolerance: a **relative** tolerance scales with the size of the value, while an
+**absolute** tolerance matters near zero, where relative differences become meaningless. Also check that
+output shape and row order match and that every score is a finite number.
 
-Both numeric differences fit within the absolute tolerance.
+Check decisions separately. Two scores within tolerance can sit on either side of a threshold and flip the
+label, so include inputs near the operating threshold.
 
-```python
-def predictions_match(reference, observed, abs_tol, rel_tol):
-    from math import isclose, isfinite
-    return len(reference) == len(observed) and all(
-        isfinite(a) and isfinite(b) and isclose(a,b,abs_tol=abs_tol,rel_tol=rel_tol)
-        for a,b in zip(reference,observed))
+## The whole path, through the front door
 
-print(predictions_match([0,1], [0.00001,0.99999], 0.00002, 0))
-```
+An <Term id="endpoint-integration-fixtures" text="endpoint integration test" /> sends a request through the
+same public interface a client uses, covering validation, preprocessing, inference and the response. Use a
+small, pinned test model so expected results never drift. A status of 200 only means a reply arrived: also
+assert the decision and the model version, since the right answer from a stale model is still a failed
+release. Include bad input and failure cases too.
 
-```text title="Output"
-True
-```
+## Summary
 
-Run score parity and threshold parity as separate checks.
-
-## Try it
-
-<CodeExercise id="a7-prediction-parity-tests-01" />
+- Compare runtimes within explicit tolerances, plus shape, order and finiteness checks.
+- Test decisions near the threshold separately from scores.
+- Integration tests go through the public endpoint with a pinned model and assert decision and version.

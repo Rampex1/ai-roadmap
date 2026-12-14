@@ -1,46 +1,47 @@
 ---
-title: Validate configuration before a run
+title: Validated configs and model artifacts
 module: a6
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Reject ambiguous configuration and unsupported keys
-  - Record normalised inputs for reproducibility
+  - Explain why a training config should reject unknown keys and be checked before the run
+  - List what a model artifact contract records and when to check it
+  - Recognise why loading pickled models from unverified sources is unsafe
 goDeeper: sklearn-pipeline-reference
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="validated-training-config" /> describes settings independently of executable code. Declare defaults, valid ranges and precedence. Fail on unknown keys so a misspelled option does not silently run a different experiment. Record the resolved configuration rather than relying on local environment variables or implicit defaults.
+Settings and model files are easy to get subtly wrong, so check them where mistakes are cheapest: before
+training starts and before serving traffic.
 
-Validate before starting a costly job. A numeric-looking string from an environment variable must be explicitly parsed at the edge. In the fixture the parsed configuration must already contain numbers. A boolean epoch count is invalid even though Python treats bool as a subtype of int.
+## Check the config before an expensive run
 
-Capture the effective settings in the run log alongside seeds, artifact identity and data manifest. Secrets should be referenced by an approved mechanism rather than serialised with public run metadata.
+A <Term id="validated-training-config" /> keeps settings out of code and declares defaults, allowed ranges
+and types. Reject unknown keys, or a typo quietly runs a different experiment:
 
-## Worked example
-
-The run overrides epochs and records the default rate.
-
-```python
-def training_config(options):
-    unknown = options.keys() - {"epochs","rate"}
-    if unknown:
-        raise ValueError("unknown options")
-    epochs, rate = options.get("epochs",10), options.get("rate",0.01)
-    if type(epochs) is not int or epochs <= 0 or type(rate) not in (int,float) or not 0 < rate <= 1:
-        raise ValueError("invalid training options")
-    return {"epochs":epochs,"rate":float(rate)}
-
-print(training_config({"epochs":3}))
+```yaml
+epochs: 3
+learning_rte: 0.001   # typo: without strict keys, the default rate is used instead
 ```
 
-```text title="Output"
-{'epochs': 3, 'rate': 0.01}
-```
+Values from environment variables arrive as text, so convert them explicitly at the edge; the validator
+itself should see numbers. Validate before the job starts, then record the *resolved* config (with
+defaults filled in) next to the seed, code version and data manifest. Reference secrets; never log them.
 
-Log resolved configuration so later comparisons can reproduce the actual run.
+## Ship the model with its contract
 
-## Try it
+A <Term id="model-artifact-contract" /> records the model version, expected feature order, preprocessing
+state and decision threshold. A file that loads fine can still give wrong answers if the feature order
+changed, so the service checks compatibility at startup, before accepting traffic, and keeps the previous
+version running if the check fails.
 
-<CodeExercise id="a6-validated-training-config-01" />
+Identify each release by an immutable content digest, so the same ID always means the same bytes. Treat the
+artifact's origin as a trust boundary: pickle and joblib files can run code when loaded, so never load them
+from an unverified source.
+
+## Summary
+
+- Validate configs before training: reject unknown keys, parse text explicitly, log the resolved settings.
+- An artifact contract ties model, features, preprocessing and threshold together; check it at startup.
+- Pin releases by digest and never unpickle untrusted files.

@@ -1,46 +1,51 @@
 ---
-title: Unroll a recurrent state
+title: Recurrent state and backpropagation through time
 module: b6
 order: 1
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Distinguish hidden state from trainable weights
-  - Trace a shared recurrent update over ordered inputs
+  - Distinguish a recurrent network's changing state from its shared weights
+  - Explain backpropagation through time, why its gradients vanish or explode, and what truncation gives up
 goDeeper: d2l-backprop-time
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A recurrent layer summarises past inputs in a <Term id="unroll-a-recurrent-state" />. A scalar example computes $h_t = \tanh(w h_{t-1} + u x_t + b)$. The state changes with each token. The parameters w, u and b are reused across time. The output at one step can depend on earlier inputs even if only the current feature vector is supplied.
+Before transformers, recurrent networks (RNNs) were the standard sequence model. Their ideas, a running
+state and gradients that fade over long sequences, still shape newer architectures such as state-space
+models.
 
-Unrolling rewrites this sequence as an ordinary graph with one copy of the operations per time step and shared parameter nodes. The state initialisation is a separate choice. Reset it for independent sequences. Carrying it across unrelated documents can leak context and change results.
+## A state carried through time
 
-The fixture returns a sequence of hidden values without the initial state. Empty input produces the empty trace. Track the time axis separately from the batch and hidden-feature axes in a batched implementation.
+An RNN reads a sequence one step at a time and carries a <Term id="unroll-a-recurrent-state" /> $h$
+that summarises everything so far. A simple version is
 
-## Worked example
+$$
+h_t = \tanh(w\,h_{t-1} + u\,x_t + b)
+$$
 
-Even the zero second input leaves a nonzero state.
+where $x_t$ is the input at step $t$ and $w$, $u$, $b$ are learned. The state changes at every step, but
+the weights are the same at every step. So step $t$ can depend on early inputs, and even a zero input
+leaves a nonzero state. Reset the state between unrelated sequences, or context leaks from one to the
+next.
 
-```python
-def unroll(inputs,w,u,b,initial):
-    from math import tanh
-    trace = []
-    state = initial
-    for value in inputs:
-        state = tanh(w*state+u*value+b)
-        trace.append(state)
-    return trace
+## Backpropagation through time
 
-print([round(s,3) for s in unroll([1,0],0.5,1,0,0)])
-```
+*Unrolling* writes the loop out as an ordinary graph, one copy per step, all sharing the same weights.
+<Term id="backpropagate-through-time" cap /> is then the [shared-path chain rule](/research/b3/accumulate-shared-paths/)
+on that graph: each step that uses $w$ adds a contribution to its gradient.
 
-```text title="Output"
-[0.762, 0.363]
-```
+Take $h_t = w\,h_{t-1} + x_t$ with $w = 2$, starting at 0, inputs 1, 2, 3, and the final state 11 as the
+loss. The last step contributes its previous state, 4. One step earlier the gradient has passed through
+one factor of $w$, so it contributes $2 \times 1 = 2$. The total is 6.
 
-Record when a sequence starts, when state resets, and which weights are shared.
+Why it matters: a gradient reaching $k$ steps back has been multiplied by $w$ (in general, a matrix) $k$
+times. Below 1 in size it **vanishes**; above 1 it **explodes**. *Truncated* BPTT backpropagates through
+only the last few steps to save memory: the state still flows forward, but its gradient does not, so
+long-range dependencies are harder to learn.
 
-## Try it
+## Summary
 
-<CodeExercise id="b6-unroll-a-recurrent-state-01" />
+- An RNN carries a changing state through time with the same weights at every step.
+- BPTT is ordinary backprop on the unrolled graph; repeated multiplication makes gradients vanish or
+  explode, and truncation trades long-range credit for memory.

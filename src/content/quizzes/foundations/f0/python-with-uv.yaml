@@ -1,4 +1,32 @@
 items:
+  - id: f0-terminal-02
+    type: mcq
+    prompt: "You are in /Users/ada/ai-course. Which of these paths does NOT point to /Users/ada/ai-course/log.txt?"
+    explanation: "`/ai-course/log.txt` starts with `/`, so it is absolute and means a folder ai-course at the very top of the disk, not inside your home folder."
+    options:
+      - text: "./log.txt"
+        why: . means the current folder, so this is the same file.
+      - text: "/ai-course/log.txt"
+        correct: true
+        why: A leading / makes the path start at the top of the disk, not at your home folder.
+      - text: "log.txt"
+        why: A relative path starts from the working directory, /Users/ada/ai-course, so this is the file.
+      - text: "~/ai-course/log.txt"
+        why: ~ is /Users/ada, so this expands to the same file.
+  - id: f0-terminal-04
+    type: mcq
+    prompt: "You run `rm notes.txt` by mistake. What happened to the file?"
+    explanation: "`rm` deletes immediately and permanently. It does not use the Trash, which is why you check `pwd` and `ls` before deleting."
+    options:
+      - text: It was moved to the Trash and can be restored from Finder
+        why: Only deleting in Finder uses the Trash; rm bypasses it.
+      - text: Nothing happens until you confirm with y
+        why: Plain rm does not ask for confirmation (rm -i does).
+      - text: It is permanently deleted; it is not in the Trash
+        correct: true
+        why: rm unlinks the file directly; there is no undo in the shell.
+      - text: It is hidden by adding a dot to its name
+        why: That is how hidden files are named, but rm deletes rather than hides.
   - id: f0-python-with-uv-01
     type: mcq
     prompt: "Project A needs version 1 of a library and project B needs version 2. What lets both work on the same laptop?"
@@ -13,15 +41,6 @@ items:
         why: Each .venv holds its own versions, so the projects never share, or fight over, a library.
       - text: Installing both versions into the Mac's built-in Python
         why: One Python environment can hold only one version of a library at a time, and Apple's Python is best left alone.
-  - id: f0-python-with-uv-02
-    type: order
-    prompt: "Put these steps in order to go from nothing to running a NumPy script in a new project."
-    explanation: "uv must be installed first, then the project created (uv fetches Python if needed), then the library added, and only then can the script that imports it run."
-    items:
-      - "curl -LsSf https://astral.sh/uv/install.sh | sh"
-      - "uv init --python 3.13"
-      - "uv add numpy"
-      - "uv run stats.py"
   - id: f0-python-with-uv-03
     type: multi
     prompt: "You run `uv add numpy` in a project. Which of these happen?"
@@ -38,29 +57,6 @@ items:
       - text: numpy is listed as a dependency in pyproject.toml
         correct: true
         why: That is how the project remembers what it needs.
-  - id: f0-python-with-uv-04
-    type: mcq
-    prompt: "After installing uv, typing `uv --version` gives `zsh: command not found: uv`. What is the most likely fix?"
-    explanation: "The installer added uv's folder to the shell's search path, but a running shell only reads that setting when it starts. Opening a new window (or running the command the installer printed) fixes it."
-    options:
-      - text: Type sudo uv --version
-        why: sudo runs a command as administrator; it doesn't help the shell find a program, and you should avoid it unless you know why you need it.
-      - text: Open a new Terminal window so the shell reloads its search path
-        correct: true
-        why: The search path is read at shell startup, so the old window doesn't know about uv yet.
-      - text: Install Python first
-        why: uv doesn't need Python to run; it installs Python for you.
-      - text: Reinstall macOS
-        why: Far too drastic; this is a routine path issue.
-  - id: f0-python-with-uv-05
-    type: output
-    prompt: "In the course project (with NumPy added), you run `uv run stats.py`. stats.py contains the code below. What does it print?"
-    code: |
-      import numpy as np
-      scores = np.array([2, 4, 9])
-      print("mean:", scores.mean())
-    answer: "mean: 5.0"
-    explanation: "(2 + 4 + 9) / 3 = 5. NumPy's mean returns a float, which prints as 5.0, and print puts a space between its two arguments."
   - id: f0-python-with-uv-06
     type: mcq
     prompt: "Your project's environment seems broken: imports fail in strange ways. What is the safest fix?"
@@ -75,40 +71,44 @@ items:
         why: That mixes environments and is exactly what we are avoiding.
       - text: Edit the files inside .venv by hand
         why: uv manages .venv; hand edits are fragile and get overwritten.
-  - id: f0-python-with-uv-07
-    type: cloze
-    prompt: "The command that runs a script using the project's own Python and libraries is `uv ____ stats.py`."
-    explanation: "`uv run` syncs the environment if needed, then runs the script inside it."
-    accept: [ "run" ]
-  - id: f0-python-with-uv-08
+  - id: f0-notebooks-01
+    type: output
+    prompt: "A notebook has three cells. You run them in the order 1, 3, 2, then run cell 3 again. What does that last run of cell 3 print?"
+    code: |
+      # Cell 1
+      n = 1
+
+      # Cell 2
+      n = n + 10
+
+      # Cell 3
+      n = n * 2
+      print(n)
+    answer: "24"
+    explanation: "The kernel follows the order you ran cells, not their position on the page. Cell 1: n = 1. Cell 3: n = 1 × 2 = 2 (prints 2). Cell 2: n = 2 + 10 = 12. Cell 3 again: n = 12 × 2 = 24, which it prints."
+  - id: f0-notebooks-02
     type: mcq
-    prompt: "Which file should you share with a friend so they get exactly the same library versions as you?"
-    explanation: "uv.lock records the exact version of every installed package. Together with pyproject.toml it lets uv sync rebuild an identical environment. The .venv folder itself is machine-specific and not meant to be shared."
+    prompt: "A notebook works for you, but a colleague who runs it top to bottom gets `NameError: name 'data' is not defined`. What is the most likely cause?"
+    explanation: "Your kernel still remembers a variable from a cell you ran earlier and later deleted or edited. Restarting the kernel and running all cells from the top would have revealed it."
     options:
-      - text: uv.lock (along with pyproject.toml)
+      - text: NameError means a library is not installed
+        why: A missing library raises ModuleNotFoundError; NameError means a variable or function name doesn't exist.
+      - text: Your kernel remembered a variable from a cell that has since been deleted or changed
         correct: true
-        why: The lockfile pins every exact version; uv sync recreates the environment from it.
-      - text: stats.py
-        why: The script uses the libraries but doesn't say which versions to install.
-      - text: The .venv folder
-        why: .venv is large, specific to your machine, and can be rebuilt; share the recipe, not the result.
-      - text: Nothing; library versions are always the same everywhere
-        why: Libraries release new versions often, which is why the lockfile exists.
-  - id: f0-python-with-uv-09
+        why: The kernel keeps what you ran, even if the code that created it is no longer in the notebook.
+      - text: Notebooks can only be run on the computer that created them
+        why: .ipynb files are portable; they run anywhere with the needed libraries.
+      - text: Your classmate has a different screen size
+        why: Display size has no effect on which variables exist.
+  - id: f0-notebooks-04
     type: mcq
-    prompt: "In the terminal you see the prompt `>>>`. What is going on?"
-    explanation: "`>>>` is the Python REPL's prompt. You are typing Python, not shell commands; leave with exit() or Ctrl + D."
+    prompt: "You start JupyterLab with `uv run --with jupyter jupyter lab`, then close the Terminal window. What happens?"
+    explanation: "The terminal is running the Jupyter server. Closing it stops the server, so the browser tab can no longer run cells."
     options:
-      - text: zsh is waiting for a shell command
-        why: zsh's prompt ends with %, not >>>.
-      - text: The terminal has crashed
-        why: Nothing is wrong; it is waiting for your input.
-      - text: You are inside an interactive Python session, typing Python code
+      - text: Jupyter stops, and the notebook in the browser can no longer run code
         correct: true
-        why: The REPL shows >>> while it waits for Python input.
-  - id: f0-python-with-uv-10
-    type: numeric
-    prompt: "You have 4 projects, each with its own virtual environment. Each installs NumPy and matplotlib, about 60 MB in total per environment. Roughly how many MB is that across all environments, if nothing is shared?"
-    explanation: "4 × 60 = 240 MB. (uv actually saves space by keeping one cached copy and linking it into environments where it can, so the real cost is usually lower; separate environments are cheap.)"
-    answer: 240
-    tol: 0.5
+        why: The browser page is only a window onto the server running in the terminal.
+      - text: Jupyter moves to Google Colab
+        why: Local Jupyter and Colab are unrelated services.
+      - text: Nothing; Jupyter keeps running in the browser on its own
+        why: The browser doesn't run Python here; the server process does.

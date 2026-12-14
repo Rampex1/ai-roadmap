@@ -1,48 +1,55 @@
 ---
-title: Form a falsifiable research question
+title: "Designing a sound study: questions and ablations"
 module: b14
 order: 1
-estMinutes: 8
+estMinutes: 3
 objectives:
-  - Name a treatment, comparator and population
-  - Set a primary metric and meaningful effect before running
+  - "Recognise a falsifiable research question by its treatment, comparator, population and metric"
+  - "Explain why a primary metric and a smallest effect of interest are fixed before results"
+  - "Judge whether an ablation really isolates the component it claims to test"
 goDeeper: neurips-paper-checklist
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="specify-a-falsifiable-question" /> names the intervention, baseline, population and measurement. “Does timestep conditioning improve a denoiser?” becomes more useful when it specifies the toy distribution, training budget, matched seeds and held-out noise MSE. State a smallest effect of interest so a statistically detectable but immaterial change does not dominate the discussion.
+Most ML papers are experiments: change something, measure the effect. Whether the conclusion holds depends
+on decisions made before any result exists: the question, the main metric and what is held fixed.
+Knowing what good design looks like lets you spot weak papers quickly and ask the right questions about
+them.
 
-Freeze a primary endpoint before looking at results. Exploratory metrics are valuable when labelled as such. Repeatedly selecting the best endpoint retrospectively makes apparent evidence harder to interpret. Distinguish failure to find a clear effect from evidence for equivalence, which requires its own rule and adequate precision.
+## A falsifiable question
 
-This exercise checks whether the study record names the essential parts of the comparison and records either metric direction. It cannot establish whether the hypothesis is original or the data are representative.
+A <Term id="specify-a-falsifiable-question" /> is one that some observation could contradict. It names
+the treatment (the change), the comparator (the baseline), the population (which data or tasks) and the
+measurement (the metric, and which direction is better). "Does data augmentation help?" is vague. "On
+CIFAR-10 with a 50-epoch budget, does random cropping lower test error compared with no augmentation,
+across five matched seeds?" can be answered, and can fail.
 
-## Worked example
+Two more choices belong before the results:
 
-The synthetic design records the intended metric direction.
+- **A primary metric, fixed in advance.** Trying many metrics and reporting whichever looks best makes the
+  evidence hard to interpret. Extra metrics are fine when labelled exploratory.
+- **A smallest effect of interest**: the difference that would actually matter, so a tiny but
+  statistically detectable change is not oversold.
 
-```python
-def question_gaps(record):
-    fields=("treatment","comparator","population","metric","direction")
-    missing=[]
-    for field in fields:
-        value=record.get(field)
-        if not isinstance(value,str) or not value.strip():
-            missing.append(field)
-        elif field=="direction" and value not in ("higher","lower"):
-            missing.append(field)
-    return missing
+And "no clear effect found" is not "no effect". Showing two methods are equivalent needs enough precision
+to rule out a meaningful difference.
 
-print(question_gaps({"treatment":"time", "comparator":"blind", "population":"toy", "metric":"MSE", "direction":"lower"}))
-```
+## A matched ablation
 
-```text title="Output"
-[]
-```
+A <Term id="design-a-matched-ablation" /> measures one component's contribution by removing or changing
+only that component while holding everything else fixed: data and split, seeds, training steps and
+evaluation. To test whether a model uses position information, compare it with the same architecture
+given zeroed position features, trained on the same data with the same seeds and steps.
 
-Define what outcome would weaken the hypothesis before seeing data.
+If the ablated model also had fewer parameters or an easier test set, the difference cannot be pinned on
+the component. Some changes unavoidably alter cost; then quality and cost should be reported together,
+ideally with an extra comparison at a matched compute budget. A control that was never recorded does not
+count as matched.
 
-## Try it
+## Summary
 
-<CodeExercise id="b14-specify-a-falsifiable-question-01" />
+- A falsifiable question names treatment, comparator, population and metric, so a result could refute it.
+- Fix the primary metric and the smallest effect that matters before seeing results; a missing effect is
+  not proof of equivalence.
+- An ablation changes one component and holds data, seeds, steps and evaluation fixed.

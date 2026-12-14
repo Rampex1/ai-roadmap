@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const KEY = 'airoadmap:v1';
-const LESSON = '/foundations/f0/welcome/';
-const LESSON_ID = 'foundations/f0/welcome';
+const LESSON = '/foundations/f0/how-to-learn/';
+const LESSON_ID = 'foundations/f0/how-to-learn';
 const DAY = 86_400_000;
 
 const COURSES = { f: 'foundations', a: 'mle', b: 'research', c: 'llm' } as const;
@@ -41,7 +41,7 @@ async function completeWelcome(page: Page) {
   await expect.poll(async () => (await readState(page))?.lessons?.[LESSON_ID]?.done).toBe(true);
 }
 
-// Answer the first mcq on the welcome lesson (creating an FSRS card), then move its due date into the past.
+// Answer the first mcq on the how-to-learn lesson (creating an FSRS card), then move its due date into the past.
 async function makeOneCardDue(page: Page) {
   await fresh(page, `${LESSON}?quiz=all`);
   const fs = page.locator('fieldset[data-item-id][data-type="mcq"]').first();
@@ -202,31 +202,5 @@ test.describe('prerequisite banner', () => {
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(banner(page)).toHaveCount(0);
-  });
-});
-
-test.describe('capstone /foundations/f11/capstone/', () => {
-  const CAPSTONE = '/foundations/f11/capstone/';
-  const ID = 'foundations-capstone';
-
-  test('page exists with a rubric checklist and a project status', async ({ page }) => {
-    const res = await page.goto(CAPSTONE);
-    expect(res?.status()).toBe(200);
-    await expect(page.locator('main').getByRole('checkbox').first()).toBeVisible();
-    await expect(page.locator('[data-project-status]')).toBeVisible();
-  });
-
-  test('ticking every rubric item marks the project passed, and it survives a reload', async ({ page }) => {
-    await fresh(page, CAPSTONE);
-    const boxes = page.locator('main').getByRole('checkbox');
-    await expect(boxes.first()).toBeVisible();
-    expect((await readState(page))?.projects?.[ID]?.passed ?? false).toBe(false);
-    for (const box of await boxes.all()) await box.check();
-    await expect(page.locator('[data-project-status]')).toContainText(/passed|complete/i);
-    await expect.poll(async () => (await readState(page))?.projects?.[ID]?.passed).toBe(true);
-
-    await page.reload();
-    await expect(page.locator('[data-project-status]')).toContainText(/passed|complete/i);
-    for (const box of await boxes.all()) await expect(box).toBeChecked();
   });
 });

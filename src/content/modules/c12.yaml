@@ -5,8 +5,7 @@ order: 12
 prereqs: ["c11"]
 objectives:
   - Choose a text, image or audio representation based on required evidence
-  - Rank aligned text and image embeddings
-  - Locate supporting media evidence by coordinate or timestamp
+  - Explain how aligned text and image embeddings make cross-modal search possible
+  - Explain how coordinates and timestamps let answers be checked against media
   - Evaluate degradation and unsupported answers by modality slice
 
-capstone: llm-capstone

@@ -77,22 +77,6 @@ items:
       - text: TSNE has no transform method; the positions are optimised for the fitted points only
         correct: true
         why: There is no reusable mapping from features to 2-D.
-  - id: f8-visualising-high-dimensional-data-07
-    type: multi
-    prompt: "Which statements about UMAP are true?"
-    explanation: "UMAP builds a neighbour graph and lays it out in 2-D. It is usually faster than t-SNE, can transform new points, lives in umap-learn, and shares t-SNE's caveats."
-    options:
-      - text: Cluster sizes in a UMAP plot can be read literally
-        why: Like t-SNE, it distorts sizes and between-cluster distances.
-      - text: It is provided by the separate umap-learn package
-        correct: true
-        why: It is not part of scikit-learn.
-      - text: It can embed new points into an existing embedding
-        correct: true
-        why: The umap-learn model has a transform method.
-      - text: It is usually faster than t-SNE on large datasets
-        correct: true
-        why: Speed is one of its main attractions.
   - id: f8-visualising-high-dimensional-data-08
     type: mcq
     prompt: "A 2-D embedding of 1,000 points keeps on average 0.58 of each point's 10 nearest neighbours. Which is the best interpretation?"
@@ -121,8 +105,3 @@ items:
       - text: The islands partly reflect t-SNE and its settings, not just the data
         correct: true
         why: Clustering should be done in the original (or PCA) space.
-  - id: f8-visualising-high-dimensional-data-10
-    type: cloze
-    prompt: "t-SNE fits its 2-D positions by gradient descent on a ____ divergence between neighbour probabilities in the original space and in 2-D."
-    accept: [ "KL", "Kullback-Leibler", "Kullback Leibler", "Kullback–Leibler" ]
-    explanation: "It minimises the KL divergence from F5 between the two sets of neighbour probabilities."

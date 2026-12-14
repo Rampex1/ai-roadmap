@@ -47,45 +47,52 @@ items:
         correct: true
       - text: Only when a time is exactly on a boundary
         why: Boundary handling is separate.
-  - id: c12-ground-pages-and-audio-05
-    type: multi
-    prompt: Which are useful provenance fields?
-    explanation: It identifies the original media. They locate the evidence within the media.
+  - id: c12-evaluate-multimodal-slices-01
+    type: mcq
+    prompt: Why evaluate clean and noisy audio separately?
+    explanation: Different input conditions can fail at different rates.
     options:
-      - text: A made-up source title
-        why: It breaks traceability.
-      - text: Stable source ID
-        why: It identifies the original media.
+      - text: Aggregate scores can hide degradation
+        why: Different input conditions can fail at different rates.
         correct: true
-      - text: Time offsets or page coordinates
-        why: They locate the evidence within the media.
+      - text: Noisy audio always has correct transcripts
+        why: Noise can reduce transcription quality.
+      - text: Only noise changes the labels automatically
+        why: Labels follow the task evidence.
+  - id: c12-evaluate-multimodal-slices-03
+    type: mcq
+    prompt: Why pair clean media and its degraded copy?
+    explanation: This isolates media conditions more clearly.
+    options:
+      - text: To compare on the same underlying task
+        why: This isolates media conditions more clearly.
         correct: true
-  - id: c12-ground-pages-and-audio-06
-    type: cloze
-    prompt: An interval that includes the start and excludes the end is ______.
-    accept:
-      - half-open
-      - half open
-    explanation: Adjacent ranges then do not double-count a boundary.
-  - id: c12-ground-pages-and-audio-07
-    type: order
-    prompt: Order a timestamped evidence lookup.
-    items:
-      - Transcribe and retain segment offsets
-      - Retrieve relevant segment text
-      - Check the claimed time range
-      - Cite the source and verified range
-    explanation: Time provenance enables source inspection.
-  - id: c12-ground-pages-and-audio-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def transcript_segment(segments, time):
-          for start, end, text in segments:
-              if start <= time < end:
-                  return text
-          return None
-
-      print(transcript_segment([(1,3,"speech")], 3))
-    answer: None
-    explanation: The end is excluded, so the timestamp matches no segment.
+      - text: To force both outputs to match regardless of evidence
+        why: Degradation can make abstention appropriate.
+      - text: To leak test answers into training
+        why: Evaluation pairs need not be used for training.
+  - id: c12-evaluate-multimodal-slices-02
+    type: mcq
+    prompt: What should you check first when the transcript lacks a required quote?
+    explanation: The evidence was lost before the answer stage.
+    options:
+      - text: Only the answer typography
+        why: Formatting cannot recover missed audio.
+      - text: Only the retrieval score threshold if no transcript exists
+        why: A threshold cannot recover absent text.
+      - text: The extraction stage
+        why: The evidence was lost before the answer stage.
+        correct: true
+  - id: c12-evaluate-multimodal-slices-05
+    type: multi
+    prompt: Which should be reported separately?
+    explanation: They may sound plausible while lacking evidence. Declining can be the expected behaviour.
+    options:
+      - text: Only a pooled average with no counts
+        why: That can mask failures on small groups.
+      - text: Unsupported answers
+        why: They may sound plausible while lacking evidence.
+        correct: true
+      - text: Correct abstentions
+        why: Declining can be the expected behaviour.
+        correct: true

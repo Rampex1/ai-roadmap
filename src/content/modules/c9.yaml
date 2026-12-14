@@ -6,5 +6,5 @@ prereqs: ["c8"]
 objectives:
   - Turn application requirements into a labelled evaluation dataset and rubric
   - Report coverage and quality across important slices
-  - Compare variants on aligned cases and quantify paired sampling uncertainty
-  - Calibrate model graders against human labels and set explicit regression gates
+  - Compare versions on the same cases and interpret a paired bootstrap interval
+  - Judge whether a model grader can be trusted against human labels, and choose release gates

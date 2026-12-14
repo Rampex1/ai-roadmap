@@ -4,6 +4,7 @@ title: "Python for data: NumPy, pandas, matplotlib"
 order: 3
 prereqs: ["f1"]
 objectives:
-  - "Vectorise computations with NumPy arrays"
-  - "Load, clean and summarise tables with pandas"
-  - "Plot data with matplotlib"
+  - "Read NumPy code by tracking array shapes, masks, broadcasting and axes"
+  - "Read pandas code that inspects, filters, cleans, groups and merges tables"
+  - "Choose the right chart for a question and spot a misleading plot"
+  - "Judge a data analysis by its group sizes, cleaning record and causal claims"

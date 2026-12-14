@@ -5,12 +5,12 @@ import { startMockLLM } from './helpers/mock-llm';
 
 const PORT = 4399;
 const BASE_URL = `http://localhost:${PORT}/v1`;
-const LESSON = '/foundations/f0/welcome/';
+const LESSON = '/foundations/f0/how-to-learn/';
 const KEY = 'sk-test';
 
 type Item = { id: string; type: string; prompt: string; options?: { text: string; correct?: boolean }[] };
 const items: Item[] = parse(
-  readFileSync(new URL('../../src/content/quizzes/foundations/f0/welcome.yaml', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../src/content/quizzes/foundations/f0/how-to-learn.yaml', import.meta.url), 'utf8'),
 ).items;
 // A multi-choice item with a plain-text prompt (no math/markup) so its text is easy to find again.
 const explainItem = items.find((i) => i.type === 'multi' && !/[$*_`]/.test(i.prompt))!;
@@ -112,7 +112,7 @@ test.describe('tutor drawer', () => {
     expect(post!.body.model).toBe('mock');
     expect(post!.body.stream).toBe(true);
     expect(post!.body.messages[0].role).toBe('system');
-    expect(post!.body.messages[0].content).toContain('Welcome');
+    expect(post!.body.messages[0].content).toContain('How this course works');
     expect(JSON.stringify(post!.body.messages)).toContain('What is a learning rate?');
   });
 

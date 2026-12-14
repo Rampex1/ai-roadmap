@@ -34,17 +34,6 @@ items:
       print(axes.shape)
     answer: "(2, 3)"
     explanation: "plt.subplots(2, 3) returns a 2-by-3 NumPy array of axes: 2 rows and 3 columns of plots."
-  - id: f2-matplotlib-04
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import matplotlib.pyplot as plt
-      fig, ax = plt.subplots()
-      ax.plot([1, 2, 3], [1, 4, 9], label="squares")
-      ax.plot([1, 2, 3], [1, 8, 27], label="cubes")
-      print(len(ax.lines), ax.lines[1].get_label())
-    answer: "2 cubes"
-    explanation: "Each ax.plot call adds one line to the same axes, and the label is stored on the line."
   - id: f2-matplotlib-05
     type: mcq
     prompt: "A slide shows two bars for accuracies 0.88 and 0.90. The y-axis runs from 0.87 to 0.91, and the second bar looks three times as tall as the first. What is wrong?"
@@ -57,32 +46,6 @@ items:
         why: Bar length is read as size, so cutting the axis distorts the comparison.
       - text: Nothing; zooming in is always fine
         why: Zooming is fine for line and scatter plots, which encode by position, but not for bars.
-  - id: f2-matplotlib-06
-    type: multi
-    prompt: "Which of these should every plot you hand in have?"
-    explanation: "Readers need labels with units to check a plot, a title to know what it shows, and a legend to tell several series apart."
-    options:
-      - text: A y-axis on a log scale
-        why: Log scales suit data spanning orders of magnitude; most plots should be linear.
-      - text: A title
-        correct: true
-        why: It says what question the plot answers.
-      - text: A legend whenever more than one series is drawn
-        correct: true
-        why: Otherwise readers cannot tell which line is which.
-      - text: Axis labels that include units
-        correct: true
-        why: Without units, "price" could mean pounds or thousands of pounds.
-  - id: f2-matplotlib-07
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import matplotlib.pyplot as plt
-      fig, ax = plt.subplots()
-      counts, edges, _ = ax.hist([1, 2, 2, 3, 3, 3, 4], bins=3)
-      print(len(counts), len(edges), int(counts.sum()))
-    answer: "3 4 7"
-    explanation: "3 bins have 3 counts and 4 edges (each bin has a left and right edge, shared with its neighbour). Every value is counted once, so the counts add up to 7."
   - id: f2-matplotlib-08
     type: mcq
     prompt: "A scatter plot shows that towns with more ice-cream sales have more drownings. What is the most defensible conclusion?"
@@ -107,8 +70,31 @@ items:
       - text: Too many bins, so each bin holds only a few values and the shape is mostly noise
         correct: true
         why: About 2 values per bin on average; try 20 to 50 bins.
-  - id: f2-matplotlib-10
-    type: cloze
-    prompt: "To draw on the bottom-left axes of `fig, axes = plt.subplots(2, 2)`, you index `axes[__, __]`. Type the two indices separated by a comma."
-    regex: "^\\s*1\\s*,\\s*0\\s*$"
-    explanation: "axes is a 2-by-2 array; row 1 (the second row) and column 0 (the first column) is bottom left."
+  - id: f2-data-workflow-01
+    type: order
+    prompt: "Put the steps of a data analysis in the order this lesson recommends."
+    explanation: "Decide what you want to know, get the data, look at it, fix what you found, compute the answer, visualise it, and write it up."
+    items:
+      - Write down the question
+      - Load the data
+      - Inspect shape, types, missing values and summaries
+      - Clean the problems inspection found
+      - Group and aggregate to analyse
+      - Plot the results
+      - Write conclusions with caveats
+  - id: f2-data-workflow-05
+    type: multi
+    prompt: "Which of these are good habits when writing up findings?"
+    explanation: "Specific numbers, group sizes and stated limitations let readers judge how far to trust a finding."
+    options:
+      - text: Give the actual numbers being compared, not just "higher"
+        correct: true
+        why: Readers can then judge whether the difference matters.
+      - text: Say that one variable causes the other whenever they are correlated
+        why: Observational data shows association; causes need experiments or much stronger arguments.
+      - text: Say how many rows cleaning removed and why
+        correct: true
+        why: Cleaning choices can change conclusions.
+      - text: Give the number of rows behind each group
+        correct: true
+        why: Averages over small groups are unreliable.

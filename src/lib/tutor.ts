@@ -41,7 +41,7 @@ export type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
 
 const MAX_PROMPT = 12_000;
 
-export function buildSystemPrompt(ctx: { lessonTitle: string; objectives: string[]; section?: string; question?: string; error?: string }): string {
+export function buildSystemPrompt(ctx: { lessonTitle: string; objectives: string[]; section?: string; question?: string }): string {
   const head = [
     'You are a patient tutor in a self-paced AI course for a learner who started with no background.',
     'Teach; do not just answer. Give a hint or a guiding question first, and only give a full solution if the learner asks for it again.',
@@ -53,7 +53,6 @@ export function buildSystemPrompt(ctx: { lessonTitle: string; objectives: string
   ];
   const tail: string[] = [];
   if (ctx.question) tail.push('', 'The learner is working on this quiz question:', ctx.question.slice(0, 2000));
-  if (ctx.error) tail.push('', 'Their code produced this error:', ctx.error.slice(0, 5000));
   const fixed = [...head, ...tail].join('\n');
   if (!ctx.section) return fixed.slice(0, MAX_PROMPT);
   const room = Math.max(0, MAX_PROMPT - fixed.length - 40);

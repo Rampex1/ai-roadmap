@@ -4,7 +4,7 @@ title: "Tool use"
 order: 6
 prereqs: ["c5"]
 objectives:
-  - Run a chat-completions tool round trip, from tools and tool_choice to tool messages and the second request
-  - Validate JSON-string arguments and dispatch only allowlisted tools the current user may call
-  - Answer every tool_call_id, returning timeouts and invalid arguments as error content the model can act on
-  - Filter, project and byte-cap tool results, and contain prompt injection with a fixed tool set and least privilege
+  - Explain the tool-call round trip, from the tools list to tool_calls, tool messages and the second request
+  - Explain why model-written tool names and arguments are untrusted, and how a registry, validation and session permissions contain them
+  - Choose clear error results so every tool_call_id is answered, including invalid arguments and timeouts
+  - Judge how to bound tool results and why a fixed tool set and least privilege contain prompt injection

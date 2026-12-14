@@ -1,43 +1,59 @@
 ---
-title: Call a tool and correlate the result
+title: "Calling an MCP tool and reading failures"
 module: c8
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Construct a request for a known tool
-  - Use JSON-RPC IDs to match responses
+  - Read a tools/call request and its reply, and explain how the request id matches them
+  - Tell a missing response, a protocol error and a tool error apart, and say how each is handled
+  - Explain why a local stdio server must be a trusted, configured program
 goDeeper: mcp-python-sdk
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-MCP messages use <Term id="json-rpc" />. A request carries a method, an ID and parameters. The corresponding response returns the same ID and either a result or an error. Notifications have no request ID and must not be answered. Multiple calls can be outstanding, so arrival order alone is insufficient.
+Knowing what an MCP call looks like, and the three ways it can fail, lets you debug an integration
+instead of guessing.
 
-The tools/call method names a discovered operation and supplies arguments in its parameters. Use the tool schema to validate arguments and check policy before sending. The server may reject unavailable tools or malformed requests. A transport can also fail before any response arrives.
+## A request and its reply
 
-The request ID here identifies a protocol exchange. A model provider's tool call ID, from C6, can exist at another layer. Keep a mapping if the host links a model call to an MCP request. Reusing a JSON-RPC ID for two simultaneously outstanding requests would make replies ambiguous.
+MCP messages use <Term id="json-rpc" />, a simple JSON format for remote calls. To run a tool, the
+method is `tools/call` and the parameters name the tool and its arguments:
 
-The example assumes a valid integer request ID and an already-validated argument dictionary. It constructs the envelope independently of transport.
-
-## Worked example
-
-This protocol envelope asks the server to run a catalogue lookup.
-
-```python
-def tool_request(request_id, name, arguments):
-    return {"jsonrpc": "2.0", "id": request_id, "method": "tools/call",
-            "params": {"name": name, "arguments": dict(arguments)}}
-
-print(tool_request(7, "catalogue", {"query":"maps"})["params"])
+```json title="Request"
+{"jsonrpc": "2.0", "id": 7, "method": "tools/call",
+ "params": {"name": "catalogue", "arguments": {"query": "maps"}}}
 ```
 
-```text title="Output"
-{'name': 'catalogue', 'arguments': {'query': 'maps'}}
+```json title="Reply"
+{"jsonrpc": "2.0", "id": 7,
+ "result": {"content": [{"type": "text", "text": "North branch: 2 copies"}], "isError": false}}
 ```
 
-Use request IDs to correlate replies and maintain any model-side correlation separately.
+The reply carries the **same id**. Calls can overlap and replies arrive in any order, so the id is the
+only reliable match; never reuse one that is still open. A **notification** has no id and gets no reply.
+(The model provider's tool-call id from C6 is a separate layer.) Check arguments against the tool's
+schema and your policy *before* sending.
 
-## Try it
+## Three kinds of failure
 
-<CodeExercise id="c8-call-and-correlate-01" />
+| What you see | Meaning | What to do |
+|---|---|---|
+| No reply at all | The transport or server process failed | Investigate the connection |
+| A reply with `error` | The protocol request itself failed (unknown tool, malformed request) | Fix the request |
+| A `result` with `isError: true` | The request worked but the tool failed (say, unknown branch) | Show a tool failure |
+
+Log the category, and never hand the model a made-up result.
+
+## Local servers over stdio
+
+With <Term id="stdio" />, the client starts the server as a local subprocess and talks through its
+standard input and output. Standard output carries protocol messages, so logs go to **standard error**;
+stray prints corrupt the stream. The server runs with your privileges, so only start trusted commands
+you configured. The SDK handles the rest of the session.
+
+## Summary
+
+- `tools/call` names a tool and its arguments; replies are matched by id, not arrival order.
+- No reply, a protocol `error` and a tool `isError` are different failures with different fixes.
+- A stdio server is a local process: trusted command only, protocol on stdout, logs on stderr.

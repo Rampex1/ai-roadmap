@@ -11,18 +11,6 @@ items:
         why: It is observed during training.
       - text: A saved confusion matrix image
         why: It is a stored artifact.
-  - id: a4-record-experiment-runs-02
-    type: mcq
-    prompt: What identifies the data more reliably than current/train?
-    explanation: It identifies a particular snapshot and split.
-    options:
-      - text: A versioned manifest digest
-        why: It identifies a particular snapshot and split.
-        correct: true
-      - text: A shorter path
-        why: It can still be mutable.
-      - text: The training duration
-        why: Duration does not identify data.
   - id: a4-record-experiment-runs-03
     type: mcq
     prompt: Why log the metric definition?
@@ -60,30 +48,46 @@ items:
       - text: Artifact and dataset identifiers
         why: These locate the inputs and outputs.
         correct: true
-  - id: a4-record-experiment-runs-06
-    type: cloze
-    prompt: A stored checkpoint is an experiment ______.
-    accept:
-      - artifact
-      - artefact
-    explanation: An artifact is a persisted run output.
-  - id: a4-record-experiment-runs-07
-    type: order
-    prompt: Order a run record workflow.
-    items:
-      - Pin inputs and configuration
-      - Execute a tracked trial
-      - Log measured outcomes and artifacts
-      - Compare with other reproducible runs
-    explanation: Recorded outputs follow execution.
-  - id: a4-record-experiment-runs-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def run_record(run_id, dataset, revision, seed, params, metrics, artifact):
-          return {"id": run_id, "dataset": dataset, "revision": revision, "seed": seed,
-                  "params": dict(params), "metrics": dict(metrics), "artifact": artifact}
-
-      print(run_record("a","d","c",8,{},{},"blob:2")["seed"])
-    answer: "8"
-    explanation: The stored seed is eight.
+  - id: a4-search-under-a-budget-01
+    type: mcq
+    prompt: Why sample a learning rate on a log scale?
+    explanation: The logarithm converts ratios to differences.
+    options:
+      - text: Equal multiplicative intervals receive equal weight
+        why: The logarithm converts ratios to differences.
+        correct: true
+      - text: It forces every sample to be the geometric mean
+        why: Random log values produce varied rates.
+      - text: It removes the need to set bounds
+        why: The sampling interval still needs endpoints.
+  - id: a4-search-under-a-budget-02
+    type: mcq
+    prompt: Why store actual candidate values as well as a seed?
+    explanation: The realised settings identify the run.
+    options:
+      - text: Implementations or search spaces may change
+        why: The realised settings identify the run.
+        correct: true
+      - text: A seed directly stores the model weights
+        why: It supplies randomness only.
+      - text: Candidate values cannot be reproduced from an unchanged algorithm
+        why: A seed can reproduce the sequence under fixed conditions.
+  - id: a4-search-under-a-budget-05
+    type: multi
+    prompt: Which should be fixed for a comparison?
+    explanation: It defines what the study optimises. It controls resources and opportunities to find a winner.
+    options:
+      - text: The validation metric
+        why: It defines what the study optimises.
+        correct: true
+      - text: The search budget
+        why: It controls resources and opportunities to find a winner.
+        correct: true
+      - text: Only the candidate’s final chart size
+        why: Display dimensions do not control training.
+  - id: a4-record-experiment-runs-09
+    type: numeric
+    prompt: "You sample learning rates *uniformly* (not log-uniformly) between 0.0001 and 0.1. Roughly what fraction of samples land above 0.01? Give a decimal."
+    answer: 0.9
+    tol: 0.02
+    explanation: "The interval from 0.01 to 0.1 covers 0.09 of the 0.0999 range, about 90%. The two smaller factor-of-ten bands share the remaining 10%, which is why multiplicative settings are searched log-uniformly."

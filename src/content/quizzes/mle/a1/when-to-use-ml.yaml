@@ -63,12 +63,6 @@ items:
         correct: true
         why: "The incremental value over the rule does not cover the cost, so the model is not worth building in this form."
     explanation: "Decisions to build depend on the incremental value over the current rule, after subtracting the full cost of the ML system."
-  - id: a1-when-to-use-ml-06
-    type: numeric
-    prompt: "A system is expected to find 600 true positives a month at a precision of 0.4. How many false positives a month does that imply?"
-    answer: 900
-    tol: 0.5
-    explanation: "From $p = TP/(TP+FP)$: $FP = TP(1-p)/p = 600 \\times 0.6 / 0.4 = 900$."
   - id: a1-when-to-use-ml-07
     type: mcq
     prompt: "A customer-support tool drafts replies to emails. In testing, 30% of drafts need substantial changes. When is this error rate most likely to be acceptable?"
@@ -99,15 +93,6 @@ items:
       - text: "Which deep learning framework should we use?"
         why: "A tooling choice that comes much later, and may not be needed at all."
     explanation: "Data availability covers inputs, labels (and their delay), representativeness and permission to use the data."
-  - id: a1-when-to-use-ml-09
-    type: output
-    prompt: "What does this back-of-envelope calculation print?"
-    code: |
-      tp = 1000 * 0.1 * 0.6
-      fp = tp * (1 - 0.5) / 0.5
-      print(round(100 * tp - 30 * fp))
-    answer: "4200"
-    explanation: "$TP = 60$, and at precision 0.5 there is one false positive per true positive, so $FP = 60$. Value $= 100 \\times 60 - 30 \\times 60 = 4{,}200$."
   - id: a1-when-to-use-ml-10
     type: mcq
     prompt: "A fraud analyst's rule, \"amount over £200 from a new device\", works reasonably well. You are now building the first ML model. What should happen to the rule?"

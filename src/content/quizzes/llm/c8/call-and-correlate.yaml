@@ -47,43 +47,52 @@ items:
         correct: true
       - text: Only when a network connection drops
         why: Malformed inputs exist on healthy connections.
-  - id: c8-call-and-correlate-05
-    type: multi
-    prompt: What belongs in the call request?
-    explanation: It supports response correlation. They identify the operation and requested inputs.
+  - id: c8-stdio-and-error-boundaries-01
+    type: mcq
+    prompt: Where should an stdio server write logs?
+    explanation: Standard output carries protocol data.
     options:
-      - text: A protocol request ID
-        why: It supports response correlation.
+      - text: Into protocol stdout as unframed text
+        why: It can interfere with message decoding.
+      - text: Standard error
+        why: Standard output carries protocol data.
         correct: true
-      - text: Tool name and arguments
-        why: They identify the operation and requested inputs.
+      - text: Inside every tool result
+        why: Diagnostics need not become model context.
+  - id: c8-stdio-and-error-boundaries-03
+    type: mcq
+    prompt: "A reply carries a `result` with `isError: true`. What does that mark?"
+    explanation: The JSON-RPC response carried a tool result.
+    options:
+      - text: A missing server process with no message
+        why: A response exists.
+      - text: A successful result by definition
+        why: Its failure flag matters.
+      - text: A tool execution failure
+        why: The JSON-RPC response carried a tool result.
         correct: true
-      - text: The final model explanation
-        why: The request asks for a tool result.
-  - id: c8-call-and-correlate-06
-    type: cloze
-    prompt: A reply is matched using the request ______.
-    accept:
-      - id
-      - identifier
-    explanation: The value identifies one outstanding exchange.
-  - id: c8-call-and-correlate-07
-    type: order
-    prompt: Order a single tool exchange.
-    items:
-      - Discover and choose a supported tool
-      - Validate arguments and construct the request
-      - Send the request
-      - Match the reply by ID
-    explanation: A correlated reply depends on a sent request.
-  - id: c8-call-and-correlate-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def tool_request(request_id, name, arguments):
-          return {"jsonrpc": "2.0", "id": request_id, "method": "tools/call",
-                  "params": {"name": name, "arguments": dict(arguments)}}
-
-      print(tool_request(3, "hours", {})["method"])
-    answer: tools/call
-    explanation: The method is tools/call even though the named tool is hours.
+  - id: c8-stdio-and-error-boundaries-05
+    type: multi
+    prompt: Which help distinguish failed MCP calls?
+    explanation: It shows whether the reply belongs to this request. They indicate different failure layers.
+    options:
+      - text: The correlated response ID
+        why: It shows whether the reply belongs to this request.
+        correct: true
+      - text: Only the wording of a user-facing summary
+        why: The summary may hide the underlying category.
+      - text: Protocol and tool error fields
+        why: They indicate different failure layers.
+        correct: true
+  - id: c8-stdio-and-error-boundaries-04
+    type: mcq
+    prompt: Why start only a trusted configured server executable?
+    explanation: Starting a process is an authority boundary.
+    options:
+      - text: It runs under local process privileges
+        why: Starting a process is an authority boundary.
+        correct: true
+      - text: The executable name changes the protocol version automatically
+        why: Version is negotiated at initialisation.
+      - text: It makes authentication unnecessary everywhere
+        why: Trust requirements still apply.

@@ -1,10 +1,4 @@
 items:
-  - id: c1-choosing-a-model-01
-    type: numeric
-    prompt: How many decimal GB do 8 billion weights occupy at exactly 4 bits each?
-    answer: 4
-    tol: 0.001
-    explanation: Multiply 8 billion by 4, then divide by 8 bits per byte.
   - id: c1-choosing-a-model-02
     type: numeric
     prompt: An 8-billion-parameter model averages 5 bits per weight. How many decimal GB of weight memory does it need?
@@ -87,8 +81,3 @@ items:
       print(weights_gb + cache_gb + overhead_gb <= 5)
     answer: "False"
     explanation: The total is 5.25 GB, above the 5 GB budget.
-  - id: c1-choosing-a-model-10
-    type: cloze
-    prompt: Weights represented with fewer bits through rounding and scaling undergo ______.
-    accept: [ "quantisation", "quantization", "weight quantisation", "weight quantization" ]
-    explanation: Weight quantisation approximates weights with lower-precision values and a scale.

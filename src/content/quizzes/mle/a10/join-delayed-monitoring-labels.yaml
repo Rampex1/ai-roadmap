@@ -47,47 +47,52 @@ items:
         correct: true
       - text: It is always negative
         why: Missing is not a true class.
-  - id: a10-join-delayed-monitoring-labels-05
-    type: multi
-    prompt: Which belong in outcome metrics provenance?
-    explanation: They link outcomes correctly. It specifies which evidence was visible.
+  - id: a10-triage-drift-alerts-01
+    type: mcq
+    prompt: How does a missing window affect the streak in a persistent alert rule?
+    explanation: A persistence rule needs every recent window to be valid.
     options:
-      - text: Only the current dashboard URL
-        why: A URL does not identify evidence timing.
-      - text: Prediction identity and version
-        why: They link outcomes correctly.
+      - text: It breaks consecutive evidence
+        why: A persistence rule needs every recent window to be valid.
         correct: true
-      - text: Label availability cutoff
-        why: It specifies which evidence was visible.
+      - text: It supplies automatic passing evidence
+        why: Missing is not above threshold.
+      - text: It permanently deletes the baseline
+        why: Baseline selection is separate.
+  - id: a10-triage-drift-alerts-03
+    type: mcq
+    prompt: What is a reasonable initial response to input drift?
+    explanation: Drift can have several causes.
+    options:
+      - text: Inspect traffic, feature path and matured outcomes
+        why: Drift can have several causes.
         correct: true
-  - id: a10-join-delayed-monitoring-labels-06
-    type: cloze
-    prompt: The fraction with usable labels is outcome ______.
-    accept:
-      - coverage
-      - label coverage
-    explanation: It measures completeness of observed outcomes.
-  - id: a10-join-delayed-monitoring-labels-07
-    type: order
-    prompt: Order a delayed label report.
-    items:
-      - Choose cohort and cutoff
-      - Read predictions with original versions
-      - Join eligible labels by ID
-      - Report coverage and measured errors
-    explanation: Labels must be available before entering error metrics.
-  - id: a10-join-delayed-monitoring-labels-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def outcomes_at(predictions, labels, cutoff):
-          result = []
-          for request_id, version, predicted in predictions:
-              label = labels.get(request_id)
-              actual = label[1] if label is not None and label[0] <= cutoff else None
-              result.append((request_id,version,predicted,actual))
-          return result
-
-      print(outcomes_at([("a", "v", 0)], {"a":(4,1)}, 4)[0][-1])
-    answer: "1"
-    explanation: The availability boundary is inclusive.
+      - text: Retrain without identifying the issue
+        why: It may be a pipeline bug or unrelated shift.
+      - text: Delete old deployment versions
+        why: Version history helps triage.
+  - id: a10-triage-drift-alerts-04
+    type: mcq
+    prompt: Why declare minimum sample counts?
+    explanation: Counts affect confidence in a change.
+    options:
+      - text: Tiny windows produce unstable estimates
+        why: Counts affect confidence in a change.
+        correct: true
+      - text: Counts improve model weights directly
+        why: This is detection logic.
+      - text: It removes the need for labels forever
+        why: Quality still requires outcomes.
+  - id: a10-triage-drift-alerts-05
+    type: multi
+    prompt: Which should accompany an actionable alert?
+    explanation: Someone can investigate and act. These make it interpretable.
+    options:
+      - text: Reference, threshold and evidence counts
+        why: These make it interpretable.
+        correct: true
+      - text: Only a colour on a chart
+        why: The decision and context would be missing.
+      - text: A responsible owner and triage path
+        why: Someone can investigate and act.
+        correct: true

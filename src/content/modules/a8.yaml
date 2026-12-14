@@ -4,7 +4,7 @@ title: "Serving with FastAPI, Docker and ONNX"
 order: 8
 prereqs: ["a7"]
 objectives:
-  - Implement typed request validation and versioned replies
-  - Build and identify compatible container artifacts
-  - Check ONNX tensor contracts and exported prediction parity
-  - Distinguish readiness, unavailability and intentional review
+  - Explain why a serving request is validated against a typed schema before inference
+  - Choose the right reply for a review decision, a bad request and an unready model
+  - Check that an ONNX export matches its input contract and the original model's decisions
+  - Explain why images are pinned, models verified at startup and readiness kept separate from liveness

@@ -1,42 +1,77 @@
 ---
-title: Profile a workload before scaling
+title: "Scaling training: find the bottleneck, then add workers"
 module: a11
 order: 1
-estMinutes: 8
+estMinutes: 4
 objectives:
-  - Estimate a speedup limit from measured stage times
-  - Distinguish steady-state throughput from request latency
+  - Estimate the best possible speedup from measured stage times with Amdahl's law
+  - Recognise when timings are misleading (no warm-up, asynchronous device work, overlapping stages)
+  - Explain how data-parallel training combines gradients, and why uneven batches need weighting
+  - Explain why more workers rarely give a proportional speedup
 goDeeper: pytorch-profiler-recipe
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-Before adding accelerators, measure representative work. Break a training step into ingestion, CPU preprocessing, transfers, forward and backward passes, and synchronisation. Warm up first and synchronise asynchronous device work at timing boundaries. Otherwise a host timer can measure launch overhead while kernels are still running.
+When training is too slow, the instinct is to add GPUs. That often disappoints, because the slow part
+was elsewhere. So measure first; then see what changes when one job is spread over several machines.
 
-<Term id="amdahls-law" cap /> is useful when an optimisation changes only one part of a serial pipeline. If an iteration takes 100 ms and the improved stage occupies 40 ms, making that stage twice as fast gives 60 + 20 = 80 ms. Overall speedup is 100 / 80 = 1.25. Even eliminating it leaves the other 60 ms.
+## Measure before you scale
 
-The same arithmetic does not apply directly when stages overlap. A prefetched batch can arrive while an accelerator works on the previous one. In that case inspect the critical path and measure the steady-state rate after warming. Record batch size, workload, hardware and timing scope so others can reproduce the measurement.
+Break one training step into its stages: reading data, CPU preprocessing, copying to the GPU, the
+forward and backward passes, and synchronisation between machines. Two measurement traps:
 
-## Worked example
+- **Warm up first.** The first few steps include compilation and cache filling, so they are slower than
+  steady state.
+- **GPU work is asynchronous.** Python tells the GPU what to do and moves on before the GPU finishes, so
+  a timer can stop while the work is still running. Profilers and an explicit synchronise call at each
+  timing boundary fix this.
 
-Only the 40 ms stage changes.
+<Term id="amdahls-law" cap /> then says how much an improvement can help. If you make one stage $s$ times faster
+and leave the rest unchanged:
 
-```python
-def serial_speedup(unchanged_ms, improved_ms, factor):
-    if unchanged_ms < 0 or improved_ms < 0 or unchanged_ms + improved_ms == 0 or factor <= 0:
-        raise ValueError("invalid timing or speed factor")
-    return (unchanged_ms + improved_ms) / (unchanged_ms + improved_ms / factor)
+$$
+\text{speedup} = \frac{T_\text{old}}{T_\text{other} + T_\text{stage} / s}
+$$
 
-print(serial_speedup(60,40,2))
-```
+where $T_\text{old}$ is the original step time, $T_\text{stage}$ the time of the stage you improve and
+$T_\text{other}$ everything else. A 100 ms step whose GPU work takes 40 ms: doubling GPU speed gives
+$100 / (60 + 20) = 1.25$, a 25% gain. Even infinitely fast GPUs leave the other 60 ms, so the ceiling
+is $100/60 \approx 1.67$. The untouched part sets the limit.
 
-```text title="Output"
-1.25
-```
+The formula assumes stages run one after another. When they **overlap** (the next batch loads while the
+GPU works), measure the steady-state rate instead. Record batch size, hardware and what was timed.
 
-Measure the end-to-end effect as well as improvements inside a single stage.
+## Data-parallel training
 
-## Try it
+In <Term id="data-parallel-training" />, every worker (GPU) holds a full copy of the model, computes a
+gradient on its own slice of the batch, and the workers combine gradients so every copy makes the same
+update.
 
-<CodeExercise id="a11-profile-the-bottleneck-01" />
+The combined gradient should be the mean over *all* examples. If each worker reports the mean of its own
+examples, weight each by its example count:
+
+$$
+g = \frac{\sum_i n_i \, g_i}{\sum_i n_i}
+$$
+
+where $g_i$ is worker $i$'s mean gradient and $n_i$ its number of examples. With equal batch sizes this
+is just the plain average. Unequal counts happen on the last, partial batch: if one worker has 1 example
+with gradient $[0, 8]$ and another has 3 with $[4, 0]$, the right answer is $[3, 2]$, while a plain
+average gives $[2, 4]$, overweighting the lone example. Many frameworks average plainly by default.
+
+The **effective batch** for one update is per-worker batch × number of workers × gradient accumulation
+steps (several small batches summed before one update). Two workers with 4 examples each, accumulated
+over 3 steps, make 24 examples per update. A bigger effective batch changes training behaviour, so
+compare runs by examples seen and optimiser steps. Adding workers rarely scales perfectly: they exchange
+gradients every step, and everyone waits for the slowest (a **straggler**).
+
+## Summary
+
+- Profile a representative workload after warm-up, with GPU work synchronised at timing boundaries.
+- Amdahl's law: the part you do not speed up limits the total speedup; overlapping stages need
+  steady-state measurement instead.
+- Data-parallel workers combine gradients into the mean over all examples; weight by count when
+  batches are uneven.
+- Effective batch = per-worker batch × workers × accumulation steps; communication and stragglers limit
+  scaling.

@@ -1,16 +1,4 @@
 items:
-  - id: a7-prediction-parity-tests-01
-    type: mcq
-    prompt: What can zip hide in a parity test?
-    explanation: It stops at the shorter sequence.
-    options:
-      - text: Extra output values
-        why: It stops at the shorter sequence.
-        correct: true
-      - text: All floating-point errors by rounding
-        why: It does no rounding.
-      - text: Only a different dictionary key order
-        why: The inputs here are lists.
   - id: a7-prediction-parity-tests-02
     type: mcq
     prompt: When does absolute tolerance matter most?
@@ -35,18 +23,6 @@ items:
         why: Decision boundaries can split nearby values.
       - text: Only when lists differ in size
         why: Equal lengths can still flip a label.
-  - id: a7-prediction-parity-tests-04
-    type: mcq
-    prompt: Under predictions_match's contract, how should nonfinite scores be treated?
-    explanation: The contract requires finite values.
-    options:
-      - text: Fail parity
-        why: The contract requires finite values.
-        correct: true
-      - text: Always accept equal infinities
-        why: They violate finite-score expectations.
-      - text: Turn them into scores of one
-        why: That hides an invalid output.
   - id: a7-prediction-parity-tests-05
     type: multi
     prompt: Which belong in conversion validation?
@@ -60,14 +36,6 @@ items:
       - text: Output shape and order checks
         why: They detect mapping errors.
         correct: true
-  - id: a7-prediction-parity-tests-06
-    type: cloze
-    prompt: Comparing two runtimes on matched inputs tests prediction ______.
-    accept:
-      - parity
-      - agreement
-      - equivalence
-    explanation: The test checks agreement under explicit tolerances.
   - id: a7-prediction-parity-tests-07
     type: order
     prompt: Order a parity check.
@@ -76,16 +44,51 @@ items:
       - Collect aligned outputs
       - Check shape, finiteness and tolerance
     explanation: Inputs are frozen before outputs are collected, and outputs are collected before they are compared.
-  - id: a7-prediction-parity-tests-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def predictions_match(reference, observed, abs_tol, rel_tol):
-          from math import isclose, isfinite
-          return len(reference) == len(observed) and all(
-              isfinite(a) and isfinite(b) and isclose(a,b,abs_tol=abs_tol,rel_tol=rel_tol)
-              for a,b in zip(reference,observed))
-
-      print(predictions_match([1.0], [1.01], 0.001, 0.0))
-    answer: "False"
-    explanation: The gap is larger than the absolute tolerance.
+  - id: a7-endpoint-integration-fixtures-01
+    type: mcq
+    prompt: What can status 200 hide?
+    explanation: Transport success is not semantic correctness.
+    options:
+      - text: An incorrect decision or artifact version
+        why: Transport success is not semantic correctness.
+        correct: true
+      - text: Only client request failure
+        why: A 200 status means a reply arrived.
+      - text: A missing test fixture by definition
+        why: Fixture existence is separate.
+  - id: a7-endpoint-integration-fixtures-02
+    type: mcq
+    prompt: Why pin the artifact for integration tests?
+    explanation: A mutable model can change without code changes.
+    options:
+      - text: Expected behaviour should have a stable reference
+        why: A mutable model can change without code changes.
+        correct: true
+      - text: A version guarantees accuracy
+        why: The fixture still needs checks.
+      - text: It removes response validation
+        why: The contract still matters.
+  - id: a7-endpoint-integration-fixtures-03
+    type: mcq
+    prompt: What belongs in a negative endpoint case?
+    explanation: The service should reject it predictably.
+    options:
+      - text: Malformed input with a defined error
+        why: The service should reject it predictably.
+        correct: true
+      - text: Only one curated success
+        why: That does not test failures.
+      - text: A changing unlabelled production case
+        why: Expected behaviour should be controlled.
+  - id: a7-endpoint-integration-fixtures-04
+    type: mcq
+    prompt: What distinguishes an endpoint integration test from a unit test of a threshold?
+    explanation: It exercises their integration.
+    options:
+      - text: It observes several layers through their public contract
+        why: It exercises their integration.
+        correct: true
+      - text: It cannot use synthetic data
+        why: Fixtures can be synthetic.
+      - text: It need not check outcomes
+        why: It still needs assertions.

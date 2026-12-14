@@ -1,42 +1,48 @@
 ---
-title: Check probability quality and calibration
+title: Probability quality and paired comparisons
 module: a5
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Compute binary Brier score
-  - Read a reliability diagram with its sample counts
+  - Explain calibration and how it differs from ranking quality
+  - Read a reliability diagram together with its bin counts
+  - Judge a candidate by paired gains and regressions per slice, not only the net change
 goDeeper: sklearn-calibration-guide
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A well-calibrated score of 0.8 should correspond to roughly 80 percent positives among comparable predictions near 0.8. This differs from ranking quality. A monotonic score transformation can preserve ranking while changing how probabilities match frequencies.
+Before shipping, ask two more questions: can the scores be trusted as probabilities, and where exactly did
+a new model get better or worse?
 
-The <Term id="probability-quality" /> is the mean of squared errors on probabilities. It reflects calibration and other properties of predictive accuracy; use a reliability diagram to inspect calibration more directly. Plot mean predicted score against observed event frequency in bins, and include bin sizes. A sparse bin is uncertain. Bin boundaries should be explicit.
+## Are the probabilities honest?
 
-Fit any calibration transform on suitable development data or out-of-fold predictions, then evaluate on an independent split. Calibration can shift across populations and over time. This exercise assumes finite probabilities and fixed binary labels.
+A model is **calibrated** if, among cases it scores near 0.8, about 80% really are positive. That is
+separate from ranking: squashing every score towards 0.5 keeps the order but ruins the probabilities.
 
-## Worked example
+The Brier score, a measure of <Term id="probability-quality" />, is the average squared gap between
+predicted probability and outcome:
 
-The observed outcomes are one and zero.
+$$
+\text{Brier} = \frac{1}{n}\sum_{i=1}^{n} (p_i - y_i)^2
+$$
 
-```python
-def brier_score(rows):
-    if not rows:
-        return None
-    return sum((p-label)**2 for p,label in rows) / len(rows)
+where $p_i$ is the predicted probability for case $i$, $y_i$ its label (1 or 0) and $n$ the number of
+cases. Lower is better: predictions 0.8 and 0.3 for labels 1 and 0 give $(0.04 + 0.09)/2 = 0.065$.
 
-print(round(brier_score([(0.8,1),(0.3,0)]), 3))
-```
+To see calibration directly, draw a reliability diagram: group cases into score bins and plot each bin's
+average score against its observed positive rate, with bin sizes, since a sparse bin is unreliable. Fit
+any calibration fix on development data and check it on a separate split.
 
-```text title="Output"
-0.065
-```
+## Where did the new model change?
 
-Inspect probability quality and ranked decisions separately on the same target population.
+A <Term id="paired-slice-comparison" /> runs both models on the same cases, matched by ID. Each case
+improves, regresses or ties; cases missing a label or prediction are counted separately, not as ties. A net
+gain can hide serious regressions, so count gains and regressions within each slice (a subgroup such as
+web or app users) and look at the critical ones before rolling out.
 
-## Try it
+## Summary
 
-<CodeExercise id="a5-probability-quality-01" />
+- Calibration asks whether scores match observed frequencies; ranking only asks about order.
+- Brier score summarises probability error; reliability diagrams with counts show calibration.
+- Compare models case by case and slice by slice; a net gain can hide regressions.

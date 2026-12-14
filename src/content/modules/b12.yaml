@@ -4,7 +4,7 @@ title: "Reasoning and interpretability"
 order: 13
 prereqs: ["b11"]
 objectives:
-  - Evaluate reasoning samples at a fixed compute budget
-  - Construct an executable verifier for checkable tasks
-  - Implement integrated gradients and test completeness
-  - Design controlled interventions without overstating causal claims
+  - Judge self-consistency results against their sampling cost
+  - Explain what an executable verifier does and does not prove
+  - Explain integrated gradients, its baseline and completeness
+  - Judge feature interventions without overstating causal claims

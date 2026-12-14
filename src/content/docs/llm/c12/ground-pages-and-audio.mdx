@@ -1,43 +1,49 @@
 ---
-title: Ground answers in page regions and audio segments
+title: "Ground and evaluate multimodal answers"
 module: c12
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Preserve source and time offsets for extracted evidence
-  - Find a half-open transcript interval for a timestamp
+  - Explain how page regions and timestamps let a reader verify an answer against its source
+  - Interpret half-open time intervals and coordinate units
+  - Judge a multimodal system on clean and degraded slices, scoring extraction and answers separately
 goDeeper: clip-paper
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="timestamped-transcript" /> can be searched without sending the full recording to the model. Keep the original media ID with each segment. A question about a quote can cite the time range, while a question about layout can cite the original page and its bounding region. Retrieved text is easier to verify when the evidence links back to these coordinates.
+An answer about a recording or scan is only trustworthy if a reader can find its evidence, and only
+useful if it still works when the media is poor.
 
-Define coordinate conventions. Speech segments can use half-open intervals: start is included and end is excluded. This avoids assigning a shared boundary to two adjoining segments. OCR systems may represent boxes in pixels or normalised coordinates. Keep the page dimensions or units with the boxes, and track how rotation and resizing alter positions.
+## Point to the evidence
 
-Time or bounding-box metadata shows where to look; it does not confirm the transcript itself. Inspect the source when speech is unclear, columns are ambiguous or extraction confidence is low. A pipeline should abstain if the claim needs evidence the available media cannot support.
+A <Term id="timestamped-transcript" /> splits speech into segments, each with start and end times and
+the recording's id, so an answer can cite the exact time range of a quote. For a page, the citation is
+the page and a **bounding box** around the region.
 
-## Worked example
+Fix the conventions. Speech segments usually use **half-open** intervals, $[\text{start}, \text{end})$:
+the start is included, the end is not, so with segments $[0, 4)$ and $[4, 8)$ the moment 4 s belongs only
+to the second. Boxes can be in pixels or in coordinates scaled to 0..1, so store the unit and page size
+with them.
 
-At the shared boundary, the timestamp belongs only to the following segment.
+A timestamp or box shows where to look; it does not prove the extracted text is right. Check the source
+when in doubt, and abstain when the media cannot support the claim.
 
-```python
-def transcript_segment(segments, time):
-    for start, end, text in segments:
-        if start <= time < end:
-            return text
-    return None
+## Test on degraded media
 
-print(transcript_segment([(0, 4, "Agenda"), (4, 8, "Opening hours")], 4))
-```
+A <Term id="modality-slice" /> groups cases by input condition: clean images versus rotated, dark or
+cropped ones; clear audio versus quiet, noisy or overlapping speech. An overall score can hide a collapse on noisy audio.
+Pair each degraded file with its clean original, so the comparison isolates the quality change.
 
-```text title="Output"
-Opening hours
-```
+Score **extraction** separately from the **answer**. If OCR missed a time, the answer step never had a
+chance; if extraction was right but the answer cited the wrong row, the problem is in generation.
 
-Record coordinate units and source identity so a reader can reproduce the evidence lookup.
+Include cases where the right response is to abstain, and report outcomes separately: **supported**
+answers (backed by the cited evidence), **unsupported** answers and correct **abstentions**.
 
-## Try it
+## Summary
 
-<CodeExercise id="c12-ground-pages-and-audio-01" />
+- Cite a source id plus a time range or page region, with units, so answers can be checked.
+- Half-open intervals give each boundary moment to exactly one segment.
+- Evaluate by modality slice on paired clean and degraded media.
+- Score extraction and answers separately, and report unsupported answers and abstentions apart.

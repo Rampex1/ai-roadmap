@@ -1,10 +1,48 @@
 items:
-  - id: f5-information-theory-01
-    type: numeric
-    prompt: "What is the entropy, in **bits**, of a uniform distribution over 16 outcomes?"
-    answer: 4
-    tol: 0.0001
-    explanation: "Uniform over K outcomes has entropy log2(K) = log2(16) = 4 bits."
+  - id: f5-maximum-likelihood-02
+    type: mcq
+    prompt: "For 7 heads in 10 flips, $L(0.7) \\approx 0.0022$. What does this number mean?"
+    explanation: "The likelihood is the probability of the observed data (this exact sequence) if p were 0.7. It is not a probability about p."
+    options:
+      - text: If p were 0.7, this exact sequence of flips would have probability about 0.0022
+        correct: true
+        why: The likelihood is P(data | p), read as a function of p.
+      - text: The coin will land heads 0.22% of the time
+        why: That confuses the likelihood with p itself.
+      - text: The estimate 0.7 has an error of 0.0022
+        why: The likelihood value says nothing directly about the error.
+      - text: There is a 0.22% chance that p equals 0.7
+        why: The likelihood is not a probability distribution over p.
+  - id: f5-maximum-likelihood-03
+    type: multi
+    prompt: "Why do we minimise the negative log-likelihood instead of maximising the likelihood directly? Select all that apply."
+    explanation: "The log turns products into sums and avoids underflow; since ln is increasing, the optimum is unchanged; and the minus sign fits optimisers that minimise."
+    options:
+      - text: The product of many probabilities underflows to 0, while the sum of their logs does not
+        correct: true
+        why: Thousands of factors below 1 fall below the smallest float.
+      - text: The log changes which parameter is best, giving a better estimate
+        why: The maximiser is unchanged; the log only makes the computation easier.
+      - text: Optimisers are written to minimise, so we flip the sign
+        correct: true
+        why: Gradient descent minimises a loss.
+      - text: The log is increasing, so the best parameter is the same
+        correct: true
+        why: Maximising ln L and maximising L give the same answer.
+  - id: f5-maximum-likelihood-05
+    type: mcq
+    prompt: "Minimising mean squared error in regression is equivalent to maximum likelihood under which assumption about the targets?"
+    explanation: "The Gaussian NLL is squared error divided by 2σ² plus a constant, so MSE corresponds to normal noise with constant variance."
+    options:
+      - text: Each target is the model's prediction plus normally distributed noise with constant variance
+        correct: true
+        why: The Gaussian log-density contains exactly the squared error.
+      - text: The targets are 0 or 1
+        why: That leads to binary cross-entropy.
+      - text: There is no noise at all
+        why: With no noise the likelihood would not be defined this way; MSE assumes Gaussian noise.
+      - text: The noise is uniformly distributed
+        why: A uniform noise model does not give squared error.
   - id: f5-information-theory-02
     type: mcq
     prompt: "Which distribution over three outcomes has the **highest** entropy?"
@@ -19,15 +57,6 @@ items:
       - text: "[1/3, 1/3, 1/3]"
         correct: true
         why: The uniform distribution is the least predictable, with entropy log 3.
-  - id: f5-information-theory-03
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      p = np.array([0.5, 0.0, 0.5])
-      print(-np.sum(p * np.log2(p)))
-    answer: "nan"
-    explanation: "np.log2(0) is -inf and 0 × -inf is nan, which makes the whole sum nan. Skip zero probabilities (0 log 0 counts as 0) to get the correct 1.0 bit."
   - id: f5-information-theory-04
     type: numeric
     prompt: "A classifier gives probability 0.25 to the correct class of an example. What is the cross-entropy loss for this example, in nats?"
@@ -56,44 +85,6 @@ items:
       - text: It is infinite if q(x) = 0 for some x with p(x) > 0
         correct: true
         why: The term p log(p / 0) blows up.
-  - id: f5-information-theory-07
-    type: mcq
-    prompt: "For a single training example with a one-hot label, why does the cross-entropy reduce to $-\\log q_y$?"
-    explanation: "The one-hot p is 1 on the true class y and 0 elsewhere, so every term of -sum p_k log q_k vanishes except the one for class y."
-    options:
-      - text: It only applies to binary classification
-        why: It holds for any number of classes.
-      - text: The one-hot label is 0 for every class except the true one, so only that term survives
-        correct: true
-        why: Multiplying by 0 removes the other classes.
-      - text: Because the model's probabilities add up to 1
-        why: That is true but is not what removes the other terms.
-      - text: Because the log of the other probabilities is 0
-        why: The logs are negative; it is the zero label weights that remove them.
-  - id: f5-information-theory-08
-    type: mcq
-    prompt: "Your training log shows a loss of 0.693. In what unit is it most likely reported, and what does it equal?"
-    explanation: "Frameworks use natural logs, so losses are in nats; 0.693 = ln 2 nats, which is exactly 1 bit."
-    options:
-      - text: Nats; 0.693 nats is ln 2, which equals 1 bit
-        correct: true
-        why: Frameworks use the natural log, and dividing by ln 2 converts nats to bits.
-      - text: Bits; it equals 0.693 nats
-        why: Frameworks use natural logs, so the value is in nats.
-      - text: A percentage of examples wrong
-        why: Cross-entropy is not an error rate.
-      - text: It has no unit
-        why: Information has units set by the log base.
-  - id: f5-information-theory-09
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      probs = np.array([[0.2, 0.8], [0.6, 0.4], [0.5, 0.5]])
-      labels = np.array([1, 0, 1])
-      print(probs[np.arange(3), labels])
-    answer: "[0.8 0.6 0.5]"
-    explanation: "Fancy indexing picks row 0 column 1, row 1 column 0 and row 2 column 1: the probability each example gives to its true class."
   - id: f5-information-theory-10
     type: mcq
     prompt: "Model A puts probability 0.6 on the correct class; model B puts 0.01 on it. Roughly how do their cross-entropy losses compare for this example?"

@@ -23,18 +23,6 @@ items:
       - text: Raise a clear missing-key error
         why: The contract requires the field.
         correct: true
-  - id: a6-feature-interface-03
-    type: mcq
-    prompt: Why separate projection from I/O?
-    explanation: Pure logic can be reused.
-    options:
-      - text: The same transformation is testable in each entry point
-        why: Pure logic can be reused.
-        correct: true
-      - text: It removes the need for schemas
-        why: A transform still needs a contract.
-      - text: It automatically trains the model
-        why: Projection is preprocessing.
   - id: a6-feature-interface-04
     type: mcq
     prompt: Does equal width establish compatibility?
@@ -60,27 +48,6 @@ items:
         correct: true
       - text: Only the model accuracy
         why: Accuracy does not specify inputs.
-  - id: a6-feature-interface-06
-    type: cloze
-    prompt: Project fields using the declared ______ order.
-    accept:
-      - schema
-      - feature
-      - column
-      - field
-      - fields
-      - features
-      - columns
-    explanation: The contract supplies stable column order.
-  - id: a6-feature-interface-07
-    type: order
-    prompt: Order feature projection.
-    items:
-      - Read the versioned field list
-      - Validate input presence and types
-      - Project in declared order
-      - Pass the vector to inference
-    explanation: The model receives an already checked vector.
   - id: a6-feature-interface-08
     type: output
     prompt: What does this print?
@@ -91,3 +58,39 @@ items:
       print(feature_vector({"x":1,"y":2}, ["y","x"]))
     answer: "[2, 1]"
     explanation: The declared order puts y first.
+  - id: a6-frozen-preprocessing-01
+    type: mcq
+    prompt: Where do the scaler statistics come from?
+    explanation: Fit without inspecting held-out inputs.
+    options:
+      - text: The final test labels
+        why: That leaks evaluation information.
+      - text: Training data
+        why: Fit without inspecting held-out inputs.
+        correct: true
+      - text: Each single request
+        why: That changes numeric meaning.
+  - id: a6-frozen-preprocessing-03
+    type: mcq
+    prompt: Why keep the same scaler in serving?
+    explanation: A different scaler shifts model inputs.
+    options:
+      - text: Serving always has more rows
+        why: Requests can be single examples.
+      - text: Weights learned under its feature meaning
+        why: A different scaler shifts model inputs.
+        correct: true
+      - text: A scaler changes ground truth
+        why: Labels are separate.
+  - id: a6-frozen-preprocessing-04
+    type: mcq
+    prompt: How can you compare feature paths?
+    explanation: Compare their resulting features.
+    options:
+      - text: Run shared golden inputs through both
+        why: Compare their resulting features.
+        correct: true
+      - text: Check only endpoint availability
+        why: A response can still be wrong.
+      - text: Compare only model file names
+        why: Names do not validate transform parity.

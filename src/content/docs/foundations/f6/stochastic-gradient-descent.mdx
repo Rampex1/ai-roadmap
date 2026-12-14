@@ -2,24 +2,21 @@
 title: "Stochastic and mini-batch gradient descent"
 module: f6
 order: 3
-estMinutes: 15
+estMinutes: 4
 objectives:
   - "Explain why a mini-batch gradient is a noisy but unbiased estimate of the full gradient"
-  - "Split shuffled data into mini-batches for each epoch with a seeded random generator"
+  - "Count the steps in an epoch and read a shuffled mini-batch training loop"
   - "Describe how batch size trades gradient noise against the cost of each step"
 goDeeper: ruder-gradient-descent
 ---
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-Every gradient in the last lesson was exact: to take one step we looked at *all* the data. For the four
-points of F4 that was free. For a million images it means a million forward and backward passes per
-step, and training needs many thousands of steps. This lesson shows the trick that makes training on
-large datasets possible: estimate the gradient from a small random sample.
+Every gradient so far used *all* the data: for a million images, a million passes per step, over
+thousands of steps. The fix: estimate the gradient from a small random sample.
 
 ## The loss is an average
 
-Almost every training loss is an average of per-example losses:
+Almost every training loss averages per-example losses, so its gradient averages per-example gradients:
 
 $$
 L(\boldsymbol{\theta}) = \frac{1}{n}\sum_{i=1}^{n} \ell_i(\boldsymbol{\theta}),
@@ -27,37 +24,25 @@ L(\boldsymbol{\theta}) = \frac{1}{n}\sum_{i=1}^{n} \ell_i(\boldsymbol{\theta}),
 \nabla L(\boldsymbol{\theta}) = \frac{1}{n}\sum_{i=1}^{n} \nabla \ell_i(\boldsymbol{\theta})
 $$
 
-where $\ell_i$ is the loss on example $i$ alone, for example $(w x_i + b - y_i)^2$. The gradient of an
-average is the average of the gradients (the sum rule from F4). So the full gradient is the *mean* of
-$n$ per-example gradients, and a mean can be estimated from a sample.
+Here $n$ is the number of examples and $\ell_i$ the loss on example $i$ alone. A mean can be estimated
+from a sample.
 
 ## Mini-batches
 
-Pick a random subset $B$ of the examples, called a <Term id="mini-batch" />, of size $|B|$, and use
-
-$$
-\mathbf{g}_B = \frac{1}{|B|}\sum_{i \in B} \nabla \ell_i(\boldsymbol{\theta})
-$$
-
-in place of $\nabla L$. The update is unchanged: $\boldsymbol{\theta} \leftarrow \boldsymbol{\theta} - \eta\,\mathbf{g}_B$.
-
-Three names for three batch sizes:
+Average the gradients over a random subset $B$ of the examples, a <Term id="mini-batch" />, and step
+with that.
 
 | Name | Batch size | Gradient per step |
 |---|---|---|
-| (Full-)batch gradient descent | $n$, all the data | Exact, expensive |
+| (Full-)batch gradient descent | all $n$ | Exact, expensive |
 | <Term id="stochastic-gradient-descent" text="Stochastic gradient descent (SGD)" /> | 1 | Very noisy, very cheap |
 | Mini-batch gradient descent | typically 16 to a few thousand | In between |
 
-In practice almost everyone uses mini-batches and still calls it "SGD"; libraries do the same.
+Everyone uses mini-batches and still calls it "SGD", libraries included.
 
-Because the batch is chosen at random, $\mathbf{g}_B$ is right *on average*: its expected value is the
-full gradient (it is **unbiased**). Any single batch is off by some random error, and the error shrinks
-as the batch grows. Its spread (standard deviation) falls roughly like $1/\sqrt{|B|}$, so a batch 100
-times bigger is only about 10 times less noisy.
-
-Let's measure it. Generate 1,000 points from $y = 3x + 2$ plus noise, and compare the full $\partial L/\partial w$
-at $w = b = 0$ with estimates from 2,000 random batches of each size:
+A random batch's gradient is right *on average* (**unbiased**), but any single batch is off by a random
+error whose spread falls roughly like $1/\sqrt{|B|}$, where $|B|$ is the batch size: 100 times bigger is
+only 10 times less noisy. Measured on 1,000 points from $y = 3x + 2$ plus noise:
 
 ```python
 import numpy as np
@@ -85,24 +70,15 @@ batch  10: mean dw -2.110, std 0.936
 batch 100: mean dw -2.079, std 0.279
 ```
 
-All three batch sizes are right on average (about $-2.08$). The noise drops by about $\sqrt{10} \approx 3.2$
-each time the batch grows tenfold: $2.94 \to 0.94 \to 0.28$. A single example's gradient can even have
-the wrong sign, but a batch of 100 is already a decent compass.
+All are right on average; the noise drops about threefold per tenfold batch. One example can even point
+the wrong way; a batch of 100 is a decent compass.
 
 ## Epochs and shuffling
 
-An <Term id="epoch" /> is one pass through the whole training set. The standard recipe:
-
-1. At the start of each epoch, shuffle the order of the examples.
-2. Cut the shuffled order into consecutive batches of size $B$. The last batch may be smaller.
-3. Take one update per batch.
-
-With $n$ examples, one epoch has $\lceil n / B \rceil$ steps: 1,000 examples with $B = 32$ give 32
-steps (31 full batches and one of 8). Shuffling without replacement, rather than drawing batches
-independently, guarantees every example is used exactly once per epoch.
-
-Shuffle with a seeded `np.random.Generator` from [F2](/foundations/f2/reshape-and-random/), so a run
-can be repeated exactly. `rng.permutation(n)` returns the numbers $0, \dots, n-1$ in random order:
+An <Term id="epoch" /> is one pass through the training set: shuffle, cut into batches of size $B$ (the
+last may be smaller) and take one step per batch. So one epoch has
+$\lceil n / B \rceil$ steps (round up): 1,000 examples with $B = 32$ give 32 steps. A seeded generator
+makes the run repeatable:
 
 ```python
 rng = np.random.default_rng(1)
@@ -125,43 +101,28 @@ epoch 4: loss 0.2630  w 2.997  b 2.006
 epoch 5: loss 0.2634  w 2.964  b 1.982
 ```
 
-The exact least-squares answer has loss $0.2629$ with $w \approx 2.995$, $b \approx 1.994$. After a single
-epoch, 32 cheap steps, SGD is already close. But look at epochs 4 and 5: the loss went *up* slightly,
-and $w$ and $b$ keep wandering around the answer instead of settling on it.
+The exact best fit has loss $0.2629$. SGD is close after one epoch, but then wobbles around the answer
+instead of settling.
 
 ## Noise: the price and the bonus
 
-With a constant learning rate, mini-batch SGD does not converge to the exact minimum. Near the minimum
-the true gradient is almost zero, but each batch's gradient is not, so every step kicks the parameters
-by a random amount proportional to $\eta$. The parameters end up jittering in a small cloud around the
-minimum. Two common remedies:
+Near the minimum the true gradient is almost zero but each batch's is not, so with a constant learning
+rate the parameters keep getting kicked and jitter around the minimum. Remedies: **shrink the learning
+rate over time** ([lesson 5](/foundations/f6/practical-optimisation/)) or **use larger batches**.
 
-- **Shrink the learning rate over time** (a schedule, [lesson 5](/foundations/f6/practical-optimisation/)),
-  so the kicks get smaller.
-- **Use larger batches** near the end, so each gradient is less noisy.
-
-The noise is not only a cost. On non-convex losses the random kicks can help the parameters leave
-saddle points and shallow valleys that would trap exact gradient descent, and there is evidence that
-the noise can steer training towards solutions that generalise better. This is still debated, so treat
-it as intuition rather than law.
+The noise also helps: on non-convex losses the kicks can knock the parameters out of saddles and shallow
+valleys, and may steer training towards solutions that generalise better (treat that as intuition).
 
 :::tip[Choosing a batch size]
-Bigger batches give better gradient estimates but cost more per step, and on a GPU a batch of 64 often
-costs barely more time than a batch of 1, because the examples are processed in parallel. Common
-defaults are 32 to 256 for small models, limited in practice by memory. If you change the batch size a
-lot, re-tune the learning rate too.
+Bigger batches give better gradients but cost more per step, though on a GPU a batch of 64 often costs
+barely more time than 1. Common defaults are 32 to 256, limited by memory. Change the batch size a lot
+and you must re-tune the learning rate.
 :::
-
-## Try it
-
-<CodeExercise id="f6-stochastic-gradient-descent-01" />
 
 ## Summary
 
-- A loss that averages per-example losses has a gradient that averages per-example gradients.
-- A mini-batch gradient is an unbiased but noisy estimate of it. The noise shrinks like
-  $1/\sqrt{|B|}$.
-- One epoch = one pass over shuffled data = $\lceil n / B \rceil$ steps. Shuffle every epoch with a
-  seeded generator.
-- With a constant learning rate SGD jitters around the minimum; decay the learning rate to settle. The
-  noise can also help on non-convex losses.
+- The full gradient is an average of per-example gradients; a mini-batch estimates it without bias.
+- The noise shrinks like $1/\sqrt{|B|}$, so bigger batches help, with diminishing returns.
+- One epoch = one pass over shuffled data = $\lceil n / B \rceil$ steps.
+- With a constant learning rate SGD jitters around the minimum; decay the rate to settle. The noise can
+  help on non-convex losses.

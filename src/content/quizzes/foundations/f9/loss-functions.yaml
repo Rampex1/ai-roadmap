@@ -69,17 +69,6 @@ items:
         why: That forgets to subtract the one-hot label.
       - text: "(0, −0.8, 0)"
         why: Every logit gets a gradient, not only the true class.
-  - id: f9-loss-functions-08
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      logp = np.array([[-0.1, -2.0, -3.0],
-                       [-1.5, -0.5, -2.5]])
-      y = np.array([2, 1])
-      print(logp[np.arange(2), y])
-    answer: "[-3.  -0.5]"
-    explanation: "Row 0 column 2 is −3.0 and row 1 column 1 is −0.5: one entry per row, the log-probability of each true class."
   - id: f9-loss-functions-09
     type: multi
     prompt: "Which statements about softmax and cross-entropy are true? Select all that apply."
@@ -96,8 +85,3 @@ items:
       - text: Cross-entropy has no upper limit for a confident wrong prediction
         correct: true
         why: As p_y approaches 0, −log p_y goes to infinity.
-  - id: f9-loss-functions-10
-    type: cloze
-    prompt: "The trick $\\log\\sum_c e^{z_c} = m + \\log\\sum_c e^{z_c - m}$, with $m$ the largest $z_c$, is called the log-______-exp trick."
-    accept: [ "sum" ]
-    explanation: "Log-sum-exp: pull out the largest term so the exponentials cannot overflow."

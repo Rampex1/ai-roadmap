@@ -5,7 +5,7 @@ import { parse } from 'yaml';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 const KEY = 'airoadmap:v1';
-const LESSON = '/foundations/f0/welcome/';
+const LESSON = '/foundations/f0/how-to-learn/';
 const ALL = `${LESSON}?quiz=all`;
 const CHECK = '/foundations/f0/check/';
 
@@ -18,7 +18,7 @@ const items: Item[] = (readdirSync(QUIZ_DIR, { recursive: true }) as string[])
   .filter((f) => /\.ya?ml$/.test(f))
   .flatMap((f) => parse(readFileSync(join(QUIZ_DIR, f), 'utf8')).items as Item[]);
 const byId = new Map(items.map((i) => [i.id, i]));
-const MCQ = items.find((i) => i.id.startsWith('f0-welcome') && i.type === 'mcq')!;
+const MCQ = items.find((i) => i.id.startsWith('f0-how-to-learn') && i.type === 'mcq')!;
 const OUTPUT = items.find((i) => i.id.startsWith('f1-first-program') && i.type === 'output')!;
 
 function plain(md: string): string {
@@ -219,19 +219,15 @@ test.describe('mastery check', () => {
     expect((await readState(page)).mastery.f0.attempts).toBe(1);
   });
 
-  test('passing marks the module lessons done, and the module page shows lessons and practice as done', async ({ page }) => {
+  test('passing marks the module lessons done, and the module page shows lessons and the check as done', async ({ page }) => {
     await fresh(page, CHECK);
     await answerAllRendered(page, true);
-    await expect.poll(async () => (await readState(page))?.lessons?.['foundations/f0/welcome']?.done).toBe(true);
-    await page.goto('/foundations/f0/homework/');
-    await page.getByRole('button', { name: 'Mark complete' }).click();
-    await expect(page.locator('[data-project-status]')).toContainText(/passed/i);
+    await expect.poll(async () => (await readState(page))?.lessons?.['foundations/f0/how-to-learn']?.done).toBe(true);
     await page.goto('/foundations/f0/');
     const lessons = page.locator('[data-track-lesson]');
     expect(await lessons.count()).toBeGreaterThan(0);
     await expect(page.locator('[data-track-lesson]:not([data-done])')).toHaveCount(0);
     await expect(page.locator('[data-track-check="f0"]')).toHaveAttribute('data-done', '');
-    await expect(page.locator('[data-track-project]')).toHaveAttribute('data-done', '');
   });
 
   test('answering every item wrongly fails and links back to the weak lesson', async ({ page }) => {
@@ -253,7 +249,7 @@ test.describe('mastery check', () => {
     }, KEY);
     await page.reload();
     await expect(page.locator('[data-track-lesson]:not([data-done])')).toHaveCount(0);
-    await expect.poll(async () => Object.keys((await readState(page)).lessons).length).toBe(6);
+    await expect.poll(async () => Object.keys((await readState(page)).lessons).length).toBe(3);
   });
 
   test('module overview links to the mastery check', async ({ page }) => {

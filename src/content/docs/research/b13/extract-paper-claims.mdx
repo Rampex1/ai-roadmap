@@ -1,42 +1,50 @@
 ---
-title: Read a paper as a set of testable claims
+title: "Reading a paper: claims, evidence and protocol"
 module: b13
 order: 1
-estMinutes: 8
+estMinutes: 3
 objectives:
-  - Separate a paper claim from motivation
-  - Locate evidence under the claim’s precise scope
+  - "Restate a paper's claim precisely, with its task, metric, comparator, split and conditions"
+  - "Check whether a table or figure actually matches the scope of the claim it supports"
+  - "Judge whether a paper reports enough of its protocol to be rerun"
 goDeeper: neurips-paper-checklist
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-Start with the task and the claimed improvement. Write down the metric, comparator, population and conditions. An accuracy improvement on one benchmark does not establish improvement on every dataset or runtime. Track which claims describe observations, which are theoretical and which are hypotheses about causes.
+A paper is a set of claims backed, or not, by evidence. Reading one well means pinning each claim down,
+finding the result that supports it, and asking whether the setup is described well enough to run again.
+That decides whether the result can be trusted and built on.
 
-For each empirical claim, build a <Term id="extract-paper-claims" />. Record the table, figure or logged run, along with the relevant split and training budget. Read the caption and settings before comparing numbers. A chart may combine different compute budgets or show only a chosen subset of runs.
+## Pin down the claim
 
-The fixture matches the requested task, split and metric exactly and returns only evidence whose comparator also matches. It does not judge whether the evidence is strong enough, or whether the claimed comparison is statistically precise.
+Separate claims from motivation, and write each empirical claim precisely: the task, the metric, the
+comparator (the baseline it beats), the data split and the conditions, such as model size and training
+budget. "Our method improves accuracy" becomes "on benchmark X's test split, method A beats baseline B in
+accuracy at the same training budget". The comparator matters because improvement is always relative,
+and a gain on one benchmark does not show a gain everywhere. Also sort claims by kind: measured
+observations, proved results, and hypotheses about *why*, which are often the least supported.
 
-## Worked example
+## Map each claim to its evidence
 
-The synthetic record matches all four dimensions.
+A <Term id="extract-paper-claims" /> links each claim to the table, figure or run that supports it, and
+checks that the scope matches: same task, split, metric and comparator. A training-set number cannot
+stand in for a test result. Read captions and settings before comparing numbers, because a chart may mix
+compute budgets, show a chosen subset of runs or aggregate differently than you assume. A scope match
+shows the evidence is about the claim, not that it is strong: also look at how many runs there were and
+how uncertain the numbers are.
 
-```python
-def evidence_ids(rows,claim):
-    fields=("task","split","metric","baseline")
-    return [row["id"] for row in rows
-            if all(field in row and field in claim and row[field]==claim[field] for field in fields)]
+## Could it be rerun?
 
-print(evidence_ids([{"id":"r1","task":"classify","split":"test","metric":"acc","baseline":"linear"}], {"task":"classify","split":"test","metric":"acc","baseline":"linear"}))
-```
+A <Term id="record-a-reproduction-protocol" /> lists what a rerun needs: data version and splits,
+preprocessing, model code, hyperparameters, random seeds, compute budget, the evaluation script and its
+version (a changed scorer can move the headline number), and the exact command. When details are missing
+from the text, look in the appendix and released code. If text and code disagree, a reproduction should
+record which it followed rather than quietly picking whichever works better. Missing details are a reason
+for caution, not proof of error.
 
-```text title="Output"
-['r1']
-```
+## Summary
 
-Write the exact claim and evidence pointer next to each planned reproduction target.
-
-## Try it
-
-<CodeExercise id="b13-extract-paper-claims-01" />
+- State each claim with its task, metric, comparator, split and conditions.
+- Check the supporting evidence matches that scope, and read its caption and settings.
+- A full protocol, including the scorer version, is what makes a result rerunnable.

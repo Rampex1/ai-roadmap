@@ -1,4 +1,28 @@
 items:
+  - id: f3-eigenvectors-06
+    type: mcq
+    prompt: "A matrix has eigenvalues 0.5 and 2. You start from a random vector and multiply by the matrix 50 times. What happens?"
+    explanation: "The component along the eigenvalue-2 eigenvector grows like $2^{50}$ while the other shrinks like $0.5^{50}$. The result is huge and points along the eigenvalue-2 eigenvector."
+    options:
+      - text: It becomes huge and points along the eigenvector with eigenvalue 2
+        correct: true
+        why: The largest eigenvalue dominates repeated multiplication.
+      - text: It shrinks to zero
+        why: Only if every eigenvalue has absolute value below 1.
+      - text: It stays about the same length, because 0.5 times 2 is 1
+        why: The two components evolve separately; they do not cancel.
+  - id: f3-eigenvectors-10
+    type: mcq
+    prompt: "For the covariance matrix of a dataset, what does its eigenvector with the largest eigenvalue represent?"
+    explanation: "The covariance matrix's top eigenvector is the direction along which the data varies most, and the eigenvalue is the variance along it. This is the first principal component."
+    options:
+      - text: The data point farthest from the origin
+        why: Eigenvectors are directions, not data points.
+      - text: The mean of the data
+        why: The mean is subtracted before computing the covariance.
+      - text: The direction in which the data spreads out the most
+        correct: true
+        why: Its eigenvalue is the variance along that direction.
   - id: f3-svd-and-pca-01
     type: mcq
     prompt: "Which description of the SVD $A = U\\Sigma V^\\top$ is correct?"
@@ -11,21 +35,6 @@ items:
         why: The SVD exists for every matrix, of any shape.
       - text: Sigma holds the eigenvectors of A
         why: Sigma is diagonal and holds the singular values, which are never negative.
-  - id: f3-svd-and-pca-02
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      U, s, Vt = np.linalg.svd(np.zeros((6, 4)) + 1.0, full_matrices=False)
-      print(U.shape, s.shape, Vt.shape)
-    answer: "(6, 4) (4,) (4, 4)"
-    explanation: "With `full_matrices=False`, a $6 \\times 4$ matrix gives $U$ of shape $(6, 4)$, 4 singular values as a 1-D array, and $V^\\top$ of shape $(4, 4)$."
-  - id: f3-svd-and-pca-03
-    type: numeric
-    prompt: "A matrix has singular values 6, 3, 2 and 1. What fraction of the total energy $\\sum\\sigma_i^2$ does the best rank-1 approximation keep? Answer as a decimal."
-    answer: 0.72
-    tol: 0.005
-    explanation: "$\\sigma_1^2 / \\sum\\sigma_i^2 = 36 / (36 + 9 + 4 + 1) = 36/50 = 0.72$."
   - id: f3-svd-and-pca-04
     type: order
     prompt: "Put the steps of PCA via the SVD in order."
@@ -62,12 +71,6 @@ items:
       - text: Your projected values on that component will be the negatives of scikit-learn's
         correct: true
         why: Dotting with -v negates every coordinate.
-  - id: f3-svd-and-pca-07
-    type: numeric
-    prompt: "A centred data matrix with $N = 101$ rows has a top singular value $\\sigma_1 = 20$. What is the variance along the first principal component?"
-    answer: 4
-    tol: 1e-9
-    explanation: "Variance along component $i$ is $\\sigma_i^2 / (N - 1) = 400 / 100 = 4$."
   - id: f3-svd-and-pca-08
     type: mcq
     prompt: "A dataset has income in dollars (values around 50,000) and age in years (around 40). You run PCA without scaling. What is the likely result?"
@@ -80,20 +83,13 @@ items:
         why: Age has far smaller variance in these units.
       - text: Units do not matter to PCA
         why: Variance depends on units, so PCA does too.
-  - id: f3-svd-and-pca-09
-    type: mcq
-    prompt: "The right singular vectors of $X_c$ (the rows of $V^\\top$) are the same as which of these?"
-    explanation: "$X_c^\\top X_c = V\\Sigma^2V^\\top$, so the right singular vectors are eigenvectors of $X_c^\\top X_c$, which is $(N-1)$ times the covariance matrix."
-    options:
-      - text: The eigenvectors of the covariance matrix
-        correct: true
-        why: Both are directions of greatest variance.
-      - text: The columns of the identity matrix
-        why: Only if the features were already uncorrelated and sorted by variance.
-      - text: The rows of the data matrix
-        why: Singular vectors are new directions, not data points.
-  - id: f3-svd-and-pca-10
-    type: cloze
-    prompt: "Keeping only the top $k$ singular values of $A$ gives the best possible rank-____ approximation of $A$."
-    accept: [ "k" ]
-    explanation: "Truncating the SVD to $k$ terms gives the closest rank-$k$ matrix (the Eckart–Young theorem)."
+  - id: f3-svd-and-pca-11
+    type: output
+    prompt: "A dataset has 50 examples and 6 features. What does this print?"
+    code: |
+      import numpy as np
+      from sklearn.decomposition import PCA
+      X = np.random.default_rng(0).normal(size=(50, 6))
+      print(PCA(n_components=2).fit_transform(X).shape)
+    answer: "(50, 2)"
+    explanation: "PCA keeps one row per example but describes each with only 2 numbers: its coordinates along the top 2 principal components."

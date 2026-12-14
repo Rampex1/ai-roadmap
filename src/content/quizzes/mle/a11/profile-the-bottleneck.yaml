@@ -1,7 +1,7 @@
 items:
   - id: a11-profile-the-bottleneck-01
     type: mcq
-    prompt: What limits the example’s maximum speedup?
+    prompt: "In the lesson's 100 ms step, only the 40 ms GPU stage is sped up. What limits the maximum speedup?"
     explanation: It remains even if the other work disappears.
     options:
       - text: The 60 ms unchanged stage
@@ -35,58 +35,57 @@ items:
         why: Consistent units cancel.
       - text: When improved time is nonzero
         why: That is a normal input.
-  - id: a11-profile-the-bottleneck-04
+  - id: a11-average-distributed-gradients-01
     type: mcq
-    prompt: Why measure after warm-up?
-    explanation: Compilation and caching can distort early runs.
+    prompt: When is the plain average of the workers' mean gradients the correct combined gradient?
+    explanation: The workers then represent equal numbers of examples.
     options:
-      - text: Startup effects can differ from steady-state performance
-        why: Compilation and caching can distort early runs.
+      - text: Whenever workers have the same hardware
+        why: Hardware does not set sample counts.
+      - text: When local batch sizes are equal
+        why: The workers then represent equal numbers of examples.
         correct: true
-      - text: To remove the need to document hardware
-        why: Hardware still matters.
-      - text: To ensure launch time equals wall time
-        why: Device work can remain asynchronous.
-  - id: a11-profile-the-bottleneck-05
-    type: multi
-    prompt: Which belong in a performance report?
-    explanation: Results depend on the work processed. These make the comparison interpretable.
+      - text: Only when gradients are all positive
+        why: Signs do not determine weights.
+  - id: a11-average-distributed-gradients-02
+    type: mcq
+    prompt: How many examples contribute to one update when each of two workers processes four distinct examples per accumulation step and the update follows three full steps?
+    explanation: Multiply the three counts under the stated assumptions.
     options:
-      - text: The workload and batch size
-        why: Results depend on the work processed.
+      - text: 24 examples
+        why: Multiply the three counts under the stated assumptions.
         correct: true
-      - text: Timing scope and hardware
-        why: These make the comparison interpretable.
+      - text: 8 examples
+        why: That omits accumulation.
+      - text: 12 examples
+        why: That omits the worker count.
+  - id: a11-average-distributed-gradients-03
+    type: mcq
+    prompt: Why can throughput scale sublinearly?
+    explanation: Workers can wait for communication and slower ranks.
+    options:
+      - text: More workers guarantee faster iteration
+        why: Training may be bottlenecked elsewhere.
+      - text: All ranks have no communication
+        why: Correct synchronised updates involve a reduction.
+      - text: Synchronisation and stragglers add overhead
+        why: Workers can wait for communication and slower ranks.
         correct: true
-      - text: Only a percentage without a baseline
-        why: A relative number needs a reference.
-  - id: a11-profile-the-bottleneck-06
-    type: cloze
-    prompt: The unchanged portion limits speedup according to ______ law.
-    accept:
-      - amdahl
-      - amdahls
-      - amdahl’s
-      - amdahl's
-    explanation: The unchanged portion bounds total improvement.
-  - id: a11-profile-the-bottleneck-07
-    type: order
-    prompt: Order a bottleneck investigation.
-    items:
-      - Define the representative workload
-      - Measure stage and whole-run timings
-      - Optimise the measured bottleneck
-      - Rerun the same whole-workload comparison
-    explanation: Measurements determine which stage to optimise.
-  - id: a11-profile-the-bottleneck-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def serial_speedup(unchanged_ms, improved_ms, factor):
-          if unchanged_ms < 0 or improved_ms < 0 or unchanged_ms + improved_ms == 0 or factor <= 0:
-              raise ValueError("invalid timing or speed factor")
-          return (unchanged_ms + improved_ms) / (unchanged_ms + improved_ms / factor)
-
-      print(serial_speedup(10, 10, 5))
-    answer: "1.6666666666666667"
-    explanation: Old time is 20 and revised time is 12; Python prints their ratio.
+  - id: a11-average-distributed-gradients-04
+    type: mcq
+    prompt: What should be checked for a partial batch?
+    explanation: Unequal means can otherwise be misweighted.
+    options:
+      - text: The per-rank counts and reduction semantics
+        why: Unequal means can otherwise be misweighted.
+        correct: true
+      - text: Only the file names
+        why: They do not identify counts.
+      - text: Only the validation labels
+        why: The question concerns gradient aggregation.
+  - id: a11-profile-the-bottleneck-09
+    type: numeric
+    prompt: "A training step takes 50 ms: 30 ms loading data and 20 ms of GPU compute, one after the other. You make the GPU compute 4 times faster. What is the overall speedup? (Two decimal places.)"
+    answer: 1.43
+    tol: 0.01
+    explanation: "The new step takes 30 + 20/4 = 35 ms, so the speedup is 50/35, about 1.43. Data loading now dominates."

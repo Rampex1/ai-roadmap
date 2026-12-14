@@ -4,6 +4,7 @@ title: "Optimisation"
 order: 7
 prereqs: ["f4"]
 objectives:
-  - "Derive and implement gradient descent"
-  - "Explain learning rate, convexity and local minima"
-  - "Use stochastic and mini-batch gradient descent"
+  - "Explain how gradient descent moves through a loss landscape, and what convexity and local minima mean"
+  - "Recognise a learning rate that is too small, about right or diverging"
+  - "Explain why mini-batch SGD, momentum and Adam are used, and choose a sensible default"
+  - "Apply practical habits: feature scaling, learning-rate sweeps and stopping rules"

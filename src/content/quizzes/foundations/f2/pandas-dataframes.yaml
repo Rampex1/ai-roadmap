@@ -1,13 +1,4 @@
 items:
-  - id: f2-pandas-dataframes-01
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import pandas as pd
-      df = pd.DataFrame({"a": [1, 2, 3], "b": [4, 5, 6]})
-      print(df.shape)
-    answer: "(3, 2)"
-    explanation: "Each list becomes a column, so there are 3 rows and 2 columns."
   - id: f2-pandas-dataframes-02
     type: mcq
     prompt: "What type is `df[\"price\"]` for a DataFrame `df`?"
@@ -60,16 +51,6 @@ items:
       print(df["n"].tolist())
     answer: "[3, 1, 2]"
     explanation: "sort_values returns a new sorted DataFrame and leaves df unchanged. The result was thrown away; write df = df.sort_values(\"n\") to keep it."
-  - id: f2-pandas-dataframes-07
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import pandas as pd
-      df = pd.DataFrame({"w": [2, 4], "h": [3, 5]})
-      df["area"] = df["w"] * df["h"]
-      print(df["area"].tolist())
-    answer: "[6, 20]"
-    explanation: "Column arithmetic is vectorised and pairs up rows: 2 × 3 and 4 × 5."
   - id: f2-pandas-dataframes-08
     type: multi
     prompt: "You load a CSV and `df.dtypes` shows the `price` column as `str` instead of a number type. What could explain it?"

@@ -47,49 +47,51 @@ items:
         why: The workflow is still different.
       - text: Treat the data as automatically immutable
         why: Inputs may be transformed differently.
-  - id: b13-check-reproduction-comparability-05
-    type: multi
-    prompt: Which comparisons should be explicit?
-    explanation: They affect the sampled cases. Different definitions change meaning.
+  - id: b13-check-reproduction-comparability-09
+    type: mcq
+    prompt: "A reproduction report averages the absolute gaps between its runs and the paper's numbers and gets 1.5 points. What does this summary hide?"
+    explanation: Absolute gaps drop the sign, so you cannot tell whether the reproduction tends to score above or below the original. Signed differences (repeat minus reference) keep that direction.
     options:
-      - text: Data and split versions
-        why: They affect the sampled cases.
+      - text: Whether the reproduced runs scored above or below the original
+        why: Taking absolute values throws away the direction of each gap.
         correct: true
-      - text: Objective and metric versions
-        why: Different definitions change meaning.
+      - text: The size of the typical gap
+        why: The mean absolute gap does describe size; it is the direction that is lost.
+      - text: Nothing, because absolute gaps are the recommended summary
+        why: Signed differences are preferred because they keep the direction.
+  - id: b13-summarize-reproduction-discrepancies-02
+    type: mcq
+    prompt: What should happen when a pair is missing?
+    explanation: It is not evidence of agreement or difference.
+    options:
+      - text: Count it as incomplete
+        why: It is not evidence of agreement or difference.
         correct: true
-      - text: Only the names of report authors
-        why: This does not identify settings.
-  - id: b13-check-reproduction-comparability-06
-    type: cloze
-    prompt: A known changed setting is a protocol ______.
-    accept:
-      - deviation
-      - difference
-      - change
-      - mismatch
-    explanation: It limits which original claims are directly comparable.
-  - id: b13-check-reproduction-comparability-07
-    type: order
-    prompt: Order a comparability review.
-    items:
-      - List the source controls and collect the corresponding run settings
-      - Compare the two records to classify gaps and differences
-      - Use the classified differences to bound the comparison claim
-    explanation: The claim must follow the verified scope.
-  - id: b13-check-reproduction-comparability-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def protocol_differences(original,repeat,fields):
-          missing,changed=[],[]
-          for field in fields:
-              if field not in original or field not in repeat or original[field] is None or repeat[field] is None:
-                  missing.append(field)
-              elif original[field]!=repeat[field]:
-                  changed.append(field)
-          return missing,changed
-
-      print(protocol_differences({"k": 0}, {"k": 0}, ["k"]))
-    answer: ([], [])
-    explanation: Explicit zeros are present and equal.
+      - text: Discard it without reporting coverage
+        why: That hides failures.
+      - text: Treat it as a zero discrepancy
+        why: That would invent a comparison.
+  - id: b13-summarize-reproduction-discrepancies-03
+    type: mcq
+    prompt: Does an observed min/max range give a confidence interval?
+    explanation: An uncertainty interval requires a method and assumptions.
+    options:
+      - text: No, it describes observed differences
+        why: An uncertainty interval requires a method and assumptions.
+        correct: true
+      - text: Yes for every sample size
+        why: Observed extremes are not a calibrated interval.
+      - text: Only if all differences are positive
+        why: Signs do not establish coverage.
+  - id: b13-summarize-reproduction-discrepancies-04
+    type: mcq
+    prompt: Why match experimental units?
+    explanation: Correspondence supports a paired comparison.
+    options:
+      - text: It guarantees equal measurements
+        why: Matched units can still differ.
+      - text: It can control variation shared by reference and repeat
+        why: Correspondence supports a paired comparison.
+        correct: true
+      - text: It eliminates all measurement noise
+        why: Noise can remain.

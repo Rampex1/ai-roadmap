@@ -1,75 +1,30 @@
 ---
-title: "Array maths and broadcasting"
+title: "Broadcasting and aggregating along an axis"
 module: f2
 order: 3
-estMinutes: 16
+estMinutes: 5
 objectives:
-  - "Apply universal functions such as np.sqrt, np.exp and np.log to whole arrays"
   - "Predict the result shape of an operation using the broadcasting rules, or say why it fails"
-  - "Standardise the columns of a 2D array by broadcasting a row of means and standard deviations"
+  - "Say which axis an aggregation collapses and predict the result's shape"
+  - "Read the standardising, accuracy and keepdims lines that appear in ML code"
 goDeeper: numpy-broadcasting
 ---
 import Term from '@/components/Term.astro';
 import Figure from '@/components/Figure.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 import broadcastingImg from '@/assets/diagrams/f2-broadcasting.svg';
+import axesImg from '@/assets/diagrams/f2-axes.svg';
 
-You can already add two arrays of the same shape. This lesson covers the rest of everyday array
-maths: functions that work on every element, and **broadcasting**, NumPy's rule for combining arrays
-of *different* shapes. Broadcasting sounds technical, but it is behind a large share of all
-machine-learning code, so it is worth getting really comfortable with.
+Two ideas explain most one-line NumPy in ML code: **broadcasting**, for combining arrays of different
+shapes, and **aggregating along an axis**, for one number per column or per row.
 
-## Universal functions
+## Functions on every element
 
-The `math` module from F1 works on one number at a time. NumPy has matching functions that work on
-every element of an array at once. They are called **universal functions**, or ufuncs:
+`np.sqrt`, `np.exp`, `np.log` and `np.abs` work on every element at once. Division by zero does not
+crash; NumPy warns and carries on:
 
 ```python
 import numpy as np
 
-x = np.array([1.0, 4.0, 9.0])
-print(np.sqrt(x))
-print(np.exp(np.array([0.0, 1.0])))
-print(np.log(np.array([1.0, np.e])))
-print(np.abs(np.array([-2, 3])))
-print(np.round(np.array([1.234, 5.678]), 1))
-```
-
-```text title="Output"
-[1. 2. 3.]
-[1.         2.71828183]
-[0. 1.]
-[2 3]
-[1.2 5.7]
-```
-
-`np.log` is the natural logarithm (base $e$), the same as `math.log`. Do not pass arrays to `math.sqrt`
-or `math.exp`: they only accept single numbers and raise a `TypeError` for an array of several values.
-
-With ufuncs and arithmetic you can evaluate a whole formula over many points at once. Here is
-$y = 3x^2 - 2x + 1$ at five points:
-
-```python
-x = np.linspace(-2, 2, 5)
-y = 3 * x ** 2 - 2 * x + 1
-print(x)
-print(y)
-```
-
-```text title="Output"
-[-2. -1.  0.  1.  2.]
-[17.  6.  1.  2.  9.]
-```
-
-That is how you will draw the graph of a function in the matplotlib lesson: make many `x` values with
-`linspace`, compute all the `y` values in one line, and plot.
-
-### Division by zero does not crash
-
-Plain Python raises `ZeroDivisionError`. NumPy prints a `RuntimeWarning` and carries on, putting `inf`
-(infinity) or `nan` ("not a number") in the result:
-
-```python
 print(np.array([1.0, 0.0]) / 0.0)
 ```
 
@@ -77,17 +32,13 @@ print(np.array([1.0, 0.0]) / 0.0)
 [inf nan]
 ```
 
-That is convenient for big computations, but it means a mistake can spread silently. If `nan` shows up
-in your results (or as a training loss of `nan` later in the course), look for a division by zero or a
-log of zero or of a negative number.
+`inf` is infinity and `nan` "not a number". A `nan` spreads through every later calculation, so a
+training loss of `nan` usually means a division by zero or a log of zero somewhere.
 
-## Broadcasting: combining different shapes
+## Broadcasting
 
-You have already used broadcasting without the name. In `np.array([1, 2, 3]) + 10`, the single number
-10 is combined with every element. NumPy behaves as if 10 were stretched into `[10, 10, 10]`.
-
-The same idea works between arrays. Add a row of three numbers to a 2-by-3 array and the row is added
-to **each** row:
+In `np.array([1, 2, 3]) + 10`, the 10 is added to every element. The same works between arrays: a row
+added to a 2-by-3 array is added to **each** row.
 
 ```python
 m = np.array([[1, 2, 3],
@@ -107,77 +58,20 @@ print(m + row)
   caption="Broadcasting stretches the row across the rows of m. Nothing is really copied; NumPy just reuses the row."
 />
 
-This is <Term id="broadcasting" />: NumPy stretches dimensions of size 1 (or missing dimensions) to
-match the other array, without actually copying any data.
-
-### The rules
-
-To decide whether two shapes work together, line them up **from the right** and compare each pair of
-dimensions. A pair is compatible when:
-
-1. the two sizes are equal, or
-2. one of them is 1.
-
-A missing dimension (when one array has fewer dimensions) counts as 1. The result takes the larger size
-in each position. If any pair fails both tests, NumPy raises an error.
+This is <Term id="broadcasting" />. To check whether two shapes work, line them up **from the right**
+and compare each pair of sizes. A pair is fine when the sizes are equal or one of them is 1; a missing
+dimension counts as 1. The result takes the larger size in each position.
 
 | Shape A | Shape B | Result |
 |---|---|---|
-| `(2, 3)` | `(3,)` | `(2, 3)`: B becomes `(1, 3)` and is stretched down |
-| `(2, 3)` | `(2, 1)` | `(2, 3)`: B is stretched across |
+| `(2, 3)` | `(3,)` | `(2, 3)`: B is stretched down the rows |
+| `(2, 3)` | `(2, 1)` | `(2, 3)`: B is stretched across the columns |
 | `(3, 1)` | `(2,)` | `(3, 2)`: both are stretched |
-| `(3,)` | `(2,)` | error: 3 and 2 differ and neither is 1 |
 | `(3, 4)` | `(3,)` | error: lined up from the right, 4 and 3 differ |
 
-The second row of the table adds a **column** to every column:
-
-```python
-col = np.array([[100], [200]])
-print(col.shape)
-print(m + col)
-```
-
-```text title="Output"
-(2, 1)
-[[101 102 103]
- [204 205 206]]
-```
-
-The third row makes a whole table from a column and a row, like a times table:
-
-```python
-col = np.array([[1], [2], [3]])
-row = np.array([10, 20])
-print(col * row)
-print((col * row).shape)
-```
-
-```text title="Output"
-[[10 20]
- [20 40]
- [30 60]]
-(3, 2)
-```
-
-And here is a failure:
-
-```python
-a = np.array([1, 2, 3])
-b = np.array([10, 20])
-try:
-    a + b
-except ValueError as e:
-    print("ValueError:", e)
-```
-
-```text title="Output"
-ValueError: operands could not be broadcast together with shapes (3,) (2,)
-```
-
-When you see this error, print the shapes and line them up from the right. The last row of the table is
-the classic trap: you want to add one value per **row** of a `(3, 4)` array, but a shape `(3,)` lines up
-with the columns. Turn it into a column of shape `(3, 1)` first, with `.reshape(3, 1)` or `[:, None]`
-(lesson 5 explains both):
+The last row is the classic trap: you want one value per **row** of a `(3, 4)` array, but `(3,)` lines
+up with the columns: `ValueError: operands could not be broadcast together`. The usual fix is
+`[:, None]` (or `.reshape(-1, 1)`), which makes a column of shape `(3, 1)`:
 
 ```python
 m = np.ones((3, 4))
@@ -189,20 +83,82 @@ print((m + per_row[:, None]).shape)
 (3, 4)
 ```
 
+## Aggregating along an axis
+
+`sum`, `mean`, `std`, `min` and `max` summarise an array; `argmax` and `argmin` give the **position**
+of the largest or smallest value (the first, on a tie). On a 2D array, `axis` chooses the direction.
+Here are 3 shops (rows) and 4 days (columns) of sales:
+
+```python
+sales = np.array([[3, 5, 2, 4],
+                  [6, 1, 7, 2],
+                  [4, 4, 4, 4]])
+print(sales.sum())
+print(sales.sum(axis=0))
+print(sales.sum(axis=1))
+print(sales.mean(axis=1))
+```
+
+```text title="Output"
+46
+[13 10 13 10]
+[14 16 16]
+[3.5 4.  4. ]
+```
+
+<Figure
+  src={axesImg}
+  alt="The same 3 by 4 grid shown twice. On the left, arrows point down each column to a row of four totals: 13, 10, 13, 10. On the right, arrows point along each row to a column of three totals: 14, 16, 16."
+  caption="axis=0 collapses the rows (one result per column). axis=1 collapses the columns (one result per row)."
+/>
+
+The <Term id="axis" /> you name is the one that **disappears**. The shape is `(3, 4)`; `axis=0`
+removes the 3, leaving one total per day, shape `(4,)`. `axis=1` removes the 4, leaving one per shop.
+With ML data, `X.mean(axis=0)` is "the average of each feature".
+
+**Accuracy from model scores.** A classifier outputs one score per class for each example. The
+predicted class is `argmax` along the class axis:
+
+```python
+logits = np.array([[2.0, 1.0, 0.1],
+                   [0.5, 2.5, 0.3]])
+pred = logits.argmax(axis=1)
+labels = np.array([0, 2])
+print(pred)
+print((pred == labels).mean())
+```
+
+```text title="Output"
+[0 1]
+0.5
+```
+
+**keepdims.** To divide each row by its own total, `sales.sum(axis=1)` has shape `(3,)` and hits the
+trap above. `keepdims=True` keeps the collapsed axis as size 1, giving shape `(3, 1)`, which broadcasts
+across each row:
+
+```python
+share = sales / sales.sum(axis=1, keepdims=True)
+print(share.round(2))
+```
+
+```text title="Output"
+[[0.21 0.36 0.14 0.29]
+ [0.38 0.06 0.44 0.12]
+ [0.25 0.25 0.25 0.25]]
+```
+
+Every row now sums to 1, a step of the softmax function in F9.
+
 ## Worked example: standardising features
 
-Many ML algorithms work best when every feature (column) is on a similar scale. A height in
-centimetres (around 170) and a weight in kilograms (around 60) differ a lot in size. The fix is to
-**standardise** each column: subtract the column's mean and divide by its standard deviation,
+Features on different scales (height around 170 cm, weight around 60 kg) are usually **standardised**:
 
 $$z = \frac{x - \mu}{\sigma}$$
 
-where $x$ is a value, $\mu$ (mu) is its column's mean and $\sigma$ (sigma) is its column's standard
-deviation, a measure of spread you will meet properly in lesson 4 and in F5. After this, each column has
-mean 0 and standard deviation 1.
-
-With broadcasting it takes two lines. `data.mean(axis=0)` gives the mean of each column (lesson 4
-explains `axis`), which is a row of shape `(2,)`:
+where $x$ is a value, $\mu$ (mu) is its column's mean and $\sigma$ (sigma) is its column's **standard
+deviation**: the square root of the average squared distance from the mean, a typical distance from
+average. Broadcasting does it for every column at once:
 
 ```python
 data = np.array([[170.0, 65.0],
@@ -224,43 +180,17 @@ print(z.round(2))
  [-1.34 -1.1 ]]
 ```
 
-`data` has shape `(4, 2)` and `means` has shape `(2,)`, so the means row is broadcast down all four rows:
-each column has its own mean subtracted. Now a value of 1.34 means "1.34 standard deviations above
-average" in either column, and the two features are comparable. scikit-learn's `StandardScaler`, which you
-will use in F7, does exactly this.
+`means` has shape `(2,)`, so it is broadcast down all four rows; 1.34 now means "1.34 standard
+deviations above average" in either column. scikit-learn's `StandardScaler` (F7) does exactly this.
+NumPy's `std` divides by $n$ (the number of values) and pandas by $n - 1$, so they differ slightly (F5).
 
-## Element-wise * is not matrix multiplication
-
-One warning before you meet linear algebra in F3. For 2D arrays, `*` still multiplies element by element.
-Matrix multiplication is a different operation, written `@`:
-
-```python
-a = np.array([[1, 2], [3, 4]])
-b = np.array([[10, 20], [30, 40]])
-print(a * b)
-print(a @ b)
-```
-
-```text title="Output"
-[[ 10  40]
- [ 90 160]]
-[[ 70 100]
- [150 220]]
-```
-
-F3 explains what `@` computes and why it matters. For now, just remember they are different.
-
-## Try it
-
-<CodeExercise id="f2-broadcasting-01" />
-
-<CodeExercise id="f2-broadcasting-02" />
+One more thing to recognise: for 2D arrays `*` multiplies element by element, while `@` is matrix
+multiplication, which F3 explains.
 
 ## Summary
 
-- Ufuncs such as `np.sqrt`, `np.exp`, `np.log` and `np.abs` act on every element. Use them, not `math`, on arrays.
-- Division by zero gives `inf` or `nan` with a warning, not an error. Watch for `nan` spreading.
-- Broadcasting: line shapes up from the right; each pair must be equal or contain a 1. Missing dimensions count as 1.
-- A row of shape `(n,)` is broadcast down the rows of an `(m, n)` array; a column `(m, 1)` is broadcast across.
-- Standardise columns with `(X - X.mean(axis=0)) / X.std(axis=0)`.
-- `*` is element-wise; `@` is matrix multiplication.
+- Line shapes up from the right; each pair must be equal or contain a 1. `(n,)` is stretched down the rows; `(m, 1)` across the columns.
+- `v[:, None]` makes a column, the usual fix for a broadcasting error.
+- The `axis` you name disappears: on `(rows, cols)`, `axis=0` gives one value per column, `axis=1` one per row.
+- Accuracy is `(scores.argmax(axis=1) == labels).mean()`; `keepdims=True` lets a summary broadcast back.
+- Standardise with `(X - X.mean(axis=0)) / X.std(axis=0)`. Watch for `nan` spreading.

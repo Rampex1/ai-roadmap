@@ -4,7 +4,7 @@ title: "Fine-tuning with LoRA and DPO"
 order: 10
 prereqs: ["c9", "f5"]
 objectives:
-  - Prepare masked assistant targets and avoid evaluation leakage
-  - Compute and size a low-rank adapter update
-  - Compute a stable reference-adjusted DPO loss for preference pairs
-  - Evaluate a tuned model against base and retrieval baselines with explicit gates
+  - Explain response-only training targets and how to avoid evaluation leakage
+  - Explain how a low-rank adapter works and estimate its size
+  - Explain what the DPO loss rewards and what preference data can accidentally teach
+  - Judge a tuned model against the base on shared held-out cases with explicit gates

@@ -4,7 +4,7 @@ title: "Evaluation"
 order: 5
 prereqs: ["a4"]
 objectives:
-  - Choose metrics for a decision and communicate their denominators
-  - Tune thresholds on validation using explicit costs
-  - Measure probability quality and calibration separately from ranking
-  - Compare candidates on matched cases and relevant slices
+  - Choose metrics for a decision and explain their denominators
+  - Choose a threshold on validation data from explicit error costs
+  - Explain calibration and how it differs from ranking quality
+  - Judge a candidate by paired, per-slice gains and regressions

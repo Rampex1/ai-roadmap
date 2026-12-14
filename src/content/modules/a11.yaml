@@ -4,7 +4,7 @@ title: "Scaling"
 order: 11
 prereqs: ["a10"]
 objectives:
-  - Profile bottlenecks and estimate end-to-end speedup
-  - Compute global per-example gradients for distributed training
-  - Choose batching within a queue-delay budget
-  - Measure goodput and tail latency at a specified offered load
+  - Profile before scaling and estimate the speedup limit with Amdahl's law
+  - Explain how data-parallel training combines gradients and why scaling is sublinear
+  - Judge dynamic batching against a queue-delay budget
+  - Interpret tail latency and goodput at a stated offered load

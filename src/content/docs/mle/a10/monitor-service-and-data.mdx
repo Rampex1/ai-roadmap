@@ -1,44 +1,68 @@
 ---
-title: Measure traffic and failures by model version
+title: "Monitoring a model: service health and input drift"
 module: a10
 order: 1
-estMinutes: 8
+estMinutes: 4
 objectives:
-  - Keep operational latency and error signals distinct from model quality
-  - Use explicit counts and versioned time windows
+  - Separate service health signals from model quality, and report them per model version and time window
+  - Distinguish train-serving skew from drift over time
+  - Explain total variation distance and what a large value does and does not show
 goDeeper: bigquery-model-monitoring-guide
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="monitor-service-and-data" /> should show attempts, errors, latency on successful calls, and model version. Predictions alone cannot prove predictive quality. Track invalid or unavailable responses separately from successful cases routed to review. A rise in review load can be operationally important without being an HTTP error.
+A deployed model can fail in two ways: the **service** breaks (timeouts, errors), or it runs fine while
+the **predictions** quietly get worse because the world changed. Monitoring watches both and keeps them
+apart, because their causes and fixes differ.
 
-Track schema validation failures and missing features as input signals. Preserve a stable baseline and observation window to support comparisons. Avoid mixing multiple model versions in one alert without labels. The fixture reports simple counts rather than retaining raw request content.
+## Service signals, by version and window
 
-## Worked example
+<Term id="monitor-service-and-data" cap /> dashboards count, for each model version and each fixed
+time window (a **serving window**, such as one hour of traffic):
 
-Review is a successful policy outcome in the fixture.
+- **attempts**: every request received, the denominator for every rate;
+- **failures**: timeouts, errors and invalid requests, kept separate from each other;
+- **latency** of successful calls;
+- **review rate**: successful replies that sent the case to a person
+  ([A8](/mle/a8/typed-serving-requests/)); not an error, but more work for staff.
 
-```python
-def window_counts(rows):
-    output = {}
-    for version, status, review in rows:
-        counts = output.setdefault(version, {"attempted":0,"failed":0,"reviewed":0})
-        counts["attempted"] += 1
-        counts["failed"] += status != "ok"
-        counts["reviewed"] += status == "ok" and review
-    return output
+Split by version because during a rollout two versions serve at once. These signals arrive immediately,
+but none says whether predictions are right: that needs labels
+([lesson 2](/mle/a10/join-delayed-monitoring-labels/)). Store counts, not raw request content.
 
-print(window_counts([("v1","ok",True),("v1","timeout",False),("v2","ok",False)]))
-```
+## Has the input changed?
 
-```text title="Output"
-{'v1': {'attempted': 2, 'failed': 1, 'reviewed': 1}, 'v2': {'attempted': 1, 'failed': 0, 'reviewed': 0}}
-```
+Two comparisons look alike but answer different questions:
 
-Attach service, feature and outcome metrics to explicit time windows and model identities.
+- **Train-serving skew**: do serving inputs differ from the training inputs? Often the cause is a
+  feature computed differently in the two pipelines.
+- **Drift**: do this week's serving inputs differ from an earlier serving window?
 
-## Try it
+Both need an explicit **reference** (the baseline) and a **current** window. For a categorical feature,
+a simple measure is <Term id="measure-input-drift" />:
 
-<CodeExercise id="a10-monitor-service-and-data-01" />
+$$
+\text{TV}(P, Q) = \tfrac{1}{2} \sum_{k} \lvert P(k) - Q(k) \rvert
+$$
+
+where $P(k)$ and $Q(k)$ are the shares of category $k$ in the reference and current windows, and the
+sum runs over every category seen in either (a category absent from one window has share 0 there).
+Use shares, not counts, since window volumes differ. TV is 0 for identical distributions and 1 when they
+share no categories. For a numeric feature, fix the bins in advance.
+
+Example: the reference window had 8 web and 2 app requests (shares 0.8 and 0.2); the current one has 5
+and 5 (0.5 and 0.5). TV $= \tfrac{1}{2}(0.3 + 0.3) = 0.3$: 30% of the traffic moved from web to app.
+
+A large TV shows that the **input** distribution changed, nothing more: perhaps a new marketing channel
+(a traffic mix change), a preprocessing release that encodes inputs differently, or a real change in the
+world. Whether decisions got worse needs outcomes. Split by channel and version first: often the
+"drift" is one segment growing.
+
+## Summary
+
+- Monitor service health separately from model quality, per model version and serving window.
+- Skew compares serving with training; drift compares serving windows over time.
+- Total variation distance is half the sum of absolute share differences: 0 for identical, 1 for no
+  overlap.
+- Input change is a reason to investigate, not proof the model is worse.

@@ -88,10 +88,6 @@ describe('buildSystemPrompt', () => {
     expect(buildSystemPrompt({ ...ctx, question: 'What does eta control?' })).toContain('What does eta control?');
   });
 
-  it('includes the error when given', () => {
-    expect(buildSystemPrompt({ ...ctx, error: 'NameError: name x is not defined' })).toContain('NameError: name x is not defined');
-  });
-
   it('includes a short section verbatim', () => {
     expect(buildSystemPrompt({ ...ctx, section: 'The update rule moves against the gradient.' })).toContain(
       'The update rule moves against the gradient.',
@@ -350,9 +346,9 @@ describe('tutor review fixes', () => {
     expect(friendlyError(new TutorError('not-found', 'HTTP 404'), 'ollama', 'qwen3:4b')).toMatch(/ollama pull qwen3:4b/);
     expect(friendlyError(new TutorError('not-found', 'HTTP 404'), 'openrouter')).toMatch(/model name/i);
   });
-  it('caps question and error inside the prompt', async () => {
+  it('caps the question inside the prompt', async () => {
     const { buildSystemPrompt } = await import('@/lib/tutor');
-    const p = buildSystemPrompt({ lessonTitle: 'T', objectives: [], question: 'q'.repeat(50_000), error: 'e'.repeat(50_000) });
+    const p = buildSystemPrompt({ lessonTitle: 'T', objectives: [], question: 'q'.repeat(50_000) });
     expect(p.length).toBeLessThan(12_000);
   });
 });

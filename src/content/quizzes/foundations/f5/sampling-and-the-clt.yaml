@@ -1,10 +1,4 @@
 items:
-  - id: f5-sampling-and-the-clt-01
-    type: numeric
-    prompt: "A population has standard deviation $\\sigma = 12$. What is the standard error of the mean of a sample of $n = 36$?"
-    answer: 2
-    tol: 0.0001
-    explanation: "SE = σ / √n = 12 / 6 = 2."
   - id: f5-sampling-and-the-clt-02
     type: mcq
     prompt: "You want to cut the standard error of a sample mean in half. How much more data do you need?"
@@ -48,35 +42,12 @@ items:
       - text: The sample mean is centred on the true mean μ, with spread σ/√n
         correct: true
         why: The normal it approaches is N(μ, σ²/n).
-  - id: f5-sampling-and-the-clt-05
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      x = np.array([4, 2, 6, 8])
-      print(np.cumsum(x) / np.arange(1, 5))
-    answer: "[4. 3. 4. 5.]"
-    explanation: "The running totals are 4, 6, 12, 20; dividing by 1, 2, 3, 4 gives the running means 4, 3, 4, 5."
   - id: f5-sampling-and-the-clt-06
     type: numeric
     prompt: "A model scores 80% accuracy on 400 test examples. Treating each prediction as a Bernoulli(0.8) value, what is the standard error of the accuracy? (Use $\\sqrt{p(1-p)/n}$.)"
     answer: 0.02
     tol: 0.0005
     explanation: "√(0.8 × 0.2 / 400) = √0.0004 = 0.02, so the accuracy is only known to within a few percentage points."
-  - id: f5-sampling-and-the-clt-07
-    type: mcq
-    prompt: "Why is the sample mean $\\bar{X}$ called a random variable?"
-    explanation: "Its value depends on which sample was drawn; a different random sample gives a different mean, so it has a distribution of its own."
-    options:
-      - text: Because the true mean μ is random
-        why: μ is a fixed, unknown number.
-      - text: Because a different random sample would give a different value
-        correct: true
-        why: The randomness of the sample carries over to its mean.
-      - text: Because it never equals the true mean
-        why: It can equal μ; the point is that it varies from sample to sample.
-      - text: Because it is computed with random numbers
-        why: It is computed by averaging; the randomness comes from the sampling.
   - id: f5-sampling-and-the-clt-08
     type: mcq
     prompt: "Minibatch gradient noise has a standard error proportional to $1/\\sqrt{B}$ for batch size $B$. Going from $B = 32$ to $B = 512$ reduces the noise by what factor?"
@@ -91,22 +62,37 @@ items:
         why: That would need only four times the batch size.
       - text: "8"
         why: The square root of 16 is 4, not 8.
-  - id: f5-sampling-and-the-clt-09
-    type: cloze
-    prompt: "The standard deviation of an estimate, such as $\\sigma/\\sqrt{n}$ for a sample mean, is called its standard ________."
-    accept: [ "error" ]
-    explanation: "The standard error measures how much an estimate would vary from sample to sample."
-  - id: f5-sampling-and-the-clt-10
+  - id: f5-estimation-and-the-bootstrap-02
     type: mcq
-    prompt: "By the CLT, roughly what fraction of sample means land within 1.96 standard errors of the true mean $\\mu$ (for large $n$)?"
-    explanation: "The sample mean is approximately normal, and 95% of a normal lies within 1.96 standard deviations of its mean."
+    prompt: "House prices in a city are strongly right-skewed (a few mansions). Which summary best describes a **typical** house price?"
+    explanation: "The median is robust to the few extreme values, so it reflects a typical house; the mean is pulled up by the mansions."
     options:
-      - text: 100%
-        why: Some 5% fall outside.
-      - text: About 95%
+      - text: The standard deviation
+        why: That measures spread, not a typical value.
+      - text: The mean
+        why: A few very high prices drag the mean above what most houses cost.
+      - text: The median
         correct: true
-        why: ±1.96 standard deviations covers 95% of a normal.
-      - text: About 50%
-        why: Half lie on each side of μ, but far more than half lie within 1.96 SE.
-      - text: About 68%
-        why: That is within 1 standard error.
+        why: Half the houses cost less and half more, regardless of how expensive the mansions are.
+      - text: The maximum
+        why: The maximum describes the most extreme house, not a typical one.
+  - id: f5-estimation-and-the-bootstrap-04
+    type: numeric
+    prompt: "A sample of $n = 100$ has mean 50 and sample standard deviation $s = 20$. What is the **upper** end of the approximate 95% confidence interval for the population mean?"
+    answer: 53.92
+    tol: 0.01
+    explanation: "SE = 20 / √100 = 2, so the interval is 50 ± 1.96 × 2 = 50 ± 3.92, from 46.08 to 53.92."
+  - id: f5-estimation-and-the-bootstrap-05
+    type: mcq
+    prompt: "A study reports a 95% confidence interval of (12, 18) for a mean. Which interpretation is correct?"
+    explanation: "The 95% is the long-run success rate of the method: about 95% of intervals built this way contain the true mean. The true mean is fixed; this interval either contains it or not."
+    options:
+      - text: 95% of the data values lie between 12 and 18
+        why: A CI is about the mean, not about individual values; the data usually spread much wider.
+      - text: The true mean is certainly between 12 and 18
+        why: About 5% of such intervals miss.
+      - text: If the study were repeated, the new sample mean would be between 12 and 18 with probability 0.95
+        why: The new mean varies around the true mean, not around this interval; that probability is generally lower.
+      - text: The method that produced it captures the true mean in about 95% of repeated studies
+        correct: true
+        why: Confidence describes the procedure over many repetitions.

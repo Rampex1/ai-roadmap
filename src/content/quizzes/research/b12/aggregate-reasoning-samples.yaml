@@ -11,18 +11,6 @@ items:
         correct: true
       - text: Only on every arithmetic question
         why: Arithmetic still needs verification.
-  - id: b12-aggregate-reasoning-samples-02
-    type: mcq
-    prompt: How should a tie be represented here?
-    explanation: The declared rule requires a unique plurality.
-    options:
-      - text: Count both as correct
-        why: No reference label was supplied.
-      - text: Choose alphabetically
-        why: That is not this contract.
-      - text: An abstention
-        why: The declared rule requires a unique plurality.
-        correct: true
   - id: b12-aggregate-reasoning-samples-03
     type: mcq
     prompt: Why freeze the parser?
@@ -60,34 +48,52 @@ items:
         correct: true
       - text: Only the text of one successful completion
         why: That does not evaluate the system.
-  - id: b12-aggregate-reasoning-samples-06
-    type: cloze
-    prompt: A unique most frequent answer is a ______ winner.
-    accept:
-      - plurality
-    explanation: It may have fewer than half of all votes.
-  - id: b12-aggregate-reasoning-samples-07
-    type: order
-    prompt: Order a vote-based evaluation.
-    items:
-      - Freeze prompts parser and budget
-      - Collect attempts
-      - Normalise and count valid answers
-      - Score vote outcomes and cost
-    explanation: Correctness is assessed after the voting rule.
-  - id: b12-aggregate-reasoning-samples-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def vote_answers(answers,minimum):
-          from collections import Counter
-          counts=Counter(answer for answer in answers if answer is not None)
-          if not counts:
-              return None
-          high=max(counts.values())
-          winners=[answer for answer,count in counts.items() if count==high]
-          return winners[0] if high>=minimum and len(winners)==1 else None
-
-      print(vote_answers(["a", "b", "b", "a"], 2))
-    answer: None
-    explanation: Both answers reach two votes, so no unique winner exists.
+  - id: b12-verify-with-an-oracle-01
+    type: mcq
+    prompt: A verifier recomputes the sum for an arithmetic task and accepts candidates that are exact integers equal to it. What does acceptance prove?
+    explanation: An answer check proves the final answer is right; it says nothing about the reasoning or other tasks.
+    options:
+      - text: Every reasoning step was correct
+        why: The verifier observes only the final integer.
+      - text: The final answer is correct for this task
+        why: The check covers the final answer only, and for this task that is exactly correctness.
+        correct: true
+      - text: The model generalises to every task
+        why: One check does not establish breadth.
+  - id: b12-verify-with-an-oracle-03
+    type: mcq
+    prompt: What would format-only validation establish?
+    explanation: That does not establish its value.
+    options:
+      - text: Whether the answer is mathematically correct
+        why: The reference computation is still needed.
+      - text: Whether the answer can be parsed under the schema
+        why: That does not establish its value.
+        correct: true
+      - text: Whether the explanation faithfully describes the model
+        why: Output format cannot prove mechanism.
+  - id: b12-verify-with-an-oracle-04
+    type: mcq
+    prompt: What if no candidates pass?
+    explanation: An unverified guess should stay visible.
+    options:
+      - text: Invent a new reference value
+        why: The task defines the oracle.
+      - text: Return any candidate to keep coverage high
+        why: That misreports verification.
+      - text: Report failure or abstain under the evaluation rule
+        why: An unverified guess should stay visible.
+        correct: true
+  - id: b12-verify-with-an-oracle-05
+    type: multi
+    prompt: Which are good verifier tests?
+    explanation: They should be accepted. They should not pass.
+    options:
+      - text: Known correct values
+        why: They should be accepted.
+        correct: true
+      - text: Plausible wrong values and type edge cases
+        why: They should not pass.
+        correct: true
+      - text: Only unlabelled examples
+        why: Those alone cannot establish correctness.

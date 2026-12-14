@@ -1,45 +1,60 @@
 ---
-title: Stop repeated work and escalate
+title: "Stop, escalate and evaluate agents"
 module: c7
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Detect repeat proposals using a canonical operation key
-  - Distinguish repeat, budget and successful completion states
+  - Name the conditions that should stop an agent and say what it should do when stopped
+  - Explain how a repeat detector recognises the same operation proposed again
+  - Judge an agent run by its final outcome and by its trace, separately
 goDeeper: anthropic-effective-agents
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="termination-condition" /> is part of the loop's execution contract. A final answer, exhausted budget, repeated work, tool outage or ambiguous request can each motivate a stop. Set a default for unresolved cases, such as asking one clarification question or handing the case to a human.
+An agent that cannot stop will loop, run up costs and eventually make something up. This lesson covers
+how to stop it safely and how to tell whether it did its job.
 
-A repeat detector looks for a proposed operation equivalent to an already executed one. Compare the tool name and normalised arguments rather than a fresh call ID. For a read-only case, repeating the same lookup under unchanged observable state gives little new information. Include meaningful context such as corpus revision where results can change. Equality is domain-specific: normalise case only if the search semantics ignore it.
+## When to stop
 
-Set a policy for competing conditions. The fixture checks the read cap before repeat membership, so exhaustion wins when the budget is already spent. A valid finish is evaluated separately from read proposals. Production systems should distinguish repeat prevention within one task from any business requirement to refresh stale data.
+A <Term id="termination-condition" /> is a rule that ends the loop: a final answer, an exhausted budget,
+repeated work, a tool outage or an ambiguous request. Decide in advance which wins when two apply at once.
 
-Provide a fallback message with the known information and the missing next step. Avoid stating that all lookups succeeded when the agent was stopped by a guard.
+**Repeated work** is common: the model asks for the same lookup again. To catch it, build a key from the
+tool name and *normalised* arguments, such as lower-cased with extra spaces removed, and compare it with
+the keys already run. Ignore call ids, which are new even when the operation is identical. Add a data version
+to the key when the data can change, because then a repeat may legitimately return something new.
 
-## Worked example
+When a guard stops the run, fall back to a defined default: ask one clarifying question or hand the case
+to a human with what is known and what is missing. Never claim success.
 
-Case and extra whitespace do not create a new operation for this catalogue.
+## Evaluate the outcome and the path
 
-```python
-def read_permission(name, query, seen, used, max_reads):
-    if used >= max_reads:
-        return "budget_exhausted"
-    key = (name, " ".join(query.casefold().split()))
-    return "repeated" if key in seen else "allowed"
+An <Term id="agent-trace" /> is the agent's flight recorder: how a result was reached.
 
-print(read_permission("catalogue", "  MAPS ", {("catalogue", "maps")}, 1, 4))
+```text title="One trace (illustrative)"
+run 7f3a  model=m-2026-11  prompt=v4  tools=[catalogue, schedule]
+1 catalogue("maps")    ok   -> ["north"]
+2 schedule("north")    ok   -> "09:00"
+3 catalogue("Maps ")   blocked: repeated
+end status=completed  steps=2  elapsed=3.1 s
 ```
 
-```text title="Output"
-repeated
-```
+Store ids, versions, statuses and step counts, and redact sensitive prompt or tool data.
 
-A repeated guard should classify the operation before any additional execution occurs.
+Judge two things separately:
 
-## Try it
+1. **The outcome.** Score the final answer with a task rubric: correct answer, sensible clarification
+   or justified handoff. `completed` only means the loop ended, not that the answer is right.
+2. **The path.** Look for unnecessary calls, invalid arguments and repeats. Two runs can reach the same
+   answer at very different cost.
 
-<CodeExercise id="c7-stop-repeated-work-01" />
+To reproduce a control-flow bug, replay a scripted list of decisions instead of a live model, so every
+run is identical. Use live runs on a fixed question set to measure how much the model varies.
+
+## Summary
+
+- Stop on a final answer, an exhausted budget, repeated work, outages or ambiguity, with a fixed priority.
+- Detect repeats by tool name plus normalised arguments, not call ids.
+- When stopped, ask or hand off honestly rather than report success.
+- Score the final answer and inspect the trace separately; replay scripted decisions to debug.

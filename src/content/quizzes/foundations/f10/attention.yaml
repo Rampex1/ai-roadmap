@@ -39,14 +39,6 @@ items:
         why: Scaling keeps the spread near 1.
       - text: To convert the scores into probabilities
         why: That is the softmax's job.
-  - id: f10-attention-05
-    type: output
-    prompt: What does this print?
-    code: |
-      import numpy as np
-      print(np.triu(np.ones((3, 3), dtype=int), k=1))
-    answer: "[[0 1 1]\n [0 0 1]\n [0 0 0]]"
-    explanation: 'np.triu with k=1 keeps entries strictly above the diagonal: exactly the future positions a causal mask blocks.'
   - id: f10-attention-06
     type: mcq
     prompt: With a causal mask, what is the attention output at the **first** position of a sequence?
@@ -85,27 +77,6 @@ items:
       - text: Each head has its own W_Q, W_K and W_V
         correct: true
         why: That lets different heads learn different patterns.
-  - id: f10-attention-09
-    type: mcq
-    prompt: What do the entries of each row of the attention weight matrix $A$ add up to?
-    explanation: 'Each row is a softmax, so it sums to 1: every output is a weighted average of the value vectors.'
-    options:
-      - text: '1'
-        correct: true
-        why: A softmax per row.
-      - text: The square root of d_k
-        why: The scaling applies to the scores before the softmax.
-      - text: '0'
-        why: Softmax outputs are positive, except masked entries that are exactly 0.
-      - text: T, the sequence length
-        why: That would be true only without normalisation.
-  - id: f10-attention-10
-    type: cloze
-    prompt: Attention in which the queries, keys and values all come from the same sequence is called ____-attention.
-    accept:
-      - self
-    regex: ^\s*self(-attention)?\s*$
-    explanation: 'Self-attention: every position attends to positions of the same sequence.'
   - id: f10-attention-11
     type: mcq
     prompt: Why must a language model use a causal mask during training?

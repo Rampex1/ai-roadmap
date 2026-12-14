@@ -60,34 +60,6 @@ items:
       - text: Encoder revision
         why: The revision identifies the learned space the vectors live in.
         correct: true
-  - id: c4-represent-text-06
-    type: cloze
-    prompt: The numerical vector a text encoder returns for a passage is called a text ______.
-    accept:
-      - embedding
-      - embedding vector
-    explanation: A text embedding is one dense vector for a whole passage, produced by an encoder model. It differs from a token embedding, which is one row of a model's embedding matrix for a single token.
-  - id: c4-represent-text-07
-    type: order
-    prompt: Order an offline indexing pipeline.
-    items:
-      - Split documents into retrievable chunks
-      - Encode each chunk
-      - Store each vector with its search metadata
-      - Query the stored vectors
-    explanation: Chunks must exist before they can be encoded, and vectors must be stored with their IDs and metadata before any query can be compared against them. Encoding happens once offline; only the query is encoded at search time.
-  - id: c4-represent-text-08
-    type: output
-    prompt: What does the baseline produce?
-    code: |
-      def keyword_vector(text, vocabulary):
-          from collections import Counter
-          counts = Counter(text.casefold().split())
-          return [counts[word] for word in vocabulary]
-
-      print(keyword_vector("a B a c", ["b", "a", "d"]))
-    answer: "[1, 2, 0]"
-    explanation: The output follows the vocabulary order, not the text order. After case folding, b occurs once and a twice, d never occurs, and c is ignored because it is outside the vocabulary.
   - id: c4-represent-text-09
     type: numeric
     prompt: Using $w = \text{tf} \times \ln(N/\text{df})$, a word appears 2 times in a document and in 1 of the corpus's 8 documents. What is its TF-IDF weight? Give 3 decimal places.

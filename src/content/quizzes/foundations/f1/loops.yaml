@@ -1,4 +1,43 @@
 items:
+  - id: f1-conditionals-05
+    type: multi
+    prompt: "Which of these values are falsy (treated as False by `if`)?"
+    explanation: "Zero, empty strings, None and empty collections are falsy. Any non-empty string is truthy, even \"False\" or \"0\"."
+    options:
+      - text: '"False"'
+        why: This is a non-empty string, and every non-empty string is truthy, whatever it says.
+      - text: "-1"
+        why: Any non-zero number is truthy, including negatives.
+      - text: '""'
+        correct: true
+        why: The empty string is falsy.
+      - text: None
+        correct: true
+        why: None, meaning no value, is falsy.
+      - text: "0"
+        correct: true
+        why: The number zero is falsy.
+  - id: f1-conditionals-06
+    type: mcq
+    prompt: "A program checks `if score >= 50:` and then `elif score >= 80:` to print \"pass\" and \"distinction\". What happens for a score of 85?"
+    explanation: "85 >= 50 is true, so the first branch runs and the elif is skipped. Put the more specific check, >= 80, first."
+    options:
+      - text: It prints both pass and distinction
+        why: That would need two separate if statements, not if and elif.
+      - text: It prints distinction, because 85 is closer to 80
+        why: Python does not look for the best match, only the first true one.
+      - text: It prints pass, because the first true condition wins
+        correct: true
+        why: if/elif runs only the first branch whose condition holds.
+  - id: f1-conditionals-07
+    type: output
+    prompt: "What does this print?"
+    code: |
+      p = 0.35
+      label = "cat" if p >= 0.5 else "dog"
+      print(label, 0 < p < 0.5)
+    answer: "dog True"
+    explanation: "0.35 is below the 0.5 threshold, so label is dog. The chained comparison checks 0 < 0.35 and 0.35 < 0.5, both true."
   - id: f1-loops-01
     type: output
     prompt: "What does this print?"
@@ -9,11 +48,6 @@ items:
       print(total)
     answer: "6"
     explanation: "`range(4)` is 0, 1, 2, 3 (it stops before 4), and 0 + 1 + 2 + 3 = 6."
-  - id: f1-loops-02
-    type: numeric
-    prompt: "How many times does the body of `for i in range(3, 15, 3):` run?"
-    explanation: "The values are 3, 6, 9 and 12. The next one, 15, is the stop value and is excluded, so the body runs 4 times."
-    answer: 4
   - id: f1-loops-03
     type: output
     prompt: "This was meant to add up the list. What does it actually print?"
@@ -24,49 +58,25 @@ items:
       print(total)
     answer: "20"
     explanation: "`total = 0` is inside the loop, so it is reset on every pass. After the last pass it holds only the last item. Move the initialisation above the loop."
-  - id: f1-loops-04
+  - id: f1-loops-10
+    type: order
+    prompt: "Put the parts of the accumulator pattern in the order they appear in code."
+    explanation: "Initialise before the loop, update inside it, and use the result after it."
+    items:
+      - Set the accumulator to its starting value, such as total = 0
+      - Start the loop, such as for x in data
+      - Update the accumulator inside the loop body
+      - Use the finished result after the loop ends
+  - id: f1-dictionaries-04
     type: output
     prompt: "What does this print?"
     code: |
-      for n in [1, 2, 3, 4, 5]:
-          if n == 2:
-              continue
-          if n == 4:
-              break
-          print(n)
-    answer: |
-      1
-      3
-    explanation: "2 is skipped by `continue`, and `break` stops the loop at 4 before it is printed, so 5 is never reached."
-  - id: f1-loops-05
-    type: output
-    prompt: "What does this print?"
-    code: |
-      x = 1
-      while x < 50:
-          x = x * 3
-      print(x)
-    answer: "81"
-    explanation: "x goes 1, 3, 9, 27, 81. The check happens before each pass: 27 < 50 so it runs once more, giving 81, then 81 < 50 is false and the loop ends."
-  - id: f1-loops-06
-    type: output
-    prompt: "What does this print?"
-    code: |
-      print([c * 2 for c in "abc" if c != "b"])
-    answer: "['aa', 'cc']"
-    explanation: "The comprehension walks the string, skips \"b\", and repeats each remaining character twice."
-  - id: f1-loops-07
-    type: mcq
-    prompt: "Which loop is the better fit for \"keep training until the validation loss stops improving\"?"
-    explanation: "You do not know in advance how many passes you need, so a while loop on the stopping condition fits."
-    options:
-      - text: A list comprehension
-        why: Comprehensions build lists from existing sequences; they cannot stop on a changing condition.
-      - text: A while loop that checks the stopping condition
-        correct: true
-        why: while repeats for as long as a condition holds, however many passes that takes.
-      - text: A for loop over range(10)
-        why: That always runs exactly 10 times, whether or not the loss is still improving.
+      counts = {}
+      for ch in "banana":
+          counts[ch] = counts.get(ch, 0) + 1
+      print(counts)
+    answer: "{'b': 1, 'a': 3, 'n': 2}"
+    explanation: "The counting pattern: each character's count starts at 0 the first time it is seen and goes up by 1 each time. Keys appear in order of first appearance."
   - id: f1-loops-08
     type: multi
     prompt: "Which of these produce the list `[0, 2, 4, 6]`?"
@@ -83,27 +93,3 @@ items:
         why: Start 0, stop before 8, step 2.
       - text: list(range(0, 6, 2))
         why: The stop value 6 is excluded, so this is [0, 2, 4].
-  - id: f1-loops-09
-    type: output
-    prompt: "What does this print?"
-    code: |
-      for i, ch in enumerate("hi"):
-          print(i, ch)
-    answer: |
-      0 h
-      1 i
-    explanation: "`enumerate` pairs each item with its index, starting at 0."
-  - id: f1-loops-10
-    type: order
-    prompt: "Put the parts of the accumulator pattern in the order they appear in code."
-    explanation: "Initialise before the loop, update inside it, and use the result after it."
-    items:
-      - Set the accumulator to its starting value, such as total = 0
-      - Start the loop, such as for x in data
-      - Update the accumulator inside the loop body
-      - Use the finished result after the loop ends
-  - id: f1-loops-11
-    type: cloze
-    prompt: "The keyword that exits a loop immediately, skipping any remaining passes, is ____ ."
-    explanation: "`break` leaves the loop; `continue` only skips the rest of the current pass."
-    accept: [ "break" ]

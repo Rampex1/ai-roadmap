@@ -70,13 +70,6 @@ describe('checkContent', () => {
     expect(errors.join('\n')).toMatch(/check\.mdx: lesson slug "check" is reserved/);
   });
 
-  it('reports a <CodeExercise> id that does not exist', () => {
-    const root = variant((r) => edit(r, 'docs/demo/m1/intro.mdx', (s) => s + '\n<CodeExercise id="nope" />\n'));
-    const errors = checkContent(root);
-    expect(errors).not.toEqual([]);
-    expect(errors.join('\n')).toMatch(/intro\.mdx: <CodeExercise id="nope"> does not exist/);
-  });
-
   it('reports a lesson whose module does not exist', () => {
     const root = variant((r) => edit(r, 'docs/demo/m1/intro.mdx', (s) => s.replace('module: m1', 'module: ghost')));
     const errors = checkContent(root);
@@ -113,14 +106,6 @@ describe('checkContent reference integrity', () => {
   it('reports a goDeeper that is not a resource', () => {
     const root = variant((r) => edit(r, 'docs/demo/m1/intro.mdx', (s) => s.replace('goDeeper: some-resource', 'goDeeper: nowhere')));
     expect(checkContent(root).join('\n')).toMatch(/goDeeper "nowhere" is not a resource/);
-  });
-  it('reports a capstone whose homework is not kind capstone', () => {
-    const root = variant((r) => edit(r, 'homework/demo-capstone.yaml', (s) => s.replace('kind: capstone', 'kind: homework')));
-    expect(checkContent(root).join('\n')).toMatch(/expected "capstone"/);
-  });
-  it('reports a capstone homework that belongs to another module', () => {
-    const root = variant((r) => edit(r, 'homework/demo-capstone.yaml', (s) => s.replace(/module: m1/, 'module: m0')));
-    expect(checkContent(root).join('\n')).toMatch(/belongs to module "m0", expected "m1"/);
   });
   it('reports two lessons with the same order in one module', () => {
     const root = variant((r) => {

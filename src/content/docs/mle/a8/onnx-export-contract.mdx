@@ -1,132 +1,86 @@
 ---
-title: Check ONNX inputs and output parity
+title: "Packaging the model: ONNX export and containers"
 module: a8
 order: 2
-estMinutes: 8
+estMinutes: 5
 objectives:
-  - Explain the ONNX graph and execution provider boundary
-  - Validate shape, version and before-after scores
+  - Explain what an ONNX export contains and what its input contract checks
+  - Judge whether an exported model matches the original, using golden inputs and decisions
+  - Explain why images and dependencies are pinned and the model file is verified at startup
+  - Distinguish liveness from readiness
 goDeeper: onnxruntime-python-api
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-Exporting a model to ONNX describes a computation graph and its tensors. ONNX Runtime can load an exported graph and run it with a selected execution provider. Record the opset, runtime version and provider. A valid graph may still fail startup if an operator is unsupported by a deployment configuration.
+[Lesson 1](/mle/a8/typed-serving-requests/) defined what the service accepts and returns. This lesson is
+about what runs inside it: the model in a portable format, and the container that ships it. Both make
+sure what you tested is exactly what serves traffic.
 
-Check the <Term id="onnx-export-contract" /> before passing tensors to a session. Shapes can designate dynamic batch dimensions while retaining a fixed feature width. Names, layout and dtype must agree with the model. Preprocessing external to the graph needs its own parity check.
+## ONNX: the model as a portable graph
 
-Verify aligned golden inputs in both runtimes and check tolerance and downstream decisions. Dynamic and empty batches are governed by the contract. The fixture asserts a nonempty dynamic batch with a fixed width and does not allocate an ONNX session.
+**ONNX** (Open Neural Network Exchange) is a file format that stores a trained model as a computation
+graph: its operations, weights and named inputs and outputs. **ONNX Runtime** runs that file on a chosen
+**execution provider** (the backend: CPU or a GPU library) without the training framework installed.
 
-## Worked example
+The <Term id="onnx-export-contract" /> is the graph's interface: input and output names, the **dtype**
+(the number type, usually `float32`), the shape and the feature order. A shape like `["batch", 2]` means
+the number of rows is **dynamic** (any batch size) but every row must have exactly two features, in the
+order the model was trained on. Get the order wrong and the model still returns numbers, just the wrong
+ones.
 
-The concrete batch has three rows, each with two features.
+Record the **opset** (ONNX's operator-set version), the runtime version and the provider: a graph that
+exports cleanly can still fail to load where an operator is unsupported.
 
-```python
-def valid_tensor_contract(name, dtype, shape, width):
-    return name == "features" and dtype == "float32" and len(shape) == 2 and shape[0] > 0 and shape[1] == width
+### Parity: does the export behave like the original?
 
-print(valid_tensor_contract("features","float32",(3,2),2))
+Export can shift numbers slightly or break the feature mapping. Before deploying, run a fixed set of
+**golden inputs** (saved example rows) through both the original and the exported model, and compare:
+
+- scores, within a small tolerance (tiny floating-point differences are normal);
+- the **decisions** after the threshold, which is what callers see;
+- any preprocessing done outside the graph (scaling, encoding), which needs its own check because the
+  export does not include it.
+
+## The container: the same environment everywhere
+
+A **container image** packages the serving code, its libraries and a minimal operating system so it
+runs the same way on a laptop and in production. An <Term id="container-build-and-startup" /> is built
+for repeatability, as this Dockerfile (the recipe for an image) shows:
+
+```dockerfile
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN python -m pip install --no-cache-dir -r requirements.txt
+COPY serving_demo.py .
+USER 10001:10001
+EXPOSE 8000
+CMD ["uvicorn", "serving_demo:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
-```text title="Output"
-True
-```
+- **Pin** the base image and every library version. A tag like `python:3.12-slim` can point to
+  different contents next month; a real release pins the image's digest, a hash of its exact bytes.
+- `USER 10001` runs the service as an unprivileged user, so a compromised process can do less.
+- Keep credentials out of the image: anyone who can pull it can read its layers.
+- Load the model from a fixed, verified artifact at startup, checking its **digest** (a hash of the
+  file) against the release record. Never download a "latest" model during a request.
 
-Validate export contract and parity before deploying a converted model.
+### Alive is not the same as ready
 
-## Try it
+Orchestrators such as Kubernetes ask each container two questions. **Liveness**: is the process
+responding? **Readiness**: may it receive traffic? Readiness should be true only once the model file is
+verified and loaded. A container can be alive but not ready, while loading or after loading the wrong
+file; sending it traffic would mean errors or predictions from the wrong model. A **startup probe** gives
+slow model loading time before the other checks begin.
 
-<CodeExercise id="a8-onnx-export-contract-01" />
+## Summary
 
-## Optional runnable FastAPI and ONNX example
-
-Use an isolated Python environment with FastAPI, Pydantic 2, NumPy, ONNX, ONNX Runtime, HTTPX
-and Uvicorn installed. Save this as `serving_demo.py` and run `python serving_demo.py`.
-The HTTP client runs in-process. No port is opened. The checked-in weight values define a
-synthetic graph with a dynamic batch dimension and fixed feature width. The app verifies
-the graph digest before creating the runtime session.
-
-```python title="serving_demo.py"
-from hashlib import sha256
-from math import exp
-
-import numpy as np
-import onnx
-import onnxruntime as ort
-from fastapi import FastAPI
-from onnx import TensorProto, helper
-from pydantic import BaseModel, ConfigDict, Field
-
-def model_bytes():
-    features = helper.make_tensor_value_info("features", TensorProto.FLOAT, ["batch", 2])
-    score = helper.make_tensor_value_info("score", TensorProto.FLOAT, ["batch", 1])
-    weights = helper.make_tensor("weight", TensorProto.FLOAT, [2, 1], [2.0, -1.0])
-    graph = helper.make_graph(
-        [helper.make_node("MatMul", ["features", "weight"], ["logit"]),
-         helper.make_node("Sigmoid", ["logit"], ["score"])],
-        "routing-demo", [features], [score], [weights],
-    )
-    model = helper.make_model(graph, ir_version=8, opset_imports=[helper.make_opsetid("", 13)])
-    onnx.checker.check_model(model)
-    return model.SerializeToString()
-
-def create_app(contents, expected_digest):
-    if sha256(contents).hexdigest() != expected_digest:
-        raise ValueError("artifact digest mismatch")
-    options = ort.SessionOptions()
-    options.intra_op_num_threads = 1
-    session = ort.InferenceSession(contents, sess_options=options, providers=["CPUExecutionProvider"])
-    app = FastAPI()
-
-    class PredictionRequest(BaseModel):
-        model_config = ConfigDict(extra="forbid")
-        visits: int = Field(strict=True, ge=0, le=1000)
-        tenure_days: int = Field(strict=True, ge=0, le=36500)
-
-    @app.get("/ready")
-    def ready():
-        return {"ready": True, "model_version": expected_digest}
-
-    @app.post("/predict")
-    def predict(body: PredictionRequest):
-        row = np.array([[body.visits / 1000, body.tenure_days / 36500]], dtype=np.float32)
-        score = float(session.run(["score"], {"features": row})[0][0, 0])
-        return {"score": score, "decision": "urgent" if score >= 0.5 else "standard",
-                "model_version": expected_digest}
-
-    return app
-
-artifact = model_bytes()
-version = sha256(artifact).hexdigest()
-app = create_app(artifact, version)
-
-def smoke_test():
-    from fastapi.testclient import TestClient
-
-    with TestClient(app) as client:
-        assert client.get("/ready").json() == {"ready": True, "model_version": version}
-        for visits, tenure_days in [(0, 0), (1000, 36500), (0, 36500), (25, 200)]:
-            response = client.post("/predict", json={"visits": visits, "tenure_days": tenure_days})
-            assert response.status_code == 200
-            result = response.json()
-            reference = 1 / (1 + exp(-(2 * visits / 1000 - tenure_days / 36500)))
-            assert abs(result["score"] - reference) < 1e-6
-            assert result["decision"] == ("urgent" if reference >= 0.5 else "standard")
-            assert result["model_version"] == version
-        assert client.post("/predict", json={"visits": True, "tenure_days": 0}).status_code == 422
-    try:
-        create_app(artifact, "wrong")
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("Reject a mismatched artifact before startup")
-
-if __name__ == "__main__":
-    smoke_test()
-    print("FastAPI/ONNX contract and parity checks passed")
-```
-
-For a manual local request, run `uvicorn serving_demo:app --host 127.0.0.1 --port 8000`.
-In a real deployment the expected digest should come from trusted release metadata.
-This self-contained example derives it from the generated fixture to keep the setup offline.
+- ONNX stores a model as a graph; its input contract fixes names, dtype, feature width and order, and
+  the batch axis can be dynamic.
+- Check parity on golden inputs: scores within tolerance, the same decisions, and preprocessing outside
+  the graph.
+- Pin images and dependencies, run as a non-root user, keep secrets out of the image and verify the
+  model's digest at startup.
+- Liveness means the process responds; readiness means the verified model is loaded and traffic may
+  arrive.

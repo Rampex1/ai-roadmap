@@ -1,10 +1,4 @@
 items:
-  - id: f7-linear-regression-with-scikit-learn-01
-    type: numeric
-    prompt: "A model's sum of squared residuals is 20 and the sum of squared deviations of $y$ from its mean is 80. What is $R^2$?"
-    answer: 0.75
-    tol: 0.001
-    explanation: "$R^2 = 1 - 20/80 = 0.75$: the model explains 75% of the variance in y."
   - id: f7-linear-regression-with-scikit-learn-02
     type: mcq
     prompt: "A regression model has $R^2 = 0$ on some data. What does that mean?"
@@ -19,24 +13,6 @@ items:
       - text: "It predicts every value exactly"
         why: "That is R² = 1."
     explanation: "R² compares the model's squared error with that of always predicting $\\bar{y}$. Zero means no improvement."
-  - id: f7-linear-regression-with-scikit-learn-03
-    type: mcq
-    prompt: "On new data, a regression model scores $R^2 = -0.3$. Which statement is right?"
-    options:
-      - text: "It explains 30% of the variance, in the opposite direction"
-        why: "R² has no direction; negative just means worse than the baseline."
-      - text: "This is impossible; R² is always between 0 and 1"
-        why: "On training data with an intercept R² is at least 0, but on new data it can be any value up to 1."
-      - text: "It predicts worse than simply using the mean of those labels"
-        correct: true
-        why: "Negative R² means the squared error is larger than that of the mean predictor."
-    explanation: "R² can be negative on held-out data, typically for an overfitted model."
-  - id: f7-linear-regression-with-scikit-learn-04
-    type: numeric
-    prompt: "How many columns does `PolynomialFeatures(degree=2, include_bias=False)` produce from 3 input features $a, b, c$?"
-    answer: 9
-    tol: 0
-    explanation: "3 original features, 3 squares ($a^2, b^2, c^2$) and 3 products ($ab, ac, bc$): 9 columns."
   - id: f7-linear-regression-with-scikit-learn-05
     type: mcq
     prompt: "Fitting $\\hat{y} = w_1 x + w_2 x^2 + b$ draws a curve. Why is it still called linear regression?"
@@ -49,54 +25,6 @@ items:
         correct: true
         why: "x² is just another input column; the model is a weighted sum of its columns."
     explanation: "Linear regression means linear in the parameters. Any fixed transformation of the inputs can be used as a feature."
-  - id: f7-linear-regression-with-scikit-learn-06
-    type: mcq
-    prompt: "Why solve the normal equations with `np.linalg.solve(A.T @ A, A.T @ y)` rather than `np.linalg.inv(A.T @ A) @ A.T @ y`?"
-    options:
-      - text: "solve is faster and numerically more accurate"
-        correct: true
-        why: "Forming an explicit inverse does extra work and amplifies rounding errors."
-      - text: "inv only works for square matrices and A.T @ A is not square"
-        why: "A.T @ A is square, (d+1) by (d+1)."
-      - text: "inv gives a different answer in exact arithmetic"
-        why: "In exact arithmetic both give the same weights; the difference is speed and rounding."
-    explanation: "Solving a system is cheaper and more stable than inverting a matrix, and library solvers go further by avoiding A.T @ A altogether."
-  - id: f7-linear-regression-with-scikit-learn-07
-    type: multi
-    prompt: "When is gradient descent the better choice than the closed-form least-squares solution?"
-    options:
-      - text: "When the model has no closed-form solution, as with logistic regression"
-        correct: true
-        why: "Then iteration is the only option."
-      - text: "When the data does not fit in memory"
-        correct: true
-        why: "Mini-batch gradient descent can stream the data from disk."
-      - text: "When there are hundreds of thousands of features"
-        correct: true
-        why: "The closed form costs about d³ to solve, which becomes too expensive."
-      - text: "For 1,000 rows and 5 features"
-        why: "Here the closed form is exact, instant and has nothing to tune."
-    explanation: "Use the closed form when it exists and fits in memory; use gradient descent otherwise."
-  - id: f7-linear-regression-with-scikit-learn-08
-    type: numeric
-    prompt: "A model's mean squared error on house prices (in £1,000s) is 2.25. What is its RMSE, in £1,000s?"
-    answer: 1.5
-    tol: 0.001
-    explanation: "RMSE = √2.25 = 1.5, in the units of y: predictions are typically off by about £1,500."
-  - id: f7-linear-regression-with-scikit-learn-09
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      from sklearn.preprocessing import PolynomialFeatures
-      print(PolynomialFeatures(degree=3, include_bias=False).fit_transform(np.array([[2.0]])))
-    answer: "[[2. 4. 8.]]"
-    explanation: "For one feature x = 2, the columns are x, x² and x³: 2, 4 and 8. include_bias=False drops the column of ones."
-  - id: f7-linear-regression-with-scikit-learn-10
-    type: cloze
-    prompt: "With $A$ the feature matrix plus a column of ones, the normal equations are $A^\\top A\\,\\mathbf{w} = $ ____ . (Write it with A, a transpose and y.)"
-    regex: "^\\s*(A\\s*(\\^\\s*T|ᵀ|\\.T|'|\\^\\{T\\}|\\^\\\\top)|transpose\\(A\\)|At)\\s*(@|\\*|·)?\\s*y\\s*$"
-    explanation: "$A^\\top A\\mathbf{w} = A^\\top\\mathbf{y}$, from setting the gradient $\\frac{2}{n}A^\\top(A\\mathbf{w} - \\mathbf{y})$ to zero."
   - id: f7-linear-regression-with-scikit-learn-11
     type: mcq
     prompt: "A fitted model has a weight of $-2.1$ on the feature \"distance to station (km)\". What may you conclude?"
@@ -109,3 +37,60 @@ items:
       - text: "Distance is the least important feature"
         why: "Weights can only be compared across features that are on the same scale."
     explanation: "Weights describe associations in the fitted data, conditional on the other features. They are not causal effects."
+  - id: f7-logistic-regression-03
+    type: mcq
+    prompt: "With the default threshold of 0.5, where is a logistic regression's decision boundary?"
+    options:
+      - text: "Where w·x + b = 1"
+        why: "z = 1 gives a probability of about 0.73, not 0.5."
+      - text: "Where w·x + b = 0.5"
+        why: "0.5 is the threshold on the probability, which corresponds to z = 0, not z = 0.5."
+      - text: "Where w·x + b = 0"
+        correct: true
+        why: "σ(z) = 0.5 exactly when z = 0."
+    explanation: "The sigmoid crosses 0.5 at z = 0, so the boundary is the line or hyperplane w·x + b = 0."
+  - id: f7-logistic-regression-08
+    type: output
+    prompt: "What does this print?"
+    code: |
+      import numpy as np
+      from sklearn.linear_model import LogisticRegression
+      X = np.array([[0.0], [1.0], [2.0], [3.0]])
+      y = np.array([0, 0, 1, 1])
+      print(LogisticRegression().fit(X, y).predict_proba(X).shape)
+    answer: "(4, 2)"
+    explanation: "predict_proba gives one row per example and one column per class: P(y = 0) and P(y = 1)."
+  - id: f7-logistic-regression-10
+    type: mcq
+    prompt: "In a logistic regression on standardised features, a weight is 0.7. What does a one-unit increase in that feature do, with the others fixed?"
+    options:
+      - text: "Multiplies the probability by 0.7"
+        why: "Weights are additive on the log-odds scale, not multiplicative on probabilities."
+      - text: "Adds 0.7 to the probability of class 1"
+        why: "The weight acts on the log-odds; the change in probability depends on where you start."
+      - text: "Multiplies the odds of class 1 by about e^0.7, roughly 2"
+        correct: true
+        why: "The weight adds 0.7 to the log-odds, which multiplies the odds by e^0.7 ≈ 2.01."
+    explanation: "z is the log-odds, so each weight is a change in log-odds; exponentiate to get an odds ratio."
+  - id: f7-k-nearest-neighbours-04
+    type: numeric
+    prompt: "With $k = 5$, a new point's nearest neighbours have labels 1, 0, 1, 1, 0. Which class does k-NN predict?"
+    answer: 1
+    tol: 0
+    explanation: "Three votes for class 1 against two for class 0."
+  - id: f7-k-nearest-neighbours-11
+    type: multi
+    prompt: "Which are genuine weaknesses of k-NN?"
+    options:
+      - text: "It can only draw straight-line decision boundaries"
+        why: "Its boundaries can be any shape; that is one of its strengths."
+      - text: "Irrelevant features hurt it"
+        correct: true
+        why: "They add noise to every distance, and k-NN cannot learn to ignore them."
+      - text: "Predictions are slow on large training sets"
+        correct: true
+        why: "Each prediction compares with many training points."
+      - text: "It degrades in high dimensions"
+        correct: true
+        why: "Distances lose meaning as the number of features grows."
+    explanation: "k-NN is flexible but slow at prediction time and sensitive to scaling, irrelevant features and dimension."

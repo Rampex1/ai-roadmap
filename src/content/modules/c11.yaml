@@ -4,7 +4,7 @@ title: "LLMOps, security and safety"
 order: 11
 prereqs: ["c10"]
 objectives:
-  - Instrument model requests with bounded, privacy-aware metadata
-  - Budget token use and operations before execution
-  - Enforce application authorisation independently of model output
-  - Use canary metrics to stop or roll back a release
+  - Choose privacy-aware trace fields and metrics for model requests
+  - Estimate token cost and explain why budgets are reserved before execution
+  - Explain why authorisation is enforced by the application, independently of model output and retrieved text
+  - Judge when a canary release should hold, promote or roll back

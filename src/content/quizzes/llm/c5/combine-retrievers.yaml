@@ -1,16 +1,4 @@
 items:
-  - id: c5-combine-retrievers-01
-    type: mcq
-    prompt: In reciprocal rank fusion, what rank number does the top candidate in a list receive?
-    explanation: RRF ranks are positions counted from 1, so the top candidate contributes $1/(k+1)$. Using a Python index of 0 would give it $1/k$ instead, shifting every contribution and, for small $k$, changing which candidate wins.
-    options:
-      - text: Zero
-        why: Zero is where Python indexing starts, which is why the code passes a start of 1 to enumerate; a rank of 0 would turn the top term into 1/k.
-      - text: One
-        why: Ranks count from 1, so the top candidate contributes 1/(k + 1), the largest share any single list can give.
-        correct: true
-      - text: The rank constant
-        why: The constant k is added to the rank in the denominator; it is a separate smoothing parameter, not a position.
   - id: c5-combine-retrievers-02
     type: mcq
     prompt: Which query favours an exact lexical match?
@@ -60,15 +48,6 @@ items:
         correct: true
       - text: Only the final model answer
         why: The answer shows the symptom but not whether the chunk was retrieved or where it landed after fusion.
-  - id: c5-combine-retrievers-06
-    type: cloze
-    prompt: RRF combines candidate ______ rather than raw similarity values.
-    accept:
-      - ranks
-      - rank
-      - positions
-      - position
-    explanation: Each list contributes $1/(k + r)$ where $r$ is the candidate's position, so raw scores never enter the formula. That is what makes lists with incomparable score scales easy to merge.
   - id: c5-combine-retrievers-07
     type: order
     prompt: Order hybrid retrieval and answer preparation.
@@ -78,22 +57,6 @@ items:
       - Rerank fused candidates if needed
       - Pack selected evidence
     explanation: Fusion needs both ranked lists first. The reranker is expensive, so it runs on the fused shortlist rather than the corpus. Packing comes last because it decides which of the final ordered candidates fit the context budget.
-  - id: c5-combine-retrievers-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def fuse_ranks(rankings, constant=60):
-          if constant <= 0:
-              raise ValueError("constant must be positive")
-          scores = {}
-          for ranking in rankings:
-              for rank, chunk_id in enumerate(dict.fromkeys(ranking), 1):
-                  scores[chunk_id] = scores.get(chunk_id, 0.0) + 1 / (constant + rank)
-          return sorted(scores, key=lambda chunk_id: (-scores[chunk_id], chunk_id))
-
-      print(fuse_ranks([["b"], ["a"]], 2))
-    answer: "['a', 'b']"
-    explanation: Each ID is first in exactly one list, so both score $1/(2+1) = 1/3$. The sort key is (negative score, ID), so the tie is broken alphabetically and `a` comes before `b`, even though `b`'s list was passed first.
   - id: c5-combine-retrievers-09
     type: numeric
     prompt: With $k = 60$, a chunk is ranked 1st by lexical search and 3rd by dense search. What is its RRF score? Give at least four significant figures.

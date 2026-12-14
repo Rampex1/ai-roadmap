@@ -4,7 +4,7 @@ title: "Self-supervised and multimodal learning"
 order: 11
 prereqs: ["b9"]
 objectives:
-  - Derive stable contrastive objectives
-  - Train paired image and text representations conceptually in both directions
-  - Build masked reconstruction examples
-  - Evaluate retrieval under multiple valid matches
+  - Explain how contrastive losses learn from positive pairs and in-batch negatives
+  - Explain how masked reconstruction creates labels and how masking can leak shortcuts
+  - Explain the symmetric image–text loss behind CLIP-style models
+  - Interpret recall at k for cross-modal retrieval, including its denominator

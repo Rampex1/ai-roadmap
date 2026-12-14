@@ -47,54 +47,52 @@ items:
       - text: A multiple-positive objective or suitable deduplication
         why: Treating valid matches as negative is misleading.
         correct: true
-  - id: b10-symmetric-image-text-loss-05
-    type: multi
-    prompt: Which can diagnose a pairing bug?
-    explanation: This verifies label alignment. The correct loss should improve.
+  - id: b10-cross-modal-recall-01
+    type: mcq
+    prompt: How many hits can one query contribute?
+    explanation: The metric checks whether any match occurs.
     options:
-      - text: Check anchor-to-target IDs per direction
-        why: This verifies label alignment.
+      - text: At most one
+        why: The metric checks whether any match occurs.
         correct: true
-      - text: Test a matrix with strong known matches
-        why: The correct loss should improve.
+      - text: One per relevant document found
+        why: That is a different metric.
+      - text: Always k
+        why: A query can miss all relevant IDs.
+  - id: b10-cross-modal-recall-03
+    type: mcq
+    prompt: Why report both directions?
+    explanation: One direction need not predict the other.
+    options:
+      - text: The results must be identical by definition
+        why: Rankings can differ.
+      - text: Queries and candidates can have asymmetric difficulty
+        why: One direction need not predict the other.
         correct: true
-      - text: Only count model layers
-        why: That does not validate pairs.
-  - id: b10-symmetric-image-text-loss-06
-    type: cloze
-    prompt: A symmetric matrix-based training loss scores rows and ______.
-    accept:
-      - columns
-      - column
-    explanation: They anchor the other retrieval direction.
-  - id: b10-symmetric-image-text-loss-07
-    type: order
-    prompt: Order the bidirectional loss.
-    items:
-      - Align image and caption IDs
-      - Build the similarity matrix
-      - Evaluate anchored losses in both directions
-      - Average the row and column losses
-    explanation: Alignment establishes correct positive targets.
-  - id: b10-symmetric-image-text-loss-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def symmetric_loss(matrix,temperature):
-          if not matrix or any(len(row)!=len(matrix) for row in matrix):
-              raise ValueError("expected a nonempty square batch")
-          from math import exp,log
-          if temperature<=0:
-              raise ValueError("temperature must be positive")
-          def contrastive_row(scores,positive,temperature):
-              high=max(scores)
-              scaled=[(score-high)/temperature for score in scores]
-              return log(sum(exp(value) for value in scaled))-scaled[positive]
-          n=len(matrix)
-          row_losses=[contrastive_row(row,i,temperature) for i,row in enumerate(matrix)]
-          column_losses=[contrastive_row(list(column),i,temperature) for i,column in enumerate(zip(*matrix))]
-          return sum(row_losses+column_losses)/(2*n)
-
-      print(symmetric_loss([[7]], 1))
-    answer: "0.0"
-    explanation: A single candidate gets probability one in both directions.
+      - text: It replaces held-out data
+        why: Protocol remains separate.
+  - id: b10-cross-modal-recall-04
+    type: mcq
+    prompt: What does high hit-based recall omit?
+    explanation: It counts only any-match success.
+    options:
+      - text: How many relevant items were found beyond the first hit
+        why: It counts only any-match success.
+        correct: true
+      - text: Whether any relevant item appears in the cutoff
+        why: That is precisely measured.
+      - text: The chosen cutoff when it is recorded
+        why: The value can be stated explicitly.
+  - id: b10-cross-modal-recall-05
+    type: multi
+    prompt: Which should be reported?
+    explanation: It controls the retrieval cutoff. It is the denominator.
+    options:
+      - text: The value of k
+        why: It controls the retrieval cutoff.
+        correct: true
+      - text: Judged query count
+        why: It is the denominator.
+        correct: true
+      - text: Only the largest raw similarity
+        why: That does not measure retrieval.

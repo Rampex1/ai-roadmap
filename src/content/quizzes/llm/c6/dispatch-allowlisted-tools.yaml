@@ -23,18 +23,6 @@ items:
         why: This means the service could not complete the lookup, so the model would wrongly tell the user to try later.
       - text: unknown_tool
         why: This means the name is not registered, which is not the case here.
-  - id: c6-dispatch-allowlisted-tools-03
-    type: mcq
-    prompt: Where should authorisation for a tool call be checked?
-    explanation: The caller's identity and role come from the authenticated session on the server. A check in the dispatcher applies to every call path, including calls the model was tricked into proposing.
-    options:
-      - text: At the application execution boundary
-        why: Correct. Checking just before the handler runs means no restricted data is fetched for an unauthorised caller.
-        correct: true
-      - text: By the model saying it has access
-        why: Model text carries no permissions. A user can talk the model into claiming anything.
-      - text: When formatting the final message only
-        why: By then the sensitive data has already been fetched and placed in the model's context.
   - id: c6-dispatch-allowlisted-tools-04
     type: mcq
     prompt: A handler raises `TimeoutError`. What should reach the model?
@@ -47,55 +35,6 @@ items:
         why: Stack traces can leak internal details to the user and do not help the model decide what to do.
       - text: A fabricated match
         why: This hides the failure and turns an outage into false information.
-  - id: c6-dispatch-allowlisted-tools-05
-    type: multi
-    prompt: Which are useful parts of a tool registry entry?
-    explanation: A registry entry bundles everything the dispatcher needs to decide and act without trusting the model. Anything chosen at call time from model text reopens the hole the registry closes.
-    options:
-      - text: The permissions a caller needs
-        why: Correct. Storing required permissions next to the handler keeps the authorisation check in one place.
-        correct: true
-      - text: Expected argument types
-        why: Correct. A validator in the entry lets the dispatcher reject malformed arguments before calling the handler.
-        correct: true
-      - text: A trusted function
-        why: Correct. The handler is fixed in code, so the entry fully determines what runs.
-        correct: true
-      - text: The model's most recent reply, to replay as context
-        why: Conversation text has no place in a registry entry, which should not change from one conversation to the next.
-      - text: A handler located at call time with getattr on a module
-        why: This lets model text reach any attribute of the module, so it is not an allowlist.
-  - id: c6-dispatch-allowlisted-tools-06
-    type: cloze
-    prompt: An explicit table mapping operation names to handlers is a tool ______.
-    accept:
-      - registry
-    explanation: In Python a registry is usually a plain dict. Dispatch is `name in REGISTRY` followed by `REGISTRY[name](**args)`, so a name is only ever a key.
-  - id: c6-dispatch-allowlisted-tools-07
-    type: order
-    prompt: Order the steps of this dispatcher.
-    items:
-      - Resolve the name in the allowlist
-      - Validate arguments and enforce permissions
-      - Invoke the handler
-      - Construct the application result
-    explanation: Each step can end the call early with an error result. Only a call that passes every check reaches the handler, and every path still produces a result for the model.
-  - id: c6-dispatch-allowlisted-tools-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def dispatch_read(name, arguments, registry):
-          if name not in registry:
-              return {"status": "unknown_tool"}
-          try:
-              result = registry[name](**arguments)
-          except TimeoutError:
-              return {"status": "unavailable"}
-          return {"status": "ok", "result": result}
-
-      print(dispatch_read("catalogue", {"query":"tree"}, {"catalogue": lambda query: len(query)}))
-    answer: "{'status': 'ok', 'result': 4}"
-    explanation: The name is registered, so `**arguments` becomes `query="tree"` and the handler returns `len("tree")`. The dispatcher wraps whatever the handler returns in an ok status.
   - id: c6-dispatch-allowlisted-tools-09
     type: mcq
     prompt: The model proposes `limit` 9 for a tool that allows 1 to 5. What should the application send back?
@@ -142,22 +81,29 @@ items:
         why: Prompt text tells the model about the user, but the dispatcher should check the source of truth, not a description of it.
       - text: The user's latest message
         why: A user can type any claim. Text is not authentication.
-  - id: c6-dispatch-allowlisted-tools-12
-    type: output
-    prompt: What does this print?
-    code: |
-      def dispatch(name, registry):
-          try:
-              return registry[name]()
-          except TimeoutError:
-              return "unavailable"
-
-      def broken():
-          return {}["x"]
-
-      try:
-          print(dispatch("broken", {"broken": broken}))
-      except KeyError as e:
-          print("bug:", e)
-    answer: "bug: 'x'"
-    explanation: The dispatcher catches only `TimeoutError`, so the handler's `KeyError` propagates to the outer boundary, where it can be logged as a bug. With `except Exception` it would have been disguised as an outage.
+  - id: c6-correlate-tool-results-10
+    type: mcq
+    prompt: You run three parallel lookups with a 2-second budget. Two return and one does not. What should request 2 contain for the third call?
+    explanation: A timeout is information. With it, the model can answer from the two results it has and tell the user the third source did not respond, instead of inventing it.
+    options:
+      - text: A tool message with its ID and content saying it timed out
+        why: Correct. Every call is answered, and the model knows exactly which lookup failed.
+        correct: true
+      - text: No tool message, since there is no result
+        why: An unanswered tool_call_id makes OpenAI reject the request and may leave a local model to invent a result.
+      - text: Nothing yet, because request 2 should wait however long the lookup takes
+        why: Unbounded waits hang the user's request. A fixed budget with an explicit timeout result keeps the system responsive.
+      - text: The result of another call to the same tool
+        why: That attaches an answer to the wrong question.
+  - id: c6-correlate-tool-results-04
+    type: mcq
+    prompt: A result arrives with an ID that the model never issued. How should it affect the tool messages?
+    explanation: A stray often points to a bug in your own concurrency code or to a late duplicate from a retry. Logging it makes that bug findable.
+    options:
+      - text: Append it as another valid result
+        why: A tool message whose ID matches no call breaks the chat-completions message rules and has no question to answer.
+      - text: Leave it out and diagnose separately
+        why: Correct. It answers no call in this turn, so including it would only mislead the model.
+        correct: true
+      - text: Replace the first missing result with it
+        why: That attaches an answer to a question it was never about.

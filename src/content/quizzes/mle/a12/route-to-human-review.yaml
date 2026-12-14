@@ -60,36 +60,40 @@ items:
       - text: Review outcomes on relevant slices
         why: They help detect downstream harm.
         correct: true
-  - id: a12-route-to-human-review-06
-    type: cloze
-    prompt: The path for scores inside the uncertainty band here is human ______.
-    accept:
-      - review
-    explanation: A person handles cases the automatic policy abstains from.
-  - id: a12-route-to-human-review-07
-    type: order
-    prompt: Order a fallback design.
-    items:
-      - Define when automatic routing is permitted
-      - Estimate review workload from the cases left outside automatic routing
-      - Assign a review owner and deadline sized to that workload
-      - Test the staffed path on representative cases
-    explanation: The review workload depends on the automatic band, staffing depends on the workload, and only a staffed path can be tested.
-  - id: a12-route-to-human-review-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def route_ticket(probability, supported, lower, upper):
-          if not 0 <= lower < upper <= 1:
-              raise ValueError("invalid review band")
-          if not supported or probability is None:
-              return "review"
-          if not 0 <= probability <= 1:
-              raise ValueError("invalid probability")
-          if probability <= lower:
-              return "standard"
-          return "urgent" if probability >= upper else "review"
-
-      print(route_ticket(0.8, True, 0.3, 0.8))
-    answer: urgent
-    explanation: The score equals the upper boundary and routes urgent.
+  - id: a12-ship-with-gates-and-rollback-01
+    type: mcq
+    prompt: What does hold mean in a release gate?
+    explanation: A choice can await more labels.
+    options:
+      - text: The candidate automatically passed
+        why: It has not met prerequisites.
+      - text: A critical incident was ignored
+        why: A critical incident triggers rollback, not hold.
+      - text: There is not enough evidence to advance
+        why: A choice can await more labels.
+        correct: true
+  - id: a12-ship-with-gates-and-rollback-03
+    type: mcq
+    prompt: Why predefine a critical stop?
+    explanation: The condition takes priority over sample counts.
+    options:
+      - text: A critical stop estimates tail latency
+        why: It is an operational rule.
+      - text: Critical incidents are always harmless at small scale
+        why: Impact can occur before large exposure.
+      - text: Some failures warrant action before aggregate metrics stabilise
+        why: The condition takes priority over sample counts.
+        correct: true
+  - id: a12-ship-with-gates-and-rollback-05
+    type: multi
+    prompt: Which should an incident record preserve?
+    explanation: They support diagnosis. Operations need accountability.
+    options:
+      - text: Deployment version and relevant known impact
+        why: They support diagnosis.
+        correct: true
+      - text: The owner and action taken
+        why: Operations need accountability.
+        correct: true
+      - text: Raw data beyond operational need
+        why: Unnecessary data should not be retained.

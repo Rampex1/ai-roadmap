@@ -1,44 +1,63 @@
 ---
-title: Evaluate capacity at a specified load
+title: "Scaling serving: tail latency, goodput and batching"
 module: a11
-order: 4
-estMinutes: 8
+order: 2
+estMinutes: 4
 objectives:
-  - Report tail latency with an attempt denominator
-  - Distinguish useful throughput from offered load
+  - Explain tail latency and goodput, and why each needs the attempt count and offered load beside it
+  - Distinguish open-loop from closed-loop load tests
+  - Judge the trade-off dynamic batching makes between throughput and queue delay
 goDeeper: sre-service-level-objectives
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A load experiment needs an offered rate, request mix and a time window. A closed-loop benchmark starts new work only as previous requests finish, which can reduce the offered pressure when a service slows. An open-loop pattern can better expose how a queue behaves under an external arrival rate. Configure either workload carefully and report which was used.
+[Lesson 1](/mle/a11/profile-the-bottleneck/) made work faster. A prediction service also asks: under
+real traffic, does every user get a quick answer? Here is how to measure that, and the main lever for
+serving more on the same hardware.
 
-<Term id="goodput" cap /> can count successes within a latency objective per second, rather than counting every request the system accepted. A server with high raw throughput can still miss the objective. Show failures and slow successes as well as p95, and say whether latency percentiles are calculated only for completed calls.
+## Measuring a service under load
 
-This exercise uses nearest-rank p95 over successes and treats timeouts as missing latencies. It also reports on-time success count. Use the measurement window in seconds to convert that count to goodput. A tiny test gives a coarse tail estimate even when the calculation is correct.
+Averages hide the users who wait. **Tail latency** reports a high percentile instead: the **p95** is the
+time within which 95% of requests finished, so 1 in 20 users waited longer. With very few requests the
+estimate is coarse (in 20 samples the p95 is about the second-slowest), so report the sample count.
 
-## Worked example
+A load test fixes an **offered load** (requests per second sent), a request mix and a time window. How
+the test sends traffic matters:
 
-The example separates the tail from failures and on-time completions.
+- **Closed loop**: each simulated client waits for its reply before sending the next request. When the
+  service slows down, clients send less, so the test quietly eases off exactly when it should push.
+- **Open loop**: requests arrive at a fixed rate whatever the service does, like real users. This
+  exposes queues building up.
 
-```python
-def load_summary(latencies, target_ms):
-    from math import ceil
-    succeeded = sorted(value for value in latencies if value is not None)
-    p95 = succeeded[ceil(0.95 * len(succeeded)) - 1] if succeeded else None
-    return {"attempted":len(latencies), "failed":len(latencies)-len(succeeded),
-            "p95_success_ms":p95, "on_time":sum(value <= target_ms for value in succeeded)}
+Say which you used. A server can accept many requests per second and still fail its users, so
+count <Term id="goodput" />: requests that succeeded **within the latency target**, per second, and show
+attempts, failures and timeouts beside it. A p95 over successful calls looks fine while timeouts pile up
+(they have no latency); a failure rate over attempts keeps them visible.
 
-print(load_summary([15, None, 60, 20], 20))
-```
+## Dynamic batching
 
-```text title="Output"
-{'attempted': 4, 'failed': 1, 'p95_success_ms': 60, 'on_time': 2}
-```
+GPUs are far more efficient on a batch of inputs than on one at a time. <Term id="dynamic-batching" cap />
+makes the server wait briefly to gather requests that arrive close together, then runs them as one
+batch. Throughput rises; the price is **queue delay**, since the first request waits for the others.
 
-Compare tail latency and goodput together before increasing offered traffic.
+Two settings control the trade-off: a maximum batch size, and a **maximum delay** for the oldest waiting
+request. A batch launches when it is full or when that delay runs out, whichever comes first. With a
+batch size of 3 and a delay of 4 ms:
 
-## Try it
+- requests arrive at 0, 2 and 3 ms: the batch is full at 3 ms and launches straight away;
+- a request arrives alone at 10 ms: nothing joins it, so it launches at 14 ms with a batch of one.
 
-<CodeExercise id="a11-measure-load-and-tail-latency-01" />
+The delay cap matters most at low traffic, when batches rarely fill. Batch only compatible requests
+(same model version, similar input sizes): padding short inputs to match a long one wastes compute. Pick
+settings by testing at a fixed offered load, comparing p95 or p99, goodput and failures, with queue and
+processing time measured separately.
+
+## Summary
+
+- Report tail latency (p95, p99) with the sample count, and goodput (on-time successes per second) with
+  attempts, failures and timeouts.
+- Open-loop tests hold the arrival rate fixed; closed-loop tests ease off as the service slows.
+- Dynamic batching trades a little queue delay for throughput; a delay cap bounds the wait when traffic
+  is light.
+- Compare batching settings at a fixed load on tail latency, goodput and failures.

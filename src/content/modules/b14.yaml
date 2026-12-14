@@ -4,9 +4,7 @@ title: "Doing research"
 order: 15
 prereqs: ["b13"]
 objectives:
-  - Formulate a research question with a falsifiable primary comparison
-  - Isolate a treatment in a matched ablation
-  - Estimate paired effects at the correct experimental unit
-  - Write a scoped paper and audit reproducibility and research ethics
-
-capstone: research-capstone
+  - Recognise a falsifiable research question with a primary metric fixed in advance
+  - Judge whether an ablation isolates the component it tests
+  - Explain paired effects and the paired bootstrap at the right experimental unit
+  - Check a paper's reporting for traceable claims, data ethics and limitations

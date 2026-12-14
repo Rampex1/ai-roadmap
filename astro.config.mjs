@@ -21,8 +21,6 @@ const hasContent = (slug) => {
 export default defineConfig({
   site: 'https://ai-roadmap-course.netlify.app',
   server: { port: 4321 },
-  // The Pyodide worker is an ES module worker (it dynamic-imports /pyodide/pyodide.mjs).
-  vite: { worker: { format: 'es' } },
   // Astro 7 defaults to Sätteri, which can't run remark/rehype plugins; use unified for KaTeX.
   markdown: { processor: unified({ remarkPlugins: [remarkMath], rehypePlugins: [rehypeKatex] }) },
   integrations: [

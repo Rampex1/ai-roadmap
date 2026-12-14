@@ -16,16 +16,6 @@ items:
       print(a * 2)
     answer: "[1, 2, 3, 1, 2, 3]"
     explanation: "For a list, `* 2` repeats the list. Only NumPy arrays do element-wise maths."
-  - id: f2-numpy-arrays-03
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      a = np.array([1, 2, 3])
-      b = np.array([10, 20, 30])
-      print(a + b)
-    answer: "[11 22 33]"
-    explanation: "Two arrays of the same shape are added element by element: 1 + 10, 2 + 20, 3 + 30."
   - id: f2-numpy-arrays-04
     type: mcq
     prompt: "What is the shape of `np.array([[1, 2, 3], [4, 5, 6]])`?"
@@ -48,20 +38,6 @@ items:
       print(np.array([1, 2.5, 3]).dtype)
     answer: "float64"
     explanation: "An array has one dtype for every element. One float forces the whole array to float64."
-  - id: f2-numpy-arrays-06
-    type: numeric
-    prompt: "How many elements does `np.linspace(0, 10, 6)` contain?"
-    answer: 6
-    tol: 0
-    explanation: "The third argument of linspace is the number of points: 0, 2, 4, 6, 8, 10. Both ends are included."
-  - id: f2-numpy-arrays-07
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      print(np.arange(1, 10, 3))
-    answer: "[1 4 7]"
-    explanation: "Like `range`, `np.arange` stops before the stop value: 1, 4, 7, and 10 is excluded."
   - id: f2-numpy-arrays-08
     type: multi
     prompt: "Why is `arr * 2` on a large NumPy array much faster than `[x * 2 for x in lst]` on a list of the same numbers?"
@@ -77,19 +53,6 @@ items:
       - text: The loop over elements runs in compiled code instead of the Python interpreter
         correct: true
         why: NumPy's inner loops are written in C, so each element costs a few machine instructions.
-  - id: f2-numpy-arrays-09
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      print(np.array([2.9, -1.9]).astype(int))
-    answer: "[ 2 -1]"
-    explanation: "Converting floats to int truncates toward zero, so 2.9 becomes 2 and -1.9 becomes -1. It does not round."
-  - id: f2-numpy-arrays-10
-    type: cloze
-    prompt: "Replacing an explicit Python loop with whole-array operations such as `a * b` is called ____ ."
-    accept: [ "vectorisation", "vectorization", "vectorising", "vectorizing" ]
-    explanation: "Vectorisation lets NumPy run the loop in compiled code, which is both faster and shorter."
   - id: f2-numpy-arrays-11
     type: mcq
     prompt: "`np.array([5, \"x\", 7])` creates an array. What goes wrong if you then try `arr + 1`?"
@@ -102,3 +65,26 @@ items:
         why: NumPy never drops elements; it converts them all to a common type.
       - text: It gives [6, "x", 8]
         why: Arrays have one dtype; they cannot hold numbers and strings side by side like a list can.
+  - id: f2-reshape-and-random-02
+    type: output
+    prompt: "What does this print?"
+    code: |
+      import numpy as np
+      print(np.zeros(24).reshape(4, -1).shape)
+    answer: "(4, 6)"
+    explanation: "-1 means infer this size: 24 elements in 4 rows leaves 6 columns."
+  - id: f2-reshape-and-random-07
+    type: multi
+    prompt: "Which statements about `rng = np.random.default_rng(42)` are true?"
+    explanation: "A seeded generator gives the same sequence every run, each call advances it, and integers excludes the high value."
+    options:
+      - text: "rng.integers(1, 7, size=10) can produce the value 6 but never 7"
+        correct: true
+        why: The high value is excluded, so this simulates a die.
+      - text: The seed 42 makes the numbers less random than other seeds
+        why: Any seed gives an equally good sequence; 42 is just a popular choice.
+      - text: Rerunning the whole script gives the same random numbers
+        correct: true
+        why: The seed fixes the starting state, so the sequence is reproducible.
+      - text: Calling rng.random(3) twice in a row gives the same three numbers both times
+        why: Each call moves the generator forward, so the second call gives new numbers.

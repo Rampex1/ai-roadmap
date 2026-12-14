@@ -40,7 +40,6 @@ const modules = defineCollection({
     order: z.number(),
     prereqs: z.array(id),
     objectives: z.array(z.string().min(1)).min(1),
-    capstone: id.optional(),
   }),
 });
 
@@ -72,35 +71,6 @@ const quizzes = defineCollection({
   schema: z.object({ items: z.array(quizItem).min(1) }),
 });
 
-const exercises = defineCollection({
-  loader: glob({ pattern: '*.yaml', base: './src/content/exercises' }),
-  schema: z.object({
-    id,
-    lesson: z.string().min(1),
-    title: z.string().min(1),
-    prompt: md,
-    starter: z.string(),
-    solution: z.string().min(1),
-    tests: z.string().min(1),
-    hints: z.array(z.string().min(1)),
-  }),
-});
-
-const homework = defineCollection({
-  loader: glob({ pattern: '*.yaml', base: './src/content/homework' }),
-  schema: z.object({
-    id,
-    module: id,
-    kind: z.enum(['homework', 'capstone']),
-    title: z.string().min(1),
-    brief: md,
-    notebook: z.string().regex(/^\/homework\/.+\.ipynb$/, 'notebook must be a path under /homework/'),
-    colab: z.url().optional(),
-    rubric: z.array(z.string().min(1)).min(1),
-    compute: z.string().min(1),
-  }),
-});
-
 const glossary = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/glossary' }),
   schema: z.object({ term: z.string().min(1), short: z.string().min(1), body: md, related: z.array(id) }),
@@ -117,4 +87,4 @@ const resources = defineCollection({
   }),
 });
 
-export const collections = { docs, modules, quizzes, exercises, homework, glossary, resources };
+export const collections = { docs, modules, quizzes, glossary, resources };

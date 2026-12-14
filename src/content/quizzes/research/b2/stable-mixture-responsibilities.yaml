@@ -23,71 +23,73 @@ items:
         why: Relative differences remain.
       - text: Shifting makes the data independent
         why: It is a numeric representation change.
-  - id: b2-stable-mixture-responsibilities-03
-    type: mcq
-    prompt: What does negative infinity for one score mean?
-    explanation: Its shifted exponential is zero.
-    options:
-      - text: The observation has no support if any one score is infinite negative
-        why: Other components may support it.
-      - text: The component responsibility is negative
-        why: Probabilities cannot be negative.
-      - text: That component gets zero responsibility when others have mass
-        why: Its shifted exponential is zero.
-        correct: true
-  - id: b2-stable-mixture-responsibilities-04
-    type: mcq
-    prompt: What if every score is negative infinity?
-    explanation: There is no positive mass to normalise.
-    options:
-      - text: Always use a uniform answer
-        why: That invents posterior mass.
-      - text: Every component gets one
-        why: The probabilities would not sum to one.
-      - text: Responsibilities are undefined
-        why: There is no positive mass to normalise.
-        correct: true
-  - id: b2-stable-mixture-responsibilities-05
-    type: multi
-    prompt: Which properties should be tested?
-    explanation: They define one conditional distribution. The computation should be stable.
-    options:
-      - text: Normalised probabilities sum to one
-        why: They define one conditional distribution.
-        correct: true
-      - text: Large common log offsets preserve proportions
-        why: The computation should be stable.
-        correct: true
-      - text: A negative responsibility when a score is negative
-        why: Log scores and probabilities use different scales.
-  - id: b2-stable-mixture-responsibilities-06
-    type: cloze
-    prompt: A soft posterior component assignment is a ______.
-    accept:
-      - responsibility
-    explanation: It measures component membership conditional on the observation.
-  - id: b2-stable-mixture-responsibilities-07
+  - id: b2-em-weighted-updates-07
     type: order
-    prompt: Order stable normalisation.
+    prompt: Order one EM iteration.
     items:
-      - Compute log-joint scores
-      - Subtract a common maximum
-      - Exponentiate shifted values
-      - Divide by their sum
-    explanation: The maximum shift keeps the calculation numerically stable.
-  - id: b2-stable-mixture-responsibilities-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def responsibilities(log_joint):
-          from math import exp
-          if not log_joint or max(log_joint) == float("-inf"):
-              raise ValueError("observation has no supported component")
-          high = max(log_joint)
-          weights = [exp(value-high) for value in log_joint]
-          total = sum(weights)
-          return [weight/total for weight in weights]
-
-      print(responsibilities([0, float("-inf"), 0]))
-    answer: "[0.5, 0.0, 0.5]"
-    explanation: Only the two finite components carry mass, equally.
+      - Start with current parameters
+      - Compute responsibilities
+      - Update using the weighted objective
+      - Evaluate observed likelihood at the updated parameters
+    explanation: The objective checks progress after updating.
+  - id: b2-em-weighted-updates-01
+    type: mcq
+    prompt: What is fixed during the M-step?
+    explanation: They weight the complete-data objective.
+    options:
+      - text: Observed likelihood values for all runs
+        why: They can change with parameters.
+      - text: Every model parameter
+        why: The M-step updates parameters.
+      - text: Responsibilities computed in the E-step
+        why: They weight the complete-data objective.
+        correct: true
+  - id: b2-em-weighted-updates-02
+    type: mcq
+    prompt: What is a component effective count?
+    explanation: Soft memberships contribute fractional counts.
+    options:
+      - text: Sum of its responsibilities across observations
+        why: Soft memberships contribute fractional counts.
+        correct: true
+      - text: Number of mixture features
+        why: That is unrelated.
+      - text: Only observations with responsibility exactly one
+        why: Soft assignments would be ignored.
+  - id: b2-em-weighted-updates-03
+    type: mcq
+    prompt: What if a component's effective count is zero?
+    explanation: The denominator is zero.
+    options:
+      - text: The component mean update is undefined
+        why: The denominator is zero.
+        correct: true
+      - text: Use the global mean by mathematical necessity
+        why: A recovery policy must be chosen, not inferred.
+      - text: The mean must be zero
+        why: No observations identify it.
+  - id: b2-em-weighted-updates-04
+    type: mcq
+    prompt: What does exact EM monotonicity guarantee?
+    explanation: Local progress does not imply global optimality.
+    options:
+      - text: Observed likelihood does not decrease at valid steps
+        why: Local progress does not imply global optimality.
+        correct: true
+      - text: The global optimum is reached from every initialisation
+        why: Different runs can reach different optima.
+      - text: All covariances remain bounded automatically
+        why: Degeneracy can occur.
+  - id: b2-em-weighted-updates-05
+    type: multi
+    prompt: Which help debug EM?
+    explanation: They reveal collapsed or unused components. The result can depend on the start point.
+    options:
+      - text: Inspect effective component counts
+        why: They reveal collapsed or unused components.
+        correct: true
+      - text: Assume the first solution is globally optimal
+        why: Monotonicity does not establish that.
+      - text: Compare likelihood from multiple initialisations
+        why: The result can depend on the start point.
+        correct: true

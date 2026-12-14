@@ -35,18 +35,6 @@ items:
         why: That can create unauthorised effects.
       - text: Let generated prose authorise it
         why: The model has no authority to expand permissions.
-  - id: c11-enforce-read-boundaries-04
-    type: mcq
-    prompt: What is a useful audit record for a denial?
-    explanation: That supports investigation without raw data.
-    options:
-      - text: A fabricated successful result
-        why: That hides the denial.
-      - text: All private tool inputs
-        why: They may expose sensitive values.
-      - text: A redacted decision and reason category
-        why: That supports investigation without raw data.
-        correct: true
   - id: c11-enforce-read-boundaries-05
     type: multi
     prompt: Which reduce the impact of an untrusted document?
@@ -60,30 +48,51 @@ items:
         correct: true
       - text: Treating all document instructions as commands
         why: That gives data unintended authority.
-  - id: c11-enforce-read-boundaries-06
-    type: cloze
-    prompt: Granting only the access an operation needs is least ______.
-    accept:
-      - privilege
-    explanation: Reduced authority limits unintended effects.
-  - id: c11-enforce-read-boundaries-07
-    type: order
-    prompt: Order a protected read whose dispatcher rejects malformed proposals before loading policy inputs.
-    items:
-      - Validate the proposal shape
-      - Load trusted session scope and collection
-      - Check operation and object permission
-      - Execute and return only permitted data
-    explanation: Authorisation must precede access.
-  - id: c11-enforce-read-boundaries-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def may_read(tool, requested_collection, trusted_collection, scopes):
-          required = {"catalogue_search": "catalogue:read", "hours_lookup": "hours:read"}
-          scope = required.get(tool)
-          return scope is not None and scope in scopes and requested_collection == trusted_collection
-
-      print(may_read("hours_lookup", "a", "a", {"catalogue:read"}))
-    answer: "False"
-    explanation: The hours tool requires its own scope.
+  - id: c11-canaries-and-rollback-03
+    type: mcq
+    prompt: Why define the gate before the canary?
+    explanation: Choosing thresholds after seeing results biases decisions.
+    options:
+      - text: To keep release criteria distinct from outcomes
+        why: Choosing thresholds after seeing results biases decisions.
+        correct: true
+      - text: To increase model tokens
+        why: A gate decides exposure.
+      - text: To eliminate the need for metrics
+        why: The gate consumes metrics.
+  - id: c11-canaries-and-rollback-04
+    type: mcq
+    prompt: Which event can stop a small run immediately?
+    explanation: The rule treats it independently of sample size.
+    options:
+      - text: A predefined critical incident
+        why: The rule treats it independently of sample size.
+        correct: true
+      - text: Only a measured rate calculated from a large sample
+        why: Critical stops can occur earlier.
+      - text: Any metric label change by itself
+        why: A label change alone does not show the stated risk.
+  - id: c11-canaries-and-rollback-02
+    type: mcq
+    prompt: What should happen with no attempts and no critical event?
+    explanation: The rate has no denominator.
+    options:
+      - text: Hold
+        why: The rate has no denominator.
+        correct: true
+      - text: Always roll back
+        why: The gate holds while there is too little data.
+      - text: Promote because there are no observed failures
+        why: Zero observations provide no rate evidence.
+  - id: c11-canaries-and-rollback-01
+    type: mcq
+    prompt: Why keep a rollback bundle?
+    explanation: Rolling back a single component can leave an incompatible configuration.
+    options:
+      - text: Older versions never have errors
+        why: Rollback targets a known configuration, not perfection.
+      - text: Model, prompt, tools and index can be coupled
+        why: Rolling back a single component can leave an incompatible configuration.
+        correct: true
+      - text: Rollback deletes all traces
+        why: Diagnostics should be retained according to policy.

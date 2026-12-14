@@ -1,49 +1,51 @@
 ---
-title: Compare variants with paired uncertainty
+title: "Compare versions and calibrate judges"
 module: c9
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Resample aligned case-level differences
-  - Explain limitations of a percentile bootstrap interval
+  - Explain why two versions are compared on the same cases and what a paired bootstrap interval does and does not show
+  - Judge whether a model grader can be trusted by comparing it with human labels
+  - Recognise judge biases and choose sensible release gates
 goDeeper: openai-evaluation-best-practices
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-When two versions answer the same questions, compare them on the same cases. For binary success, a case-level difference is +1 if only the new version succeeds, −1 if only the old version succeeds and 0 otherwise. The mean difference is the change in success rate on the observed cases.
+An eval is used to decide whether a change helps, often with another model doing the grading. Both
+steps can mislead you.
 
-A <Term id="paired-bootstrap" /> samples case indices with replacement. Each draw keeps the before and after outcomes for one case together. Compute a mean for every resample and use the middle part of that distribution as a rough uncertainty interval. Resampling before and after independently destroys the pairing and can estimate the wrong uncertainty.
+## Compare on the same cases
 
-The interval is conditional on the dataset and assumptions. Near-duplicate questions violate independence. When the dataset contains many versions of the same question, consider resampling at the question-family level. A small or unrepresentative set cannot establish deployment performance. A percentile interval is especially fragile for very small or degenerate samples.
+Run the old and new versions on the same cases and compare case by case. For pass/fail scores, each
+case's difference is $+1$ if only the new version passes, $-1$ if only the old one passes and $0$
+otherwise. The mean of those differences is the change in success rate.
 
-This fixture returns sorted bootstrap estimates for later quantile inspection. It uses a private random generator for reproducibility and checks that both input lists align in length.
+How sure can you be? A <Term id="paired-bootstrap" /> resamples: draw whole cases at random with
+replacement, keeping each case's old and new outcomes together, compute the mean difference, and repeat
+many times. The middle 95% of those means is a rough uncertainty interval. Resampling old and new
+separately would break the pairing.
 
-## Worked example
+The interval only describes this dataset; a small or unrepresentative set says little about live
+traffic. Report it with the dataset, the unit resampled and what size of change matters in practice.
 
-A two-case sample can only yield −1, 0 or +1.
+## Can you trust the judge?
 
-```python
-def bootstrap_deltas(before, after, draws, seed):
-    from random import Random
-    if not before or len(before) != len(after) or draws <= 0:
-        raise ValueError("need aligned cases and positive draws")
-    differences = [new - old for old, new in zip(before, after)]
-    rng = Random(seed)
-    n = len(differences)
-    return sorted(sum(differences[rng.randrange(n)] for _ in range(n)) / n
-                  for _ in range(draws))
+A **model judge** (an LLM scoring answers against the rubric) is fast but must be checked.
+<Term id="judge-calibration" cap /> compares its decisions with human labels on the same answers:
 
-print(bootstrap_deltas([0, 1], [1, 0], 5, 4))
-```
+- a **false pass**: the judge accepts an answer the human rejected, so bad answers slip through the gate;
+- a **false fail**: the judge rejects a good answer, hiding real improvements and wasting review time.
 
-```text title="Output"
-[0.0, 0.0, 0.0, 0.0, 1.0]
-```
+Look at disagreements per slice. Judges have biases: swap the order of two answers on a sample to expose
+**position bias**, and check that longer answers are not scored higher just for length. Recalibrate when
+the judge or the rubric changes.
 
-Use paired uncertainty alongside a practical effect threshold and targeted regression inspection.
+A sensible release gate combines a minimum success rate on held-out cases with a separate check on
+critical cases, because a small high-impact regression can hide in the average.
 
-## Try it
+## Summary
 
-<CodeExercise id="c9-paired-bootstrap-01" />
+- Compare versions on the same cases; a paired bootstrap resamples whole cases to estimate uncertainty.
+- Calibrate a model judge against human labels; watch false passes, false fails and position bias.
+- Gate releases on the overall rate and on critical slices.

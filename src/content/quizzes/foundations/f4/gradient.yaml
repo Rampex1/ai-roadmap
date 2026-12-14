@@ -1,24 +1,58 @@
 items:
-  - id: f4-gradient-01
+  - id: f4-partial-derivatives-01
     type: mcq
-    prompt: "What is $\\nabla f$ for $f(x, y) = x^2 + 3y^2$?"
-    explanation: "The gradient collects the partials: ∂f/∂x = 2x and ∂f/∂y = 6y."
+    prompt: "For $f(x, y) = x^3 y^2$, what is $\\frac{\\partial f}{\\partial x}$?"
+    explanation: "Treat y as a constant: y² is a constant factor, and x³ differentiates to 3x². So ∂f/∂x = 3x²y²."
     options:
-      - text: (2x, 6y)
+      - text: 2x³y
+        why: That is the partial with respect to y.
+      - text: 3x²
+        why: The constant factor y² must stay.
+      - text: 6x²y
+        why: That differentiates in both variables at once.
+      - text: 3x²y²
         correct: true
-        why: One partial derivative per input.
-      - text: (2, 6)
-        why: That is the gradient at the point (1, 1), not everywhere.
-      - text: (x², 3y²)
-        why: Those are the terms of f, not their derivatives.
-      - text: 2x + 6y
-        why: The gradient is a vector of partials, not their sum.
-  - id: f4-gradient-02
+        why: y² rides along as a constant factor.
+  - id: f4-partial-derivatives-05
+    type: mcq
+    prompt: "What does $\\frac{\\partial f}{\\partial x}$ mean geometrically for a surface $z = f(x, y)$?"
+    explanation: "A partial derivative is the slope of the surface when you move in the x direction only, with y held fixed."
+    options:
+      - text: The slope in the y direction
+        why: That is the partial with respect to y.
+      - text: The slope of the surface walking in the x direction with y held fixed
+        correct: true
+        why: Freezing y turns the surface into a curve along x; this is its slope.
+      - text: The steepest slope of the surface at that point
+        why: That is the length of the gradient, which combines all directions.
+      - text: The height of the surface
+        why: That is f itself, not a slope.
+  - id: f4-partial-derivatives-06
     type: numeric
-    prompt: "For $f(x, y) = x^2 + 3y^2$, what is the length $\\lVert\\nabla f\\rVert$ of the gradient at $(2, 0.5)$?"
-    answer: 5
+    prompt: "At a point where $f = 10$, $\\frac{\\partial f}{\\partial x} = 2$ and $\\frac{\\partial f}{\\partial y} = -3$, use the linear approximation to estimate $f$ after the step $\\Delta x = 0.1$, $\\Delta y = 0.2$."
+    answer: 9.6
     tol: 0.0001
-    explanation: "∇f = (2x, 6y) = (4, 3), whose length is √(16 + 9) = 5."
+    explanation: "10 + 2(0.1) + (-3)(0.2) = 10 + 0.2 - 0.6 = 9.6."
+  - id: f4-partial-derivatives-07
+    type: mcq
+    prompt: "On a contour map, the contour lines are packed very close together in one region. What does that tell you?"
+    explanation: "Contours join equal heights. Close spacing means the height changes a lot over a short distance: steep ground."
+    options:
+      - text: The function is at its minimum there
+        why: Near a smooth minimum the ground is flat, so contours are widely spaced.
+      - text: The function is undefined there
+        why: Contour spacing says nothing about whether the function is defined.
+      - text: The function changes quickly there; the surface is steep
+        correct: true
+        why: Many levels over a short distance means a steep slope.
+      - text: The function is nearly flat there
+        why: Flat regions have widely spaced contours.
+  - id: f4-partial-derivatives-08
+    type: numeric
+    prompt: "Let $z = uv$ with $u = x^2$ and $v = 3x$. Using the multivariable chain rule, what is $\\frac{dz}{dx}$ at $x = 1$?"
+    answer: 9
+    tol: 0.001
+    explanation: "dz/dx = v · 2x + u · 3 = 3 · 2 + 1 · 3 = 9. Check: z = 3x³, so dz/dx = 9x² = 9 at x = 1."
   - id: f4-gradient-03
     type: mcq
     prompt: "In which direction does a function increase fastest from a point?"
@@ -33,12 +67,6 @@ items:
         why: That is only the steepest direction if the gradient happens to point along x.
       - text: Along a contour line
         why: Along a contour the function does not change at all.
-  - id: f4-gradient-04
-    type: numeric
-    prompt: "At a point where $\\nabla f = (3, 4)$, what is the directional derivative in the direction of the unit vector $\\mathbf{u} = (0, 1)$?"
-    answer: 4
-    tol: 0.0001
-    explanation: "∇f · u = 3 × 0 + 4 × 1 = 4. Walking due north, the slope is the y partial."
   - id: f4-gradient-05
     type: mcq
     prompt: "How is the gradient at a point related to the contour line through that point?"
@@ -53,25 +81,6 @@ items:
       - text: It is perpendicular to the contour
         correct: true
         why: Moving along the contour gives zero change, so ∇f · u = 0.
-  - id: f4-gradient-06
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-
-      def f(p):
-          return p[0] ** 2 + p[0] * p[1]
-
-      p = np.array([1.0, 2.0])
-      h = 1e-5
-      g = np.zeros(2)
-      for i in range(2):
-          e = np.zeros(2)
-          e[i] = h
-          g[i] = (f(p + e) - f(p - e)) / (2 * h)
-      print(np.round(g, 4))
-    answer: "[4. 1.]"
-    explanation: "∂f/∂x = 2x + y = 4 and ∂f/∂y = x = 1 at (1, 2). The loop nudges one input at a time."
   - id: f4-gradient-07
     type: multi
     prompt: "Which statements about the gradient are true?"
@@ -88,28 +97,3 @@ items:
         why: It is the vector of all partial derivatives.
       - text: Gradient descent moves the parameters in the direction of +∇L
         why: That would increase the loss; gradient descent steps along -∇L.
-  - id: f4-gradient-08
-    type: mcq
-    prompt: "In gradient descent $\\boldsymbol{\\theta} \\leftarrow \\boldsymbol{\\theta} - \\eta\\,\\nabla L(\\boldsymbol{\\theta})$, what is $\\eta$?"
-    explanation: "η (eta) is the learning rate: a small positive number that scales the step."
-    options:
-      - text: The learning rate, a small positive step size
-        correct: true
-        why: It controls how far each step moves against the gradient.
-      - text: The number of parameters
-        why: η is a step size, not a count.
-      - text: The loss value
-        why: The loss is L(θ); η is a separate setting.
-      - text: The gradient's length
-        why: The gradient is computed; η is chosen by you.
-  - id: f4-gradient-09
-    type: numeric
-    prompt: "Computing a numerical gradient with central differences for a model with 1000 parameters needs how many evaluations of the loss?"
-    answer: 2000
-    tol: 0
-    explanation: "Two evaluations (at +h and -h) for each of the 1000 parameters: 2000. Backpropagation gets the same gradient in about one forward and one backward pass."
-  - id: f4-gradient-10
-    type: cloze
-    prompt: "The symbol $\\nabla$ used for the gradient is called ____."
-    accept: [ "nabla", "del", "grad" ]
-    explanation: "∇ is read nabla, del, or simply grad."

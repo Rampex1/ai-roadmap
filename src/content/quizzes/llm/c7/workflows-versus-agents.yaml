@@ -35,18 +35,6 @@ items:
         why: Tags do not carry permissions.
       - text: Only the number of steps
         why: A step count does not establish authorisation.
-  - id: c7-workflows-versus-agents-04
-    type: mcq
-    prompt: What does the router do for an unknown intent?
-    explanation: The routing contract reserves an explicit fallback.
-    options:
-      - text: Ask for clarification
-        why: The routing contract reserves an explicit fallback.
-        correct: true
-      - text: Try all tools indefinitely
-        why: The route does not run adaptive searches.
-      - text: Select catalogue automatically
-        why: Unknown intent does not imply a title request.
   - id: c7-workflows-versus-agents-05
     type: multi
     prompt: Which favour a fixed route?
@@ -60,15 +48,6 @@ items:
         correct: true
       - text: Every next action requires observing a novel intermediate result
         why: This may favour a bounded adaptive loop.
-  - id: c7-workflows-versus-agents-06
-    type: cloze
-    prompt: A task with a predetermined control path is a ______.
-    accept:
-      - workflow
-      - fixed workflow
-      - fixed route
-      - pipeline
-    explanation: The application controls the order of steps.
   - id: c7-workflows-versus-agents-07
     type: order
     prompt: Order an incremental design process.
@@ -78,18 +57,37 @@ items:
       - Identify cases needing adaptive steps
       - Compare a bounded loop against the baseline
     explanation: Use measured failures to justify additional control complexity.
-  - id: c7-workflows-versus-agents-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def choose_route(intents):
-          labels = set(intents)
-          if labels == {"title"}:
-              return "catalogue"
-          if labels == {"hours"}:
-              return "schedule"
-          return "clarify"
-
-      print(choose_route(["hours", "hours"]))
-    answer: schedule
-    explanation: Duplicate labels collapse to one schedule intent.
+  - id: c7-bounded-read-loop-01
+    type: mcq
+    prompt: Who owns the action budget?
+    explanation: It enforces limits before dispatch.
+    options:
+      - text: The application loop
+        why: It enforces limits before dispatch.
+        correct: true
+      - text: The model’s prose
+        why: Prose cannot enforce execution limits.
+      - text: The catalogue title
+        why: A result field is data.
+  - id: c7-bounded-read-loop-07
+    type: order
+    prompt: Order one successful step.
+    items:
+      - Read the current state
+      - Receive the next proposed action
+      - Validate and perform the permitted read
+      - Append its observation
+    explanation: The following decision sees the new observation.
+  - id: c7-bounded-read-loop-05
+    type: multi
+    prompt: Which should bound an actual loop?
+    explanation: It caps external work. It limits time across calls.
+    options:
+      - text: Maximum tool executions
+        why: It caps external work.
+        correct: true
+      - text: A total deadline
+        why: It limits time across calls.
+        correct: true
+      - text: Unlimited retries after failure
+        why: Unbounded retries defeat the limits.

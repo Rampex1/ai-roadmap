@@ -16,7 +16,7 @@ items:
     prompt: What fits a fast pull-request job?
     explanation: It gives quick repeatable feedback.
     options:
-      - text: A deterministic contract fixture
+      - text: A deterministic contract test
         why: It gives quick repeatable feedback.
         correct: true
       - text: Only the largest production retraining job
@@ -35,46 +35,6 @@ items:
         why: Job names do not alter predictions.
       - text: It makes job statuses unnecessary
         why: Names and outcomes both matter.
-  - id: a9-required-ci-checks-04
-    type: mcq
-    prompt: What should diagnostics omit?
-    explanation: CI output may be retained or shared.
-    options:
-      - text: All failure categories
-        why: Categories are useful for triage.
-      - text: The checked software version
-        why: Version helps reproduce the failure.
-      - text: Unnecessary sensitive data
-        why: CI output may be retained or shared.
-        correct: true
-  - id: a9-required-ci-checks-05
-    type: multi
-    prompt: Which can be fast CI requirements?
-    explanation: They can use stable local fixtures. It can validate the composed path.
-    options:
-      - text: Unit and contract tests
-        why: They can use stable local fixtures.
-        correct: true
-      - text: A small serving smoke test
-        why: It can validate the composed path.
-        correct: true
-      - text: Signing off an unaudited production change automatically
-        why: That grants authority without evidence.
-  - id: a9-required-ci-checks-06
-    type: cloze
-    prompt: Continuous integration is commonly abbreviated ______.
-    accept:
-      - ci
-    explanation: CI checks integrated changes frequently.
-  - id: a9-required-ci-checks-07
-    type: order
-    prompt: Order a CI run.
-    items:
-      - Select required checks
-      - Run them on the proposed revision
-      - Capture pass or failure status
-      - Evaluate the gate
-    explanation: The gate consumes the named job results.
   - id: a9-required-ci-checks-08
     type: output
     prompt: What does this print?
@@ -85,3 +45,48 @@ items:
       print(missing_checks(["a"], {"a":"success","b":"failure"}))
     answer: "[]"
     explanation: The unrelated failure is outside the declared requirements.
+  - id: a9-promote-the-same-artifact-01
+    type: mcq
+    prompt: What should production promotion reuse?
+    explanation: This connects evidence to the exact bytes.
+    options:
+      - text: The same tested artifact digest
+        why: This connects evidence to the exact bytes.
+        correct: true
+      - text: A fresh build from floating dependencies
+        why: That may produce different bytes.
+      - text: Only a mutable tag name
+        why: A tag can be repointed.
+  - id: a9-promote-the-same-artifact-02
+    type: mcq
+    prompt: What does a digest check establish?
+    explanation: It verifies identity under the assumed trust boundary.
+    options:
+      - text: The observed bytes match the expected hash
+        why: It verifies identity under the assumed trust boundary.
+        correct: true
+      - text: Approval and provenance by itself
+        why: Those require independent evidence.
+      - text: That accuracy is high
+        why: Content identity does not measure quality.
+  - id: a9-promote-the-same-artifact-03
+    type: mcq
+    prompt: Where should a test report point?
+    explanation: Evidence must be linked to the approved bundle.
+    options:
+      - text: To the exact artifact it tested
+        why: Evidence must be linked to the approved bundle.
+        correct: true
+      - text: Only to the current branch name
+        why: Branches change.
+      - text: Only to a screenshot title
+        why: This may not locate the artifact.
+  - id: a9-promote-the-same-artifact-07
+    type: order
+    prompt: Order a build-once release.
+    items:
+      - Build a candidate bundle
+      - Record its immutable digest
+      - Test that exact bundle
+      - Promote the same digest
+    explanation: Promotion uses the artifact assessed by tests.

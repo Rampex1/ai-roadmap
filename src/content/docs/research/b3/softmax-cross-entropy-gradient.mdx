@@ -1,48 +1,53 @@
 ---
-title: Derive a stable classifier gradient
+title: The classifier gradient and gradient checking
 module: b3
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Compute a numerically stable cross-entropy from logits
-  - Use the softmax-minus-one-hot gradient
+  - Explain why the softmax cross-entropy gradient is probabilities minus the one-hot target, and how it is kept stable
+  - Judge how to check a hand-derived gradient with centred differences, and where the check misleads
 goDeeper: pytorch-autograd-mechanics
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-For one categorical target y, cross-entropy on logits z is logsumexp(z) minus the target logit. Its <Term id="softmax-cross-entropy-gradient" /> is softmax(z) minus the one-hot target. Differentiating logsumexp yields the softmax probabilities, while the selected logit contributes a derivative of minus one only at y.
+Almost every classifier ends with softmax and cross-entropy, and its gradient is the signal that starts
+[the backward pass](/research/b3/accumulate-shared-paths/). When a paper adds a new layer or loss, a
+numerical check is how you trust its gradient.
 
-Compute logsumexp by subtracting the largest logit first. For finite logits near 1,000, exponentiating raw values can overflow. With shifted values s = z−max(z), the loss equals ln(sum exp(s))−s[y], avoiding subtraction of two large nearly equal log quantities. The gradient components sum to zero because adding one common constant to every logit does not change the loss.
+## Softmax cross-entropy
 
-This fixture returns one loss and one gradient vector. For a mean over N examples divide each example's gradient by N before sending it to the preceding layer.
+For logits $z$ (raw class scores) and target class $y$, the loss is
+$\log \sum_j e^{z_j} - z_y$. Its <Term id="softmax-cross-entropy-gradient" /> is
 
-## Worked example
+$$
+\frac{\partial L}{\partial z} = \operatorname{softmax}(z) - \text{onehot}(y)
+$$
 
-Equal logits yield equal probabilities without overflow.
+where $\operatorname{softmax}(z)$ is the vector of predicted probabilities and $\text{onehot}(y)$ is 1
+at the target and 0 elsewhere. In words: raise the target's score by how far its probability is below
+1, and lower every other score by its probability. The entries sum to zero, because adding the same
+constant to every logit leaves the loss unchanged. Two equal logits with the second as target give
+probabilities 0.5 each, gradient $(0.5, -0.5)$ and loss $\ln 2 \approx 0.693$.
 
-```python
-def softmax_loss_gradient(logits,label):
-    from math import exp,log
-    if not logits or type(label) is not int or not 0 <= label < len(logits):
-        raise ValueError("invalid target or empty logits")
-    high = max(logits)
-    shifted = [value-high for value in logits]
-    masses = [exp(value) for value in shifted]
-    total = sum(masses)
-    return log(total)-shifted[label], [mass/total-(j==label) for j,mass in enumerate(masses)]
+Logits near 1,000 overflow $e^z$, so implementations subtract the largest logit first, the same shift
+as for [mixture responsibilities](/research/b2/stable-mixture-responsibilities/). For a batch-mean loss, each example's gradient is divided by $N$.
 
-loss, gradient = softmax_loss_gradient([1000,1000], 1)
-print(round(loss,3), gradient)
-```
+## Checking a gradient
 
-```text title="Output"
-0.693 [0.5, -0.5]
-```
+A <Term id="check-gradients-numerically" /> nudges one parameter up and down by a small step $h$:
 
-Keep score normalisation and batch-loss reduction explicit.
+$$
+\frac{\partial L}{\partial \theta} \approx \frac{L(\theta + h) - L(\theta - h)}{2h}
+$$
 
-## Try it
+Its error shrinks like $h^2$, but a tiny $h$ loses the difference to rounding. Compare the estimate with
+the hand-derived gradient. Keep the data, the model mode and all randomness fixed (dropout off), and
+avoid kinks such as ReLU at zero, where no ordinary derivative exists. For $a^2 + b^3$ at $(2, 3)$ the
+check returns about 4 and 27.
 
-<CodeExercise id="b3-softmax-cross-entropy-gradient-01" />
+## Summary
+
+- Softmax cross-entropy gradient = probabilities minus one-hot target; it sums to zero.
+- Subtract the largest logit for stability; divide by $N$ for a batch mean, once.
+- Centred differences check gradients at smooth points with everything else held fixed.

@@ -36,7 +36,7 @@ items:
         why: "The groups have 5 rows on the quasi-identifiers, so it is 5-anonymous; it still leaks."
       - text: "Differential privacy has been violated by the hospital's model"
         why: "No model or DP mechanism is involved; this is about the published table."
-    explanation: "This weakness motivated refinements like l-diversity, and the stronger guarantee of differential privacy."
+    explanation: "Weaknesses like this are one reason for the stronger guarantee of differential privacy."
   - id: f11-privacy-04
     type: mcq
     prompt: "In the Laplace mechanism for a counting query, what happens when you make epsilon smaller?"
@@ -51,12 +51,6 @@ items:
       - text: "The true count changes"
         why: "Epsilon only controls the noise, not the data."
     explanation: "Noise scale = sensitivity / epsilon, and a count has sensitivity 1."
-  - id: f11-privacy-05
-    type: numeric
-    prompt: "A counting query is answered with Laplace noise at $\\varepsilon = 0.5$. The Laplace distribution with scale $b$ has standard deviation $\\sqrt{2}\\,b$. What is the standard deviation of the noise? (Give 3 decimal places.)"
-    answer: 2.828
-    tol: 0.01
-    explanation: "The scale is b = 1 / 0.5 = 2, so the standard deviation is sqrt(2) x 2, about 2.83."
   - id: f11-privacy-06
     type: mcq
     prompt: "A curious analyst asks a differentially private system the same counting query 100 times and averages the answers. Why do real systems limit this?"

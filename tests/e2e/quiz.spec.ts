@@ -2,16 +2,16 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
-const LESSON = '/foundations/f0/welcome/';
-const ALL = `${LESSON}?quiz=all`;
 const TYPES = ['mcq', 'multi', 'numeric', 'output', 'order', 'cloze'] as const;
 
 type Option = { text: string; correct?: boolean; why: string };
 type Item = { id: string; type: (typeof TYPES)[number]; prompt: string; explanation: string } & Record<string, any>;
 
-const items: Item[] = parse(
-  readFileSync(new URL('../../src/content/quizzes/foundations/f0/welcome.yaml', import.meta.url), 'utf8'),
-).items;
+// Two F0 lessons whose quizzes together cover all six item types.
+const FIXTURES = ['how-to-learn', 'python-with-uv'].map((slug) => ({
+  lesson: `/foundations/f0/${slug}/`,
+  items: parse(readFileSync(new URL(`../../src/content/quizzes/foundations/f0/${slug}.yaml`, import.meta.url), 'utf8')).items as Item[],
+}));
 
 // A plain-text fragment of a markdown string that survives rendering: drop math, unwrap links,
 // split on emphasis/code markers and keep the longest piece.
@@ -103,100 +103,106 @@ async function answer(page: Page, item: Item, correct: boolean): Promise<number[
 }
 
 test.describe('quiz fixture', () => {
-  test('welcome quiz has at least one item of each type', () => {
-    for (const t of TYPES) expect(items.some((i) => i.type === t), `no ${t} item`).toBe(true);
+  test('fixture quizzes together have at least one item of each type', () => {
+    const all = FIXTURES.flatMap((f) => f.items);
+    for (const t of TYPES) expect(all.some((i) => i.type === t), `no ${t} item`).toBe(true);
   });
 });
 
-test.describe('quiz rendering', () => {
-  test('quiz section renders with its heading at the end of the lesson', async ({ page }) => {
-    await page.goto(ALL);
-    await expect(quiz(page)).toBeVisible();
-    await expect(quiz(page).getByRole('heading', { name: /check your understanding/i })).toBeVisible();
-  });
+for (const { lesson: LESSON, items } of FIXTURES) {
+  const ALL = `${LESSON}?quiz=all`;
+  test.describe(`quiz rendering ${LESSON}`, () => {
+    test('quiz section renders with its heading at the end of the lesson', async ({ page }) => {
+      await page.goto(ALL);
+      await expect(quiz(page)).toBeVisible();
+      await expect(quiz(page).getByRole('heading', { name: /check your understanding/i })).toBeVisible();
+    });
 
-  test('?quiz=all renders every item with its id and type', async ({ page }) => {
-    await page.goto(ALL);
-    await expect(quiz(page).locator('fieldset[data-item-id]')).toHaveCount(items.length);
-    for (const item of items) {
-      const fs = fieldset(page, item);
-      await expect(fs).toHaveAttribute('data-type', item.type);
-      await expect(fs.locator('legend')).toContainText(plain(item.prompt));
-    }
-  });
-
-  test('without ?quiz=all at most 5 items render', async ({ page }) => {
-    await page.goto(LESSON);
-    await expect(quiz(page).locator('fieldset[data-item-id]').first()).toBeVisible();
-    const n = await quiz(page).locator('fieldset[data-item-id]').count();
-    expect(n).toBeGreaterThanOrEqual(1);
-    expect(n).toBeLessThanOrEqual(Math.min(5, items.length));
-  });
-
-  test('each type renders its input widget', async ({ page }) => {
-    await page.goto(ALL);
-    for (const item of items) {
-      const fs = fieldset(page, item);
-      switch (item.type) {
-        case 'mcq': await expect(fs.getByRole('radio')).toHaveCount(item.options.length); break;
-        case 'multi': await expect(fs.getByRole('checkbox')).toHaveCount(item.options.length); break;
-        case 'numeric': await expect(fs.locator('input[inputmode=decimal]')).toBeVisible(); break;
-        case 'output':
-          await expect(fs.locator('pre')).toBeVisible();
-          await expect(fs.locator('textarea')).toBeVisible();
-          break;
-        case 'order':
-          await expect(fs.locator('ol li')).toHaveCount(item.items.length);
-          for (const li of await fs.locator('ol li').all()) {
-            await expect(li.getByRole('button', { name: /move .* up/i })).toHaveCount(1);
-            await expect(li.getByRole('button', { name: /move .* down/i })).toHaveCount(1);
-          }
-          break;
-        case 'cloze': await expect(fs.getByRole('textbox')).toBeVisible(); break;
-      }
-      await expect(checkButton(fs)).toBeVisible();
-    }
-  });
-
-  test('mcq option labels are the option text', async ({ page }) => {
-    await page.goto(ALL);
-    const item = items.find((i) => i.type === 'mcq')!;
-    const radios = fieldset(page, item).getByRole('radio');
-    for (const [i, o] of (item.options as Option[]).entries())
-      await expect(radios.nth(i)).toHaveAccessibleName(new RegExp(plain(o.text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  });
-
-  test('prompts render markdown: no literal ** and math renders with KaTeX', async ({ page }) => {
-    await page.goto(ALL);
-    for (const item of items) {
-      const legend = fieldset(page, item).locator('legend');
-      expect(await legend.innerText()).not.toContain('**');
-      if (/\$[^$]+\$/.test(item.prompt)) await expect(legend.locator('.katex').first()).toBeAttached();
-    }
-  });
-});
-
-test.describe('grading feedback', () => {
-  for (const item of items) {
-    for (const correct of [true, false]) {
-      test(`${item.type} ${item.id}: ${correct ? 'right' : 'wrong'} answer shows ${correct ? 'correct' : 'incorrect'} feedback`, async ({ page }) => {
-        await page.goto(ALL);
+    test('?quiz=all renders every item with its id and type', async ({ page }) => {
+      await page.goto(ALL);
+      await expect(quiz(page).locator('fieldset[data-item-id]')).toHaveCount(items.length);
+      for (const item of items) {
         const fs = fieldset(page, item);
-        const chosen = await answer(page, item, correct);
-        await checkButton(fs).click();
-        const fb = feedback(fs);
-        await expect(fb).toBeVisible();
-        await expect(fb).toHaveAttribute('data-correct', String(correct));
-        await expect(fb).toContainText(correct ? /correct/i : /not quite|incorrect/i);
-        await expect(fb).toContainText(plain(item.explanation));
-        if (item.type === 'mcq' || item.type === 'multi')
-          for (const i of chosen) await expect(fb).toContainText(plain(item.options[i].why));
-      });
+        await expect(fs).toHaveAttribute('data-type', item.type);
+        await expect(fs.locator('legend')).toContainText(plain(item.prompt));
+      }
+    });
+
+    test('without ?quiz=all at most 5 items render', async ({ page }) => {
+      await page.goto(LESSON);
+      await expect(quiz(page).locator('fieldset[data-item-id]').first()).toBeVisible();
+      const n = await quiz(page).locator('fieldset[data-item-id]').count();
+      expect(n).toBeGreaterThanOrEqual(1);
+      expect(n).toBeLessThanOrEqual(Math.min(5, items.length));
+    });
+
+    test('each type renders its input widget', async ({ page }) => {
+      await page.goto(ALL);
+      for (const item of items) {
+        const fs = fieldset(page, item);
+        switch (item.type) {
+          case 'mcq': await expect(fs.getByRole('radio')).toHaveCount(item.options.length); break;
+          case 'multi': await expect(fs.getByRole('checkbox')).toHaveCount(item.options.length); break;
+          case 'numeric': await expect(fs.locator('input[inputmode=decimal]')).toBeVisible(); break;
+          case 'output':
+            await expect(fs.locator('pre')).toBeVisible();
+            await expect(fs.locator('textarea')).toBeVisible();
+            break;
+          case 'order':
+            await expect(fs.locator('ol li')).toHaveCount(item.items.length);
+            for (const li of await fs.locator('ol li').all()) {
+              await expect(li.getByRole('button', { name: /move .* up/i })).toHaveCount(1);
+              await expect(li.getByRole('button', { name: /move .* down/i })).toHaveCount(1);
+            }
+            break;
+          case 'cloze': await expect(fs.getByRole('textbox')).toBeVisible(); break;
+        }
+        await expect(checkButton(fs)).toBeVisible();
+      }
+    });
+
+    test('mcq option labels are the option text', async ({ page }) => {
+      await page.goto(ALL);
+      const item = items.find((i) => i.type === 'mcq')!;
+      const radios = fieldset(page, item).getByRole('radio');
+      for (const [i, o] of (item.options as Option[]).entries())
+        await expect(radios.nth(i)).toHaveAccessibleName(new RegExp(plain(o.text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    });
+
+    test('prompts render markdown: no literal ** and math renders with KaTeX', async ({ page }) => {
+      await page.goto(ALL);
+      for (const item of items) {
+        const legend = fieldset(page, item).locator('legend');
+        expect(await legend.innerText()).not.toContain('**');
+        if (/\$[^$]+\$/.test(item.prompt)) await expect(legend.locator('.katex').first()).toBeAttached();
+      }
+    });
+  });
+
+  test.describe(`grading feedback ${LESSON}`, () => {
+    for (const item of items) {
+      for (const correct of [true, false]) {
+        test(`${item.type} ${item.id}: ${correct ? 'right' : 'wrong'} answer shows ${correct ? 'correct' : 'incorrect'} feedback`, async ({ page }) => {
+          await page.goto(ALL);
+          const fs = fieldset(page, item);
+          const chosen = await answer(page, item, correct);
+          await checkButton(fs).click();
+          const fb = feedback(fs);
+          await expect(fb).toBeVisible();
+          await expect(fb).toHaveAttribute('data-correct', String(correct));
+          await expect(fb).toContainText(correct ? /correct/i : /not quite|incorrect/i);
+          await expect(fb).toContainText(plain(item.explanation));
+          if (item.type === 'mcq' || item.type === 'multi')
+            for (const i of chosen) await expect(fb).toContainText(plain(item.options[i].why));
+        });
+      }
     }
-  }
-});
+  });
+}
 
 test.describe('keyboard', () => {
+  const { lesson: LESSON, items } = FIXTURES[0];
+  const ALL = `${LESSON}?quiz=all`;
   test('first mcq radio can be selected with Space and checked with Enter', async ({ page }) => {
     await page.goto(ALL);
     const item = items.find((i) => i.type === 'mcq')!;

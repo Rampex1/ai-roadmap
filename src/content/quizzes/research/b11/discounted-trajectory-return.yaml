@@ -47,48 +47,51 @@ items:
         why: The sequence remains dependent.
       - text: To change the episode order for the policy
         why: Outputs still follow original order.
-  - id: b11-discounted-trajectory-return-05
-    type: multi
-    prompt: Which define a trajectory?
-    explanation: They describe the decisions. They determine the realised return.
+  - id: b11-bellman-policy-backup-01
+    type: mcq
+    prompt: In a Bellman backup, what does the next-state value contribute after a true terminal transition?
+    explanation: There is no future reward in the defined episode.
     options:
-      - text: State and action sequence
-        why: They describe the decisions.
+      - text: It is zero
+        why: There is no future reward in the defined episode.
         correct: true
-      - text: Observed rewards
-        why: They determine the realised return.
+      - text: It replaces the immediate reward
+        why: The terminal transition reward still counts.
+      - text: It equals the next table value as usual
+        why: Terminal transitions end the return.
+  - id: b11-bellman-policy-backup-02
+    type: mcq
+    prompt: How are possible outcomes combined?
+    explanation: The backup is an expectation.
+    options:
+      - text: Maximum over all outcomes
+        why: Random outcomes are not chosen by the agent.
+      - text: Probability-weighted mean
+        why: The backup is an expectation.
         correct: true
-      - text: The final chart file name
-        why: It does not determine experience.
-  - id: b11-discounted-trajectory-return-06
-    type: cloze
-    prompt: Weighting later rewards by gamma powers is ______.
-    accept:
-      - discounting
-      - discount
-    explanation: Later contributions may receive lower weights.
-  - id: b11-discounted-trajectory-return-07
-    type: order
-    prompt: Order episodic return calculation.
-    items:
-      - Collect rewards in time order
-      - Starting from zero after termination, sweep backward using the recurrence
-      - Return values in chronological order
-    explanation: "You need the full reward list first. Each earlier return depends on the next through G_t = R_{t+1} + γG_{t+1}, so the sweep starts from zero after termination and runs backward; the results are then reversed into time order."
-  - id: b11-discounted-trajectory-return-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def discounted_returns(rewards,gamma):
-          if not 0<=gamma<=1:
-              raise ValueError("invalid discount")
-          future=0.0
-          returns=[]
-          for reward in reversed(rewards):
-              future=reward+gamma*future
-              returns.append(future)
-          return list(reversed(returns))
-
-      print(discounted_returns([2, 4], 0.5)[0])
-    answer: "4.0"
-    explanation: Two plus half of four is four.
+      - text: Unweighted sum regardless of probability
+        why: That is not the stated expectation.
+  - id: b11-bellman-policy-backup-03
+    type: mcq
+    prompt: What does a sampled target replace?
+    explanation: Sampling is noisy.
+    options:
+      - text: The complete outcome expectation with one observation
+        why: Sampling is noisy.
+        correct: true
+      - text: The reward definition with a label name
+        why: The observed reward remains numeric.
+      - text: Discounting entirely
+        why: Continuation still uses gamma.
+  - id: b11-bellman-policy-backup-04
+    type: mcq
+    prompt: Why distinguish timeout from termination?
+    explanation: The theoretical task may continue.
+    options:
+      - text: A timeout can leave valid future value outside the sample
+        why: The theoretical task may continue.
+        correct: true
+      - text: Every reset must imply the same learning boundary
+        why: The environment semantics matter.
+      - text: A timeout always means reward zero
+        why: Timeout rewards are task-dependent.

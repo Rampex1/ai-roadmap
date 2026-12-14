@@ -10,17 +10,6 @@ items:
       [[ 11 102]
        [ 13 104]]
     explanation: "The row [10, 100] is broadcast down both rows: 10 is added to column 0 and 100 to column 1."
-  - id: f2-broadcasting-02
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      m = np.array([[1, 2], [3, 4]])
-      print(m + np.array([[10], [100]]))
-    answer: |
-      [[ 11  12]
-       [103 104]]
-    explanation: "A column of shape (2, 1) is broadcast across the columns: 10 is added to row 0 and 100 to row 1."
   - id: f2-broadcasting-03
     type: mcq
     prompt: "What is the shape of `np.ones((4, 1)) + np.ones(3)`?"
@@ -50,52 +39,6 @@ items:
       - text: "(5, 3) and (3,)"
         correct: true
         why: 3 matches 3, and the missing dimension counts as 1.
-  - id: f2-broadcasting-05
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      print(np.sqrt(np.array([16.0, 25.0])) + 1)
-    answer: "[5. 6.]"
-    explanation: "`np.sqrt` works element-wise, giving [4. 5.], and adding 1 is broadcast to every element."
-  - id: f2-broadcasting-06
-    type: output
-    prompt: "What does this print? (Ignore any warning.)"
-    code: |
-      import numpy as np
-      import warnings
-      warnings.simplefilter("ignore")
-      print(np.array([2.0, -2.0, 0.0]) / 0.0)
-    answer: "[ inf -inf  nan]"
-    explanation: "NumPy does not raise ZeroDivisionError. A positive number over 0 gives inf, a negative one gives -inf, and 0 / 0 gives nan."
-  - id: f2-broadcasting-07
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      col = np.array([[1], [2], [3]])
-      row = np.array([1, 10])
-      print((col * row).shape)
-    answer: "(3, 2)"
-    explanation: "(3, 1) times (2,) broadcasts to (3, 2): every row value is multiplied by every column value."
-  - id: f2-broadcasting-08
-    type: numeric
-    prompt: "After `X = X - X.mean(axis=0)` on a data array `X`, what is the mean of each column of `X`?"
-    answer: 0
-    tol: 0.000001
-    explanation: "Subtracting each column's own mean shifts every column so that its mean is exactly 0 (up to rounding)."
-  - id: f2-broadcasting-09
-    type: mcq
-    prompt: "For two 2D arrays `a` and `b` of shape (2, 2), what does `a * b` compute?"
-    explanation: "`*` is always element-wise in NumPy. Matrix multiplication is written `a @ b` and is covered in F3."
-    options:
-      - text: The element-wise product, multiplying matching positions
-        correct: true
-        why: Every arithmetic operator on arrays works element by element.
-      - text: An error, because 2D arrays cannot be multiplied with *
-        why: Same-shape arrays always combine element-wise.
-      - text: The matrix product
-        why: That is a @ b, a different operation.
   - id: f2-broadcasting-10
     type: mcq
     prompt: "`X` has shape (100, 3) and `w` has shape (100,). You want to multiply each **row** of X by its own value in `w`. What do you write?"
@@ -108,3 +51,48 @@ items:
         why: w[:, None] has shape (100, 1), which broadcasts across the 3 columns.
       - text: "X @ w"
         why: That is matrix multiplication, which needs w to match the 3 columns, and computes something else.
+  - id: f2-aggregations-01
+    type: output
+    prompt: "What does this print?"
+    code: |
+      import numpy as np
+      m = np.array([[1, 2, 3], [4, 5, 6]])
+      print(m.sum(axis=0))
+    answer: "[5 7 9]"
+    explanation: "axis=0 collapses the rows, so you get one total per column: 1 + 4, 2 + 5, 3 + 6."
+  - id: f2-aggregations-03
+    type: mcq
+    prompt: "`X` has shape (500, 8): 500 examples and 8 features. What is the shape of `X.mean(axis=0)`?"
+    explanation: "The named axis disappears. Removing the 500 leaves (8,): one mean per feature."
+    options:
+      - text: "(500,)"
+        why: That is X.mean(axis=1), one average per example.
+      - text: "(8,)"
+        correct: true
+        why: axis=0 averages over the 500 examples, leaving one value per feature.
+      - text: "A single number"
+        why: That is X.mean() with no axis.
+      - text: "(1, 8)"
+        why: Only with keepdims=True does the collapsed axis stay as size 1.
+  - id: f2-aggregations-06
+    type: output
+    prompt: "What does this print?"
+    code: |
+      import numpy as np
+      scores = np.array([[0.1, 0.9], [0.8, 0.2], [0.4, 0.6]])
+      labels = np.array([1, 1, 1])
+      print((scores.argmax(axis=1) == labels).mean())
+    answer: "0.6666666666666666"
+    explanation: "The predictions are [1, 0, 1]. Two of three match the labels, so the accuracy is 2/3."
+  - id: f2-aggregations-07
+    type: mcq
+    prompt: "`m` has shape (3, 4). Why does `m / m.sum(axis=1)` fail, while `m / m.sum(axis=1, keepdims=True)` works?"
+    explanation: "Without keepdims the row sums have shape (3,), which lines up against the 4 columns. With keepdims they have shape (3, 1) and broadcast across each row."
+    options:
+      - text: Without keepdims the sum is a single number
+        why: With axis=1 it is one sum per row, shape (3,); a single number would actually broadcast fine.
+      - text: keepdims makes the division use integers
+        why: keepdims only changes the shape of the result, not its type.
+      - text: Shape (3,) lines up with the 4 columns and cannot broadcast, while (3, 1) can
+        correct: true
+        why: Broadcasting compares shapes from the right, so (3, 4) and (3,) clash at 4 versus 3.

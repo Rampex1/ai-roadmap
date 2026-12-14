@@ -1,158 +1,70 @@
 ---
-title: Lists
+title: "Collections: lists, dicts, tuples and sets"
 module: f1
-order: 6
-estMinutes: 15
+order: 2
+estMinutes: 7
 objectives:
-  - "Create lists and read from them with indexing and slicing"
-  - "Change lists with append, insert, pop, remove, sort and item assignment"
-  - "Explain why two names can share one list, and make a copy when you need one"
+  - "Read indexing and slicing, including positions that start at 0 and a stop that is excluded"
+  - "Explain why two names can share one list, and spot the sort/sorted mistake"
+  - "Recognise lists, dicts, tuples and sets by their brackets and say what each is for"
 goDeeper: python-tutorial-data-structures
 ---
 import Term from '@/components/Term.astro';
 import Figure from '@/components/Figure.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
+import stringIndex from '@/assets/diagrams/f1-string-index.svg';
 import listAlias from '@/assets/diagrams/f1-list-alias.svg';
 
-Data comes in collections: a column of house prices, the pixel values of an image, the words of
-a sentence. Python's basic collection is the <Term id="list" />: an ordered sequence of values
-written in square brackets.
+Data comes in collections: a column of prices, the words of a sentence, the classes in a dataset.
+Python has four built-in collections, and each has a shape you can spot at a glance: `[...]` is a
+list, `{key: value}` a dictionary, `(...)` a tuple and `{...}` a set.
+
+## Lists, indexing and slicing
+
+A <Term id="list" /> is an ordered sequence in square brackets. You pick items out by position:
 
 ```python
 prices = [250, 310, 199, 420]
-words = ["the", "cat", "sat"]
-mixed = [1, "two", 3.0, True]
-empty = []
-print(prices)
-print(len(words), len(empty))
+print(prices[0], prices[-1], len(prices))
+print(prices[1:3], prices[:2], prices[::-1])
 ```
 
 ```text title="Output"
-[250, 310, 199, 420]
-3 0
+250 420 4
+[310, 199] [250, 310] [420, 199, 310, 250]
 ```
 
-A list can hold any types, even a mix, though in practice a list usually holds one kind of thing.
+- Positions start at **0** (<Term id="zero-based-indexing" />). `-1` is the last item, `-2` the one before.
+- A slice `[start:stop]` includes `start` and **excludes** `stop`, so `[1:3]` has 2 items. Leaving out
+  `start` or `stop` means "from the beginning" or "to the end". `[::-1]` reverses.
+- Asking for a position past the end, such as `prices[4]`, is an `IndexError`.
 
-## Indexing and slicing work just like strings
+Strings follow exactly the same rules, one character at a time, and so do NumPy arrays, pandas and
+PyTorch:
 
-Everything you learnt about indexing and slicing strings in lesson 4 carries over. Positions start
-at 0, `-1` is the last item, and a slice `[start:stop]` excludes `stop`:
+<Figure
+  src={stringIndex}
+  alt="The string PYTHON in six boxes. Above, indices 0 to 5. Below, negative indices -6 to -1. A bracket under Y, T and H shows that word[1:4] is YTH."
+  caption="Positive indices count from 0 on the left; negative indices count from -1 on the right."
+/>
 
-```python
-prices = [250, 310, 199, 420]
-print(prices[0], prices[-1])
-print(prices[1:3])
-print(prices[::-1])
-print(310 in prices)
-```
+A list can hold other lists. A list of rows is the simplest table: `grid[1][2]` is row 1, column 2.
 
-```text title="Output"
-250 420
-[310, 199]
-[420, 199, 310, 250]
-True
-```
+## Lists change, and names can share them
 
-A slice of a list is a new list. The `in` operator checks whether a value is in the list.
-
-## Lists can be changed
-
-Here is the big difference from strings: lists are **mutable**. You can change them in place.
-This idea, <Term id="mutability" />, explains a lot of Python's behaviour.
-
-```python
-scores = [70, 85, 90]
-scores[0] = 75          # replace an item
-scores.append(60)       # add to the end
-scores.insert(1, 100)   # insert at index 1
-print(scores)
-last = scores.pop()     # remove and return the last item
-print(last, scores)
-scores.remove(100)      # remove the first item equal to 100
-print(scores)
-```
-
-```text title="Output"
-[75, 100, 85, 90, 60]
-60 [75, 100, 85, 90]
-[75, 85, 90]
-```
-
-| Method | What it does |
-|---|---|
-| `lst.append(x)` | add `x` to the end |
-| `lst.insert(i, x)` | insert `x` before index `i` |
-| `lst.pop()` | remove the last item and return it (`lst.pop(i)` removes index `i`) |
-| `lst.remove(x)` | remove the first item equal to `x` (a `ValueError` if there is none) |
-| `lst.sort()` | sort the list in place |
-| `lst.index(x)` | the index of the first `x` |
-| `lst.count(x)` | how many times `x` appears |
-
-You can also join lists with `+`, which makes a new list: `[1, 2] + [3]` is `[1, 2, 3]`.
-
-## sort versus sorted
-
-There are two ways to sort, and mixing them up is a classic bug:
-
-```python
-nums = [3, 1, 2]
-result = nums.sort()
-print(nums, result)
-
-nums = [3, 1, 2]
-new = sorted(nums)
-print(nums, new)
-print(sorted(nums, reverse=True))
-```
-
-```text title="Output"
-[1, 2, 3] None
-[3, 1, 2] [1, 2, 3]
-[3, 2, 1]
-```
-
-- `nums.sort()` **changes the list** and returns `None`. So `nums = nums.sort()` throws your list away and leaves `None`!
-- `sorted(nums)` leaves `nums` alone and **returns a new** sorted list.
-- `reverse=True` is a *keyword argument*: an option passed by name. Lesson 8 explains them.
-
-The general pattern: methods that change a list in place (`append`, `sort`, `insert`, `remove`)
-return `None`. Do not assign their result. (`pop` is the exception: it returns the item it removed.)
-
-## Built-in functions that take a list
-
-```python
-data = [4, 8, 15, 16, 23, 42]
-print(sum(data), min(data), max(data))
-print(sum(data) / len(data))
-```
-
-```text title="Output"
-108 4 42
-18.0
-```
-
-`sum(data) / len(data)` is the mean: the most common statistic in all of data science.
-
-## Two names, one list
-
-Remember the name-tag picture from lesson 2? It matters now. Assigning a list to a second name
-does **not** copy it. Both names are tags on the *same* list:
+Lists are **mutable**: methods such as `append`, `insert`, `pop`, `remove` and `sort` change the list
+in place. Combined with the name-tag picture from [lesson 1](/foundations/f1/first-program/), this
+gives Python's most famous surprise:
 
 ```python
 a = [1, 2, 3]
 b = a
 c = a.copy()
 b.append(4)
-print(a)
-print(b)
-print(c)
+print(a, b, c)
 ```
 
 ```text title="Output"
-[1, 2, 3, 4]
-[1, 2, 3, 4]
-[1, 2, 3]
+[1, 2, 3, 4] [1, 2, 3, 4] [1, 2, 3]
 ```
 
 <Figure
@@ -161,48 +73,104 @@ print(c)
   caption="b = a makes a second name for the same list. a.copy() makes a new, independent list."
 />
 
-Changing the list through `b` changed what `a` sees, because there is only one list. This is called
-*aliasing*. When you want an independent list, copy it with `a.copy()`, `list(a)` or `a[:]`.
+`b = a` does not copy anything; it is a second name for one list. Use `a.copy()` when you need an
+independent list. The same idea returns in NumPy and PyTorch, where a slice is often a *view* that
+shares memory with the original.
 
-This catches out experienced programmers too, and it comes back in NumPy and PyTorch, where
-slicing an array often gives a *view* that shares memory with the original. The name-tag picture
-will keep you out of trouble.
-
-## Lists of lists
-
-A list can contain other lists. A list of rows is the simplest way to store a table or a
-matrix:
+A related bug to spot in code:
 
 ```python
-grid = [
-    [1, 2, 3],
-    [4, 5, 6],
-]
-print(grid[1])
-print(grid[1][2])
-print(len(grid), len(grid[0]))
+nums = [3, 1, 2]
+print(sorted(nums), nums)
+result = nums.sort()
+print(nums, result)
 ```
 
 ```text title="Output"
-[4, 5, 6]
-6
-2 3
+[1, 2, 3] [3, 1, 2]
+[1, 2, 3] None
 ```
 
-`grid[1]` is the second row, and `grid[1][2]` is the item at index 2 of that row. This is
-how a 2 by 3 matrix looks in plain Python. In F2 you will meet NumPy arrays, which store the same
-grid far more efficiently and let you write `grid[1, 2]`.
+`sorted(nums)` returns a new list and leaves `nums` alone. `nums.sort()` changes the list and returns
+`None`, so `nums = nums.sort()` throws the list away. In-place methods return `None`.
 
-## Try it
+## Dictionaries: look up by key
 
-<CodeExercise id="f1-lists-01" />
+A <Term id="dictionary" /> maps **keys** to **values**. You look things up by name, not position:
 
-<CodeExercise id="f1-lists-02" />
+```python
+stock = {"apple": 5, "pear": 2}
+stock["kiwi"] = 12      # new key: added
+stock["apple"] = 4      # existing key: replaced
+print(stock["apple"], "pear" in stock, stock.get("plum", 0))
+print(stock)
+```
+
+```text title="Output"
+4 True 0
+{'apple': 4, 'pear': 2, 'kiwi': 12}
+```
+
+- `stock["plum"]` would fail with a `KeyError`. `stock.get("plum", 0)` returns the default instead.
+- `in` checks **keys**, not values. Checking a key is fast however big the dict is, whereas
+  `x in some_list` checks the items one by one.
+- Dicts keep the order keys were added. You will see `for key, value in d.items():` to loop over both.
+
+A list of dicts, one per row, is how JSON data from web APIs looks, and pandas turns it into a table
+in one call.
+
+## Tuples and unpacking
+
+A <Term id="tuple" /> is like a list but cannot change. It marks a fixed group: an (x, y) point or the
+shape of an array.
+
+```python
+shape = (60000, 28, 28)
+n_images, height, width = shape
+print(n_images, height * width)
+```
+
+```text title="Output"
+60000 784
+```
+
+The second line is **unpacking**: one name per item, assigned in order. Functions use it to return
+several values, as in `X_train, X_test, y_train, y_test = train_test_split(X, y)` in scikit-learn. A
+one-item tuple needs a trailing comma, `(5,)`, which you will see in array shapes.
+
+## Sets: unique items
+
+A <Term id="set" /> holds unique items with no order:
+
+```python
+labels = ["cat", "dog", "cat", "bird", "dog"]
+print(sorted(set(labels)))
+train_ids = {1, 2, 3, 4}
+test_ids = {4, 5}
+print(train_ids & test_ids)
+```
+
+```text title="Output"
+['bird', 'cat', 'dog']
+{4}
+```
+
+`set(labels)` answers "which distinct classes are there?". `&` keeps items in both sets, here an ID that
+is in both the training and test data, a mistake called data leakage. `|` is union and `-` is
+difference. Watch out: `{}` is an empty **dict**; an empty set is `set()`.
+
+## Which collection when?
+
+| Collection | Ordered? | Changeable? | Typical use |
+|---|---|---|---|
+| `list` `[1, 2]` | yes | yes | a sequence to loop over or add to |
+| `dict` `{"a": 1}` | yes | yes | look up a value by a key |
+| `tuple` `(1, 2)` | yes | no | a fixed group: a point, a shape, several return values |
+| `set` `{1, 2}` | no | yes | unique items, fast "is it there?" checks |
 
 ## Summary
 
-- Lists are ordered, written `[a, b, c]`, and indexed and sliced like strings.
-- Lists are mutable: `append`, `insert`, `pop`, `remove`, `sort` and `lst[i] = x` change them in place.
-- In-place methods return `None`. `sorted()` returns a new list; `.sort()` changes the old one.
-- `b = a` shares one list between two names. Use `a.copy()` for an independent copy.
-- A list of lists can represent a table or matrix: `grid[row][col]`.
+- Index from 0; `-1` is the last item. A slice `[start:stop]` excludes `stop`. Strings and arrays work the same way.
+- `b = a` shares one list between two names; `a.copy()` makes an independent one. `.sort()` returns `None`; `sorted()` returns a new list.
+- Dicts look values up by key; use `.get(key, default)` when a key might be missing.
+- Tuples are fixed groups that unpack into names; sets hold unique items.

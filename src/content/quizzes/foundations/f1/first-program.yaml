@@ -11,83 +11,78 @@ items:
       12
       3 * 4
     explanation: "Lines run top to bottom. `3 * 4` without quotes is a calculation (12); with quotes it is text, printed as written."
-  - id: f1-first-program-02
-    type: mcq
-    prompt: "Why does `print(\"7 + 1\")` print `7 + 1` rather than `8`?"
-    explanation: "Quotes make text. Python never does arithmetic inside text; it prints the characters as they are."
-    options:
-      - text: Because print cannot do arithmetic
-        why: "print(7 + 1) prints 8: Python works out the sum first, then print shows the result."
-      - text: Because the spaces around + stop the calculation
-        why: Spaces around operators are optional and do not change the meaning.
-      - text: Because the quotes make it a piece of text, not a calculation
-        correct: true
-        why: Anything inside quotes is text, so Python prints the characters exactly.
-  - id: f1-first-program-03
-    type: output
-    prompt: "What does this print? (Comments are part of the code.)"
-    code: |
-      # print("one")
-      print("two")  # print("three")
-    answer: "two"
-    explanation: "Everything after `#` on a line is ignored, including code that looks like a print."
-  - id: f1-first-program-04
+  - id: f1-variables-and-types-01
     type: output
     prompt: "What does this print?"
     code: |
-      print("Lessons:", 12, "Quizzes:", 12)
-    answer: "Lessons: 12 Quizzes: 12"
-    explanation: "Commas separate the arguments; print puts one space between each of them."
-  - id: f1-first-program-05
-    type: mcq
-    prompt: "Running `Print(\"hi\")` fails with `NameError: name 'Print' is not defined`. What is the fix?"
-    explanation: "Python is case-sensitive; the function is `print` in lowercase."
-    options:
-      - text: Use single quotes instead of double quotes
-        why: Both kinds of quotes mean the same thing; the problem is the name.
-      - text: Write print in lowercase
-        correct: true
-        why: Names in Python are case-sensitive, and only lowercase print exists.
-      - text: Install the Print package
-        why: print is built into Python. Nothing needs installing; the capital P is the problem.
-  - id: f1-first-program-06
+      x = 4
+      x = x * 3
+      x += 1
+      print(x)
+    answer: "13"
+    explanation: "x starts at 4, becomes 4 * 3 = 12, then 12 + 1 = 13. The right side is always worked out first."
+  - id: f1-variables-and-types-05
+    type: output
+    prompt: "What does this print?"
+    code: |
+      print(int(9.99))
+      print(round(9.99))
+    answer: |
+      9
+      10
+    explanation: "`int()` chops off the decimal part; `round()` rounds to the nearest whole number."
+  - id: f1-variables-and-types-06
     type: multi
-    prompt: "Which of these statements about comments are true?"
-    explanation: "Comments start with `#`, are ignored by Python, and are most useful when they explain why."
+    prompt: "Which of these lines raise an error?"
+    explanation: "Joining a str and an int with `+` is a TypeError, and `int(\"ten\")` is a ValueError because the text holds no digits. The other two lines are fine."
     options:
-      - text: Python ignores everything after a # on that line
+      - text: "float(\"2.5\") + 1"
+        why: 'float("2.5") is 2.5, and 2.5 + 1 is 3.5. No error.'
+      - text: "print(\"Total:\", 7)"
+        why: Commas pass separate arguments to print, so no conversion is needed.
+      - text: "int(\"ten\")"
         correct: true
-        why: That is exactly what a comment is.
-      - text: Comments make a program run faster
-        why: Comments have no effect on what the program does or how fast it runs.
-      - text: A comment can sit at the end of a line of code
+        why: 'int() can only convert text that contains a whole number, such as "10".'
+      - text: "print(\"Total: \" + 7)"
         correct: true
-        why: "Code before the # still runs; only the part after # is ignored."
-      - text: The best comments explain why the code does something
+        why: "A str plus an int is a TypeError. Use str(7) first."
+  - id: f1-numbers-06
+    type: multi
+    prompt: "Which are safe ways to check whether a float `x` equals 0.3?"
+    explanation: "Compare with a tolerance: either by hand with `abs` or with `math.isclose`."
+    options:
+      - text: "x == 0.3"
+        why: Exact equality fails when tiny rounding errors are present.
+      - text: "math.isclose(x, 0.3)"
         correct: true
-        why: The code already says what it does; a comment adds the reason.
-  - id: f1-first-program-07
-    type: order
-    prompt: "Put these lines in order so the program prints the steps 1, 2, 3 in sequence."
-    explanation: "Python runs lines from top to bottom, so the output order is the line order."
-    items:
-      - print("1. Read")
-      - print("2. Practise")
-      - print("3. Review")
-  - id: f1-first-program-08
-    type: cloze
-    prompt: "When an error appears, read the ____ line of the message first: it names the kind of error."
-    explanation: "The last line names the error type and gives a short description; the lines above show where it happened."
-    accept: [ "last", "final", "bottom" ]
-  - id: f1-first-program-09
+        why: math.isclose applies a sensible relative tolerance for you.
+      - text: "int(x) == 0"
+        why: int() chops toward zero, so this is true for any x strictly between -1 and 1. It checks almost nothing.
+      - text: "abs(x - 0.3) < 1e-9"
+        correct: true
+        why: This checks that x is within a tiny distance of 0.3.
+  - id: f1-numbers-07
+    type: numeric
+    prompt: "A dataset has 1003 images and you process them in batches of 32. How many *full* batches are there? (Use `//`.)"
+    explanation: "`1003 // 32` is 31, with `1003 % 32` = 11 images left over for a final partial batch."
+    answer: 31
+  - id: f1-strings-04
     type: mcq
-    prompt: "What is wrong with `print(\"Hello)`?"
-    explanation: "The text is opened with a quote but never closed, so Python cannot tell where it ends. That breaks the syntax rules, so nothing runs."
+    prompt: "`name = \"ada\"` and then `name.upper()` runs on its own line. What is `name` afterwards?"
+    explanation: "Strings are immutable. `upper()` returns a new string, which was thrown away because nothing was assigned."
     options:
-      - text: The parentheses should be square brackets
-        why: Functions are called with round parentheses.
-      - text: The closing quote is missing, which is a SyntaxError
+      - text: '"ADA"'
+        why: String methods never change the original; they return a new string.
+      - text: '"ada"'
         correct: true
-        why: Text must be wrapped in a matching pair of quotes.
-      - text: Nothing; it prints Hello)
-        why: Python cannot tell where the text ends, so it refuses to run the line.
+        why: The method made a new string "ADA" but nothing kept it. Write name = name.upper() to keep it.
+      - text: An error
+        why: Calling upper() is fine. Its result is just discarded.
+  - id: f1-strings-06
+    type: output
+    prompt: "What does this print?"
+    code: |
+      x = 2 / 3
+      print(f"{x:.2f} and {x:.0%}")
+    answer: "0.67 and 67%"
+    explanation: "`:.2f` rounds to 2 decimal places. `:.0%` multiplies by 100 and shows no decimals."

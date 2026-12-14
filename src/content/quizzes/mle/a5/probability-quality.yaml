@@ -47,34 +47,6 @@ items:
         correct: true
       - text: Bin counts calibrate the model automatically
         why: A diagram is a diagnostic.
-  - id: a5-probability-quality-05
-    type: multi
-    prompt: Which help assess calibration?
-    explanation: It can be compared with the mean score. Calibration fitting should not reuse this evidence.
-    options:
-      - text: Observed frequency by probability bin
-        why: It can be compared with the mean score.
-        correct: true
-      - text: An independent assessment split
-        why: Calibration fitting should not reuse this evidence.
-        correct: true
-      - text: Only class predictions after thresholding
-        why: Those discard probability information.
-  - id: a5-probability-quality-06
-    type: cloze
-    prompt: The mean squared probability error is the ______ score.
-    accept:
-      - brier
-    explanation: Brier score measures squared probability error.
-  - id: a5-probability-quality-07
-    type: order
-    prompt: Order a reliability analysis.
-    items:
-      - Collect probabilities and outcomes on evaluation data
-      - Apply predefined bins
-      - Compute average score and frequency per bin
-      - Show them with counts
-    explanation: Each comparison uses the same rows for frequency and mean.
   - id: a5-probability-quality-08
     type: output
     prompt: What does this print?
@@ -87,3 +59,40 @@ items:
       print(brier_score([(0.5, 0), (0.5, 1)]))
     answer: "0.25"
     explanation: Both squared errors equal 0.25.
+  - id: a5-paired-slice-comparison-02
+    type: mcq
+    prompt: Why keep the same cases for both variants?
+    explanation: Pairs isolate changed behaviour.
+    options:
+      - text: It controls case difficulty in the comparison
+        why: Pairs isolate changed behaviour.
+        correct: true
+      - text: It makes all scores identical
+        why: Variants can still disagree.
+      - text: It guarantees the dataset represents every group
+        why: Sampling coverage is separate.
+  - id: a5-paired-slice-comparison-03
+    type: mcq
+    prompt: Can net improvement hide regressions?
+    explanation: Both directions can occur.
+    options:
+      - text: Yes, gains can outnumber harmful new errors
+        why: Both directions can occur.
+        correct: true
+      - text: No, every case must improve to raise the mean
+        why: Aggregate gains do not require unanimity.
+      - text: Only if there are no evaluated cases
+        why: There is no net estimate then.
+  - id: a5-paired-slice-comparison-05
+    type: multi
+    prompt: Which belong next to a slice comparison?
+    explanation: It supports interpretation of rates. These can change release confidence.
+    options:
+      - text: Missing and critical case counts
+        why: These can change release confidence.
+        correct: true
+      - text: Only a global mean
+        why: It hides per-slice changes.
+      - text: Number of comparable cases
+        why: It supports interpretation of rates.
+        correct: true

@@ -60,46 +60,12 @@ items:
         correct: true
       - text: Change the corpus for each setting without recording it
         why: Corpus differences confound results.
-  - id: c4-approximate-search-06
-    type: cloze
-    prompt: HNSW searches by navigating a multilayer proximity ______.
-    accept:
-      - graph
-    explanation: HNSW links each vector to some of its near neighbours. Sparse upper layers allow long jumps toward the query, and the full bottom layer refines the result.
-  - id: c4-approximate-search-07
-    type: order
-    prompt: Order an approximate index benchmark that freezes exact reference rankings before measuring approximate settings.
-    items:
-      - Fix corpus, metric and query set
-      - Compute each exact reference ranking
-      - Run the approximate configuration on the same queries
-      - Compare recall and latency across settings
-    explanation: The exact reference depends on the fixed corpus, metric and queries, and recall can only be computed once both the reference and the approximate results exist. Freezing the reference first keeps every setting measured against the same answers.
-  - id: c4-approximate-search-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def index_recall(exact, approximate):
-          expected = set(exact)
-          if not expected:
-              return None
-          return len(expected.intersection(approximate)) / len(expected)
-
-      print(index_recall(["p", "q", "r", "s"], ["s", "q", "q", "x"]))
-    answer: "0.5"
-    explanation: The exact set is p, q, r and s. The approximate list contains s and q (q twice, counted once through the set) and x, which is not exact. Two of four exact IDs were found, so recall is 0.5.
   - id: c4-approximate-search-09
     type: numeric
     prompt: Product quantisation stores each of 1,000,000 vectors as 64 one-byte codes. Ignoring the small codebooks, how many decimal MB do the codes take?
     answer: 64
     tol: 0.001
     explanation: 1,000,000 × 64 bytes = 64,000,000 bytes = 64 MB. At d = 768 the float32 vectors would take 3,072 MB, so this is 48 times smaller, paid for with approximate scores and lower recall.
-  - id: c4-approximate-search-10
-    type: numeric
-    prompt: Three queries give index recall 1.0, 0.5 and undefined (an empty exact set). Following the lesson's rule, what mean recall do you report?
-    answer: 0.75
-    tol: 0.001
-    explanation: Skip the undefined query and average the other two, (1.0 + 0.5) / 2 = 0.75, reporting 1 skipped query alongside it. Counting the empty query as 0 would wrongly give 0.5.
   - id: c4-approximate-search-11
     type: mcq
     prompt: In an IVF index with nprobe = 4, which vectors are scored for a query?
@@ -112,3 +78,15 @@ items:
         why: Clusters are chosen by centroid distance to the query, not by size.
       - text: The 4 vectors nearest the query
         why: That would require exact search; nprobe counts clusters, not vectors.
+  - id: c4-approximate-search-12
+    type: mcq
+    prompt: "In the lesson's IVF sweep, recall@10 is 0.902 at nprobe = 4, 0.986 at nprobe = 8 and 0.998 at nprobe = 16, with the work roughly doubling at each step. Your target is recall of at least 0.95. Which setting should you start from?"
+    explanation: Pick the cheapest setting that meets the target. nprobe = 4 misses it, and nprobe = 16 doubles the work of nprobe = 8 for 1.2 more points you did not need. Then confirm tail latency and recall on your own data.
+    options:
+      - text: nprobe = 4, because it is cheapest
+        why: At 0.902 it misses the 0.95 target.
+      - text: nprobe = 8, the smallest setting that meets the target
+        why: It clears 0.95 at about half the work of nprobe = 16.
+        correct: true
+      - text: nprobe = 16, because more recall is always better
+        why: It doubles the work for recall beyond the target.

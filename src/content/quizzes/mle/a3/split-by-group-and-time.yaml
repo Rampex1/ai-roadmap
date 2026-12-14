@@ -35,18 +35,6 @@ items:
         correct: true
       - text: Only after the test score is known
         why: Leakage would already have affected the split.
-  - id: a3-split-by-group-and-time-04
-    type: mcq
-    prompt: What should you inspect after grouping?
-    explanation: Rare cases and uneven groups affect usefulness.
-    options:
-      - text: Class balance and group counts by split
-        why: Rare cases and uneven groups affect usefulness.
-        correct: true
-      - text: Only the split names
-        why: Names do not describe composition.
-      - text: Only total bytes on disk
-        why: Storage does not measure representation.
   - id: a3-split-by-group-and-time-05
     type: multi
     prompt: Which can define a split constraint?
@@ -60,38 +48,52 @@ items:
         correct: true
       - text: The candidate’s final test errors
         why: Using these to redefine splits leaks evaluation decisions.
-  - id: a3-split-by-group-and-time-06
-    type: cloze
-    prompt: Keeping all records of an entity together uses a ______ split.
-    accept:
-      - group
-      - grouped
-      - group-aware
-      - group-based
-      - entity
-    explanation: Entity membership determines allocation.
-  - id: a3-split-by-group-and-time-07
-    type: order
-    prompt: Order a split audit.
-    items:
-      - Describe the deployment population
-      - Define group or temporal rules
-      - Allocate source records
-      - Verify boundaries and slice counts
-    explanation: The split rules follow the deployment question.
-  - id: a3-split-by-group-and-time-08
-    type: output
-    prompt: What does this print?
-    code: |
-      def partition_groups(rows, assignment):
-          result = {"train": [], "validation": [], "test": []}
-          for row in rows:
-              split = assignment.get(row["group"])
-              if split not in result:
-                  raise ValueError("unassigned group or unknown split")
-              result[split].append(row)
-          return result
-
-      print(partition_groups([], {})["test"])
-    answer: "[]"
-    explanation: There are no test rows, and the test key is retained.
+  - id: a3-join-point-in-time-features-01
+    type: mcq
+    prompt: Why is event time alone insufficient?
+    explanation: The model cannot use a value before it is available.
+    options:
+      - text: An event may be recorded later
+        why: The model cannot use a value before it is available.
+        correct: true
+      - text: Event timestamps never exist
+        why: Sources can provide them.
+      - text: Availability is defined as model accuracy
+        why: Availability here is a timestamp.
+  - id: a3-join-point-in-time-features-02
+    type: mcq
+    prompt: Which timestamps should the join compare with the decision time?
+    explanation: Both boundaries apply to each historical feature.
+    options:
+      - text: Event and value availability against decision time
+        why: Both boundaries apply to each historical feature.
+        correct: true
+      - text: Only the latest extraction date
+        why: That does not reconstruct past knowledge.
+      - text: Only the day model training began
+        why: Decision times vary by prediction.
+  - id: a3-join-point-in-time-features-03
+    type: mcq
+    prompt: What happens when no row qualifies?
+    explanation: A future value would leak information.
+    options:
+      - text: Use a value from a different patient
+        why: Entity identity must match.
+      - text: Return the defined missing result
+        why: A future value would leak information.
+        correct: true
+      - text: Load the latest future row
+        why: It was not available.
+  - id: a3-join-point-in-time-features-05
+    type: multi
+    prompt: Which help audit a chronological feature?
+    explanation: They locate what happened when. They describe what could be known then.
+    options:
+      - text: Only a global row count
+        why: It cannot show leakage cases.
+      - text: Original event timestamps
+        why: They locate what happened when.
+        correct: true
+      - text: Availability and revision timestamps
+        why: They describe what could be known then.
+        correct: true

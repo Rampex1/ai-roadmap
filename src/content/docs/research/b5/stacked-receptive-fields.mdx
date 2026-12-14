@@ -1,46 +1,51 @@
 ---
-title: Track receptive fields through a stack
+title: Going deep, with receptive fields, residuals and pooling
 module: b5
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Propagate effective jump and receptive width
-  - Explain why later kernels operate on a coarser input grid
-goDeeper: d2l-padding-strides
+  - Explain how receptive fields grow through stacked layers, and what they do not promise
+  - Explain why residual connections help deep networks train and why their shapes must match
+  - Judge when global average pooling suits a task
+goDeeper: resnet-original-paper
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="stacked-receptive-fields" /> grows as layers are stacked. Start with width r=1 and input jump j=1. A layer of kernel width k, dilation d and stride s changes the width to r+(k−1)d·j, using the old jump. Consecutive outputs then correspond to a new jump j·s in original input coordinates.
+A single small filter sees only a few pixels. Deep CNNs stack many layers so that later units see large
+regions, and they rely on two design ideas to make that work: residual connections and pooling.
 
-For two width-three layers with strides two and one, the first width is three and jump two. The second layer adds four original input positions of span, giving width seven. Padding can shift or crop the valid support near boundaries. It does not appear in this interior-span recurrence.
+## Receptive fields
 
-The structural field is a maximum span, not a guarantee all those pixels have equal influence. Dilation can produce holes. Pooling with known window and stride can use the same recurrence. Keep field width and jump separate when judging the spatial resolution of feature maps.
+A unit's <Term id="stacked-receptive-fields" /> is the region of the input that can affect it. Track two
+numbers, starting at 1: the field width $r$, and the jump $j$, the spacing between neighbouring units
+measured in input pixels. A layer with kernel width $k$, dilation $d$ and stride $s$ updates them as
 
-## Worked example
+$$
+r \leftarrow r + (k-1)\,d\,j, \qquad j \leftarrow j\,s
+$$
 
-The second layer sees features spaced two original positions apart.
+using the old $j$ for $r$, because the kernel walks over the coarser grid left by earlier strides. Two
+width-3 layers with strides 2 then 1 give $r = 3$, $j = 2$, then $r = 3 + 2 \cdot 2 = 7$. Early strides
+make the field grow fast. The width is a maximum span, not equal influence: pixels near the centre
+usually matter most, and dilation can leave holes.
 
-```python
-def receptive_span(layers):
-    width,jump = 1,1
-    for kernel,stride,dilation in layers:
-        if min(kernel,stride,dilation)<1:
-            raise ValueError("invalid layer")
-        width += (kernel-1)*dilation*jump
-        jump *= stride
-    return width,jump
+## Residual connections
 
-print(receptive_span([(3,2,1),(3,1,1)]))
-```
+A <Term id="residual-connection" /> outputs $F(x) + x$: the layer's result plus its own input. The
+added $x$ gives gradients a direct path backwards, which is what made networks with dozens or hundreds
+of layers (ResNets) trainable. The two branches must have the same shape: if $F$ changes the channel
+count or resolution, the skip path needs a projection or downsampling too. Check exact shapes, because
+array broadcasting can silently add mismatched ones.
 
-```text title="Output"
-(7, 2)
-```
+## Global average pooling
 
-Track both receptive span and output sampling when selecting a stage.
+Near the end, many CNNs average each channel over all positions, leaving one number per channel. This
+replaces a huge flatten-and-dense layer, but it throws away *where* things were: fine for classifying a
+whole image, wrong for tasks where location matters, such as detection.
 
-## Try it
+## Summary
 
-<CodeExercise id="b5-stacked-receptive-fields-01" />
+- Receptive field width grows by $(k-1)\,d\,j$ per layer, using the jump of the grid the layer sees.
+- Residual connections add the input back, giving gradients a shortcut; branch shapes must match.
+- Global average pooling keeps one value per channel and discards position.

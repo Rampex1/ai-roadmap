@@ -87,22 +87,3 @@ items:
       print(len(batches), batches[-1])
     answer: "3 [2]"
     explanation: "Starts are 0, 2 and 4, giving [4, 0], [3, 1] and [2]. The last batch has one element."
-  - id: f6-stochastic-gradient-descent-09
-    type: mcq
-    prompt: "Why shuffle with a seeded generator such as `np.random.default_rng(42)`?"
-    explanation: "A seed makes the random shuffles reproducible, so the same run can be repeated exactly for debugging and comparison."
-    options:
-      - text: Without a seed the batches would contain repeated examples
-        why: rng.permutation never repeats indices, seeded or not.
-      - text: So the exact same sequence of batches, and so the same training run, can be reproduced
-        correct: true
-        why: The same seed gives the same permutations.
-      - text: The seed sets the batch size
-        why: The batch size is a separate choice.
-      - text: Seeded shuffles produce better batches than unseeded ones
-        why: The quality of the randomness is the same; only reproducibility changes.
-  - id: f6-stochastic-gradient-descent-10
-    type: cloze
-    prompt: "One complete pass through the whole training set is called an ______."
-    accept: [ "epoch" ]
-    explanation: "An epoch. With n examples and batch size B it contains ⌈n / B⌉ update steps."

@@ -85,21 +85,6 @@ items:
         why: Overfitting is a training problem.
       - text: Knowledge cutoff
         why: The cutoff is about the date of training data.
-  - id: f10-llms-in-practice-08
-    type: output
-    prompt: This keeps the system prompt and the most recent messages that fit a 400-token budget. What does it print?
-    code: |
-      counts = [50, 400, 300, 200, 100]
-      budget = 400
-      total, kept = counts[0], []
-      for i in range(len(counts) - 1, 0, -1):
-          if total + counts[i] > budget:
-              break
-          total += counts[i]
-          kept.append(i)
-      print([0] + kept[::-1], total)
-    answer: '[0, 3, 4] 350'
-    explanation: 50 + 100 = 150, + 200 = 350; adding 300 would make 650, over budget, so the loop stops. Messages 3 and 4 are kept with the system prompt.
   - id: f10-llms-in-practice-09
     type: multi
     prompt: Which tasks have historically been weak points for LLMs because they see tokens rather than characters?
@@ -115,11 +100,3 @@ items:
       - text: Reversing a string character by character
         correct: true
         why: The model must know each token's spelling.
-  - id: f10-llms-in-practice-10
-    type: cloze
-    prompt: Fluent, confident output from a language model that is false, such as an invented citation, is called a ____.
-    accept:
-      - hallucination
-      - hallucinations
-      - confabulation
-    explanation: Hallucination. Treat specific claims as unverified until checked.

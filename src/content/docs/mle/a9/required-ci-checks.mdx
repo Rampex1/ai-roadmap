@@ -1,54 +1,36 @@
 ---
-title: Run deterministic checks in continuous integration
+title: "CI: required checks, and promoting the bytes you tested"
 module: a9
 order: 1
-estMinutes: 8
+estMinutes: 4
 objectives:
-  - Choose required jobs and failure semantics
-  - Keep expensive model runs separate from fast feedback
+  - Choose which checks belong on every pull request and which run separately
+  - Recognise why a skipped or missing required check is not a pass
+  - Explain "build once, promote the same bytes" and what a digest does and does not prove
 goDeeper: github-actions-workflow-artifacts
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A <Term id="required-ci-checks" /> can run unit tests, contract checks and a small artifact smoke test on each pull request. Keep the fixture deterministic and the feedback loop short. Run expensive training on a deliberate cadence or a separately triggered workflow. A fresh training run should not be a hidden dependency of a routine code check.
+**Continuous integration** (CI) tests every proposed change automatically before it is merged.
+**Continuous delivery** (CD) carries a tested change through staging to production. The goal: what
+reaches users is exactly what was tested, and nothing reaches them without evidence.
 
-Name required jobs explicitly. An absent, skipped or cancelled required job does not show that its assertions passed. Optional jobs may contribute diagnostics without gating a change. Persist enough output to diagnose failures, but omit credentials and raw sensitive data. As of late 2026, GitHub reports a job skipped by an `if:` condition as successful, so a required check can pass without running; gate on the job's own outputs or avoid conditional skips on required jobs.
+## Fast, required checks on every pull request
 
-## Worked example
+<Term id="required-ci-checks" cap /> run on each pull request (a proposed change): unit tests, contract
+checks such as the request schema from [A8](/mle/a8/typed-serving-requests/), and a small smoke test that
+the service starts and answers. They should be **deterministic** (same result every run) and take
+minutes. Retraining is slow and noisy, so it runs on a schedule or its own workflow, not inside a
+routine code check.
 
-One job was skipped and another never reported.
-
-```python
-def missing_checks(required, statuses):
-    return sorted(name for name in set(required) if statuses.get(name) != "success")
-
-print(missing_checks(["unit","parity","schema"], {"unit":"success","parity":"skipped"}))
-```
-
-```text title="Output"
-['parity', 'schema']
-```
-
-An evidence gate should distinguish success from a lack of evidence.
-
-## Try it
-
-<CodeExercise id="a9-required-ci-checks-01" />
-
-## Run offline tests on a pull request
-
-In a separate Python project, save this example under `.github/workflows/test.yml`.
-It exercises standard-library unit tests already placed under `tests/` and uses
-read-only repository permission. Add a named model-contract job when the project
-has stable prediction fixtures. Mark the intended jobs required in repository settings.
+A GitHub Actions workflow is a YAML file that says when to run and what to run:
 
 ```yaml
 name: Prediction checks
-on: [pull_request]
+on: [pull_request]            # run on every pull request
 permissions:
-  contents: read
+  contents: read              # the job can read the code, nothing more
 jobs:
   python-tests:
     runs-on: ubuntu-latest
@@ -60,5 +42,30 @@ jobs:
       - run: python -m unittest discover -s tests -v
 ```
 
-Run the same command locally on the candidate revision. Record the name of the checked
-artifact in later jobs that exercise converted or containerised models.
+The repository's settings mark `python-tests` as **required**: a change cannot merge until it
+succeeds. Name required jobs explicitly, because a gate that only looks for failures cannot notice a job
+that never ran. Skipped, cancelled and missing all mean "no evidence", not "passed". One trap: as of
+late 2026, GitHub reports a job skipped by an `if:` condition as successful, so avoid conditional skips
+on required jobs. Keep credentials and sensitive data out of CI logs, which are stored and shared.
+
+## Build once, promote the same bytes
+
+A release is a **bundle**: the container image, the model file, preprocessing and configuration.
+<Term id="promote-the-same-artifact" cap /> means you build that bundle once, record a **digest** for
+each piece (a hash such as SHA-256, computed from the exact bytes, so any change gives a different value)
+and test it. Staging and production then receive those same digests.
+
+Rebuilding after approval, or deploying by a movable name like `latest`, can quietly pick up a new
+library or model file, so the tests describe something you did not ship. Test reports should point to
+the digest they tested.
+
+A digest proves *identity*, not *trust*: it shows the bytes match the record, not that the record came
+from an approved source. Signing and access controls cover that.
+
+## Summary
+
+- CI runs fast, deterministic required checks on every pull request; retraining runs separately.
+- A skipped, cancelled or missing required job is missing evidence, not a pass.
+- Keep secrets and sensitive data out of CI output.
+- Build the bundle once, identify it by digest, test it and promote those same bytes.
+- A digest confirms the bytes match; it does not prove who approved them.

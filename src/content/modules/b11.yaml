@@ -4,7 +4,7 @@ title: "Reinforcement learning"
 order: 12
 prereqs: ["b10"]
 objectives:
-  - Define a Markov decision process and calculate discounted returns
-  - Compute a Bellman expectation backup under a fixed policy
-  - Implement terminal-aware tabular Q-learning
-  - Derive a sampled policy-gradient update with a state baseline
+  - Explain Markov decision processes and discounted returns
+  - Explain the Bellman expectation backup and bootstrapping
+  - Explain the Q-learning update and why it is off-policy
+  - Explain how policy-gradient updates use the advantage and a baseline

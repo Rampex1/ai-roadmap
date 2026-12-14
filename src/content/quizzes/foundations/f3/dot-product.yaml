@@ -18,12 +18,6 @@ items:
       [2 0 3]
       5
     explanation: "`*` is element-wise and gives a vector; `@` multiplies element-wise and then adds, giving the dot product 2 + 0 + 3 = 5."
-  - id: f3-dot-product-03
-    type: numeric
-    prompt: "What is the length $\\lVert\\mathbf{v}\\rVert$ of $\\mathbf{v} = (2, 3, 6)$?"
-    answer: 7
-    tol: 1e-9
-    explanation: "$\\sqrt{4 + 9 + 36} = \\sqrt{49} = 7$."
   - id: f3-dot-product-04
     type: mcq
     prompt: "Two nonzero vectors have a negative dot product. What can you conclude?"
@@ -59,15 +53,6 @@ items:
       - text: Scaling one vector by 5 does not change it
         correct: true
         why: The 5 appears in both the numerator and the norm in the denominator, and cancels.
-  - id: f3-dot-product-07
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import numpy as np
-      v = np.array([0.0, 5.0, 0.0])
-      print(v / np.linalg.norm(v))
-    answer: "[0. 1. 0.]"
-    explanation: "The norm is 5, so dividing gives the unit vector (0, 1, 0) pointing the same way."
   - id: f3-dot-product-08
     type: numeric
     prompt: "A linear model has weights $\\mathbf{w} = (2, -1)$ and bias $b = 3$. What does it predict for $\\mathbf{x} = (4, 5)$?"

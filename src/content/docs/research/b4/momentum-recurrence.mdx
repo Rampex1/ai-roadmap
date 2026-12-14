@@ -1,39 +1,52 @@
 ---
-title: Momentum on a quadratic
+title: Momentum and Adam
 module: b4
 order: 1
-estMinutes: 8
+estMinutes: 2
 objectives:
-  - Trace the velocity and parameter updates
-  - Distinguish persistent from alternating gradient components
+  - Explain how momentum's velocity builds on steady gradients and cancels alternating ones
+  - Explain what Adam's two running averages do and why it corrects them early in training
 goDeeper: adam-original-paper
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-Consider a quadratic with one steep and one shallow axis. Ordinary gradient descent can zigzag across the steep axis while moving slowly in the shallow direction. <Term id="momentum-recurrence" cap /> combines past and current gradients. In the convention used here, velocity becomes βv + g, then the parameter decreases by the learning rate times the new velocity. A persistent gradient builds velocity, while alternating signs tend to cancel.
+Almost every paper lists its optimiser settings: "AdamW, $\beta_1 = 0.9$, $\beta_2 = 0.999$, weight
+decay 0.1, gradient clipping 1.0". This module explains what each of those knobs does.
 
-An exponential-average convention instead uses βv + (1−β)g. This changes the scale at a fixed learning rate. Specify which convention is used when translating an experiment. Momentum still needs a stable learning rate and can overshoot. Resetting its state midway changes the training run even when weights are restored exactly.
+## Momentum
 
-## Worked example
+On a loss surface that is steep in one direction and shallow in another, plain gradient descent
+zigzags across the steep direction and crawls along the shallow one. Momentum keeps a running
+*velocity* $v$, a <Term id="momentum-recurrence" />:
 
-The inherited velocity contributes one unit.
+$$
+v \leftarrow \beta v + g, \qquad \theta \leftarrow \theta - \eta v
+$$
 
-```python
-def momentum_step(value, velocity, gradient, beta, rate):
-    next_velocity = beta*velocity + gradient
-    return value-rate*next_velocity,next_velocity
+where $g$ is the current gradient, $\theta$ the parameters, $\eta$ the learning rate and $\beta$
+(often 0.9) the fraction of old velocity kept. Gradients that keep pointing the same way build speed;
+gradients that flip sign cancel out. With $\beta = 0$ it is plain gradient descent. Some libraries use
+$\beta v + (1-\beta) g$ instead, which changes the step size at the same learning rate, so check which
+convention a paper means. The velocity is part of the training state: a checkpoint must save it to
+resume the same run.
 
-print(momentum_step(3,2,1,0.5,0.25))
-```
+## Adam
 
-```text title="Output"
-(2.5, 2.0)
-```
+Adam keeps two running averages per parameter: $m$ of the gradient and $v$ of the squared gradient (a
+measure of size, not a variance). Each step moves by roughly $m / (\sqrt{v} + \epsilon)$, so every
+parameter gets its own step size: smaller where gradients are large or noisy. The small $\epsilon$ avoids
+dividing by zero.
 
-A training checkpoint should preserve optimiser state if it will be resumed.
+Both averages start at zero, so early on they are too small. <Term id="adam-bias-correction" cap />
+divides $m$ by $1 - \beta_1^t$ and $v$ by $1 - \beta_2^t$ at step $t$, counting from 1. With
+$\beta_1 = \beta_2 = 0.5$ and a first gradient of 2, the raw averages are 1 and 2, the corrected ones 2
+and 4, and the step direction $2/\sqrt{4} = 1$. The correction fades as $t$ grows, and only the raw
+averages are carried to the next step.
 
-## Try it
+## Summary
 
-<CodeExercise id="b4-momentum-recurrence-01" />
+- Momentum accumulates a velocity: steady gradients speed up, alternating ones cancel. Conventions
+  differ, and the velocity belongs in checkpoints.
+- Adam scales each parameter's step by its own gradient history and bias-corrects its zero-initialised
+  averages.

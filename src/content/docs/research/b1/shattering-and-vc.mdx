@@ -1,42 +1,49 @@
 ---
-title: Count labelings and understand VC dimension
+title: Capacity, VC dimension and the two sources of error
 module: b1
-order: 3
-estMinutes: 8
+order: 2
+estMinutes: 2
 objectives:
-  - Determine which ordered point sets a threshold can shatter
-  - Distinguish parameter count from expressive labelings
+  - Explain shattering and VC dimension, and why capacity is not parameter count
+  - Split excess risk into approximation and estimation error, and judge which one a fix targets
 goDeeper: understanding-machine-learning
 ---
 
 import Term from '@/components/Term.astro';
-import CodeExercise from '@/components/CodeExercise.astro';
 
-A class shatters a set when every binary labelling of that set is realisable. <Term id="shattering-and-vc" cap /> is the largest shattered set size, or infinite if arbitrarily large finite sets can be shattered. To show dimension d, exhibit a shattered set of size d and explain why no set of size d+1 can be shattered.
+The [finite-class bound](/research/b1/empirical-and-population-risk/) counts candidates, but most
+classes are infinite. We need another measure of *capacity*: how many behaviours a class can produce.
 
-Consider thresholds on the real line predicting one for inputs at or above the threshold. On n sorted distinct points, every labelling is a run of zeroes followed by ones. There are n+1 choices for how many zeroes appear first. A single point can receive either label, while the labelling (1,0) is impossible on two ordered points. The dimension is one even though the threshold parameter ranges continuously.
+## VC dimension
 
-For an arbitrary class, the count for a particular set is not automatically the maximum over all sets of that size. This fixture is specific to one-direction thresholds, with distinct sorted points and both constant labelings allowed.
+A class **shatters** a set of $n$ points if it can produce all $2^n$ ways of labelling them 0 or 1.
+Its <Term id="shattering-and-vc" /> is the size of the largest set it can shatter. Proving it equals $d$
+takes two steps: show one shattered set of $d$ points, then show that no set of $d+1$ points can be.
 
-## Worked example
+Thresholds on the real line, predicting 1 at or above a cut-off, shatter one point. On two points they
+cannot give the left point 1 and the right point 0. So their VC dimension is 1, though the cut-off can
+take infinitely many values. Capacity is about which labellings a class can realise, not how many
+parameters it has. VC bounds replace $\ln M$ with a term that grows with the VC dimension.
 
-The labelling (1,0) does not appear.
+## Approximation and estimation error
 
-```python
-def threshold_labelings(n):
-    if type(n) is not int or n < 0:
-        raise ValueError("invalid number of points")
-    return [(0,)*zeros + (1,)*(n-zeros) for zeros in range(n+1)]
+Compare three *population* risks: the model you selected, the best in your class, and a reference such
+as the best possible predictor. The excess risk splits in two:
 
-print(threshold_labelings(2))
-```
+- <Term id="approximation-and-estimation" cap />: best in class minus reference. The class is too
+  limited.
+- **Estimation error**: selected minus best in class. The sample was too small to pick the best.
 
-```text title="Output"
-[(1, 1), (0, 1), (0, 0)]
-```
+A richer class cuts approximation error but makes estimation harder, which is why extra capacity can
+improve training fit without improving test results. If the selected model has risk 0.5, the best in
+class 0.25 and the reference 0.125, estimation error (0.25) dominates: more data or a simpler class
+would help more than richer features. Never plug training loss into this split.
 
-To identify VC dimension, reason about realisable labelings rather than parameter count.
+Large neural networks have huge capacity yet often generalise well, which classical VC bounds do not
+explain; that remains an open research question.
 
-## Try it
+## Summary
 
-<CodeExercise id="b1-shattering-and-vc-01" />
+- VC dimension is the largest set a class can shatter; it measures realisable labellings, not
+  parameters.
+- Excess risk = approximation error + estimation error; extra capacity trades the first for the second.

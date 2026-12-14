@@ -4,6 +4,7 @@ title: "Calculus"
 order: 5
 prereqs: ["f3"]
 objectives:
-  - "Compute derivatives and partial derivatives"
-  - "Apply the chain rule to composed functions"
-  - "Interpret gradients geometrically"
+  - "Explain a derivative as a rate of change and use the local linear approximation"
+  - "Explain the chain rule as the idea behind backpropagation"
+  - "Interpret the gradient as the steepest uphill direction and explain why gradient descent steps against it"
+  - "Read integrals as accumulated area, probability and expected value"

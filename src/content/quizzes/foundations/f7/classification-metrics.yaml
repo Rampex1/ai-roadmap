@@ -17,12 +17,6 @@ items:
     answer: 0.667
     tol: 0.002
     explanation: "F1 = 2PR / (P + R) = 2 × 0.6 × 0.75 / 1.35 = 0.9 / 1.35 ≈ 0.667."
-  - id: f7-classification-metrics-04
-    type: numeric
-    prompt: "Same model: TP = 30, FN = 10, FP = 20, TN = 940. What is its **accuracy**?"
-    answer: 0.97
-    tol: 0.001
-    explanation: "(30 + 940) / 1000 = 0.97. Note that flagging nobody would score 0.96, so accuracy says little here."
   - id: f7-classification-metrics-05
     type: mcq
     prompt: "You lower a classifier's decision threshold from 0.5 to 0.2. What usually happens?"
@@ -61,16 +55,6 @@ items:
         correct: true
         why: "A missed cancer is far costlier than an unnecessary follow-up, so catching positives comes first."
     explanation: "When misses are expensive and false alarms cheap, optimise recall, then keep precision acceptable."
-  - id: f7-classification-metrics-08
-    type: output
-    prompt: "What does this print?"
-    code: |
-      from sklearn.metrics import confusion_matrix
-      print(confusion_matrix([0, 1, 1, 0, 1], [0, 1, 0, 1, 1]))
-    answer: |
-      [[1 1]
-       [1 2]]
-    explanation: "Rows are actual, columns predicted, class 0 first: TN = 1, FP = 1 (top row); FN = 1, TP = 2 (bottom row)."
   - id: f7-classification-metrics-09
     type: mcq
     prompt: "On which data should you choose the decision threshold?"
@@ -99,21 +83,3 @@ items:
       - text: "Tune the threshold until the test-set F1 is as high as possible"
         why: "That uses the test set for a choice and inflates its score."
     explanation: "Stratify, use metrics that focus on the rare class, and set the trade-off deliberately on validation data."
-  - id: f7-classification-metrics-11
-    type: numeric
-    prompt: "In a dataset where 2% of cases are positive, what accuracy does a model that always predicts \"negative\" achieve?"
-    answer: 0.98
-    tol: 0.001
-    explanation: "It is right on all 98% negatives and wrong on all 2% positives: 0.98 accuracy, with recall 0."
-  - id: f7-classification-metrics-12
-    type: mcq
-    prompt: "What average precision does a random-guessing model score, when 11% of examples are positive?"
-    options:
-      - text: "0"
-        why: "Random guessing still finds positives at the base rate."
-      - text: "About 0.5, as for ROC AUC"
-        why: "0.5 is the random baseline for ROC AUC, not for average precision."
-      - text: "About 0.11, the share of positives"
-        correct: true
-        why: "A random ranking has precision equal to the base rate at every recall level."
-    explanation: "Always compare average precision with the base rate, not with 0.5."

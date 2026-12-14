@@ -27,28 +27,6 @@ items:
         why: That still uses the test set to build the pipeline.
       - text: New ones computed on the test set
         why: That changes the meaning of the features and leaks test information.
-  - id: f6-practical-optimisation-03
-    type: numeric
-    prompt: "A feature has training mean 50 and training standard deviation 10. What is the standardised value of a test input $x = 75$?"
-    answer: 2.5
-    tol: 0.0001
-    explanation: "z = (75 - 50) / 10 = 2.5, using the training statistics."
-  - id: f6-practical-optimisation-04
-    type: output
-    prompt: "What does this print?"
-    code: |
-      import math
-      def cosine_lr(t, T, lr_max, lr_min=0.0):
-          return lr_min + 0.5 * (lr_max - lr_min) * (1 + math.cos(math.pi * t / T))
-      print(cosine_lr(0, 10, 0.2), cosine_lr(5, 10, 0.2), cosine_lr(10, 10, 0.2))
-    answer: "0.2 0.1 0.0"
-    explanation: "cos 0 = 1 gives the full 0.2; cos(π/2) = 0 gives half, 0.1; cos π = -1 gives 0."
-  - id: f6-practical-optimisation-05
-    type: numeric
-    prompt: "Step decay starts at $\\eta_0 = 0.1$ and multiplies by $\\gamma = 0.1$ every 30 epochs. What is the learning rate during epoch 65 (counting from epoch 0)?"
-    answer: 0.001
-    rtol: 0.001
-    explanation: "⌊65 / 30⌋ = 2 decays have happened: 0.1 × 0.1² = 0.001."
   - id: f6-practical-optimisation-06
     type: mcq
     prompt: "A learning-rate sweep gives these losses after 100 steps: 1e-4: 2.31, 1e-3: 0.85, 1e-2: 0.12, 1e-1: 0.10, 1: nan. Which learning rate is the most sensible choice?"
@@ -115,3 +93,19 @@ items:
         why: That is just a tiny step budget.
       - text: Stopping when the learning rate reaches zero
         why: That is the end of a schedule, not a stopping rule based on data.
+  - id: f6-linear-regression-by-gradient-descent-06
+    type: multi
+    prompt: "When is gradient descent a better choice than a closed-form least-squares solver? Select all that apply."
+    explanation: "Gradient descent shines when there is no closed form, when the data do not fit in memory for lstsq, or when the number of features is huge. For small linear problems the exact solver is simpler and has nothing to tune."
+    options:
+      - text: When there are 3 features and 500 examples
+        why: np.linalg.lstsq solves that exactly and instantly, with nothing to tune.
+      - text: When there are millions of features
+        correct: true
+        why: The exact solve becomes prohibitively slow and memory-hungry.
+      - text: When the dataset is too large to hold in memory
+        correct: true
+        why: Mini-batches can stream through the data, whereas lstsq needs all of X at once (although XᵀX and Xᵀy can be accumulated in chunks).
+      - text: When the model has no closed-form solution, such as a neural network
+        correct: true
+        why: Then iterative optimisation is the only option.
