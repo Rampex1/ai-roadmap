@@ -660,10 +660,17 @@ body:has(.air-dash,.air-roadmap,.heat) {--sl-content-width:62rem}
 .guidebar progress {flex:1}
 main :has(> .guidebar) {scroll-margin-top:calc(var(--sl-nav-height) + 1rem)}
 .step-hidden,.guided :is(.air-quiz,.air-godeeper,.right-sidebar-container,.air-lesson-meta) {display:none!important}
-.guided .main-pane {width:100%;margin:auto}
+/* Starlight keeps the article right-aligned when its TOC is hidden. */
+.guided .main-pane {
+  --sl-content-margin-inline: auto;
+  width: 100%;
+  min-width: 0;
+}
+.guided .content-panel > .sl-container {margin-inline:auto}
+.guided .main-frame {--sl-mobile-toc-height:0px}
 .guided .steps {margin-block:2rem}
 .steps .air-row {justify-content:space-between;position:sticky;bottom:1rem;background:var(--air-surface-raised);padding:.5rem;box-shadow:var(--air-shadow-lg);border-radius:12px}
-@media(min-width:72rem){
+@media(min-width:50rem){
  .guided .sidebar-pane {display:none}
  .guided .main-frame {padding-inline-start:0}
 }

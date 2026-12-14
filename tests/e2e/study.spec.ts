@@ -20,3 +20,18 @@ test('playground challenge persists a discovery', async ({ page }) => {
   await page.getByLabel('Choose an experiment').selectOption('decision-trees');
   await expect(page.getByText('Completed ✓', { exact: true })).toBeVisible();
 });
+
+test('guided title, toolbar and lesson share the viewport center', async ({ page }) => {
+  await page.goto('/foundations/f0/how-to-learn/?guide=1');
+  await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();
+  for (const width of [2048, 1366, 960, 375]) {
+    await page.setViewportSize({ width, height: 926 });
+    for (const selector of ['main h1', '.guidebar', 'main .sl-markdown-content']) {
+      const offset = await page.locator(selector).evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return Math.abs((rect.left + rect.right - document.documentElement.clientWidth) / 2);
+      });
+      expect(offset, selector + ' at ' + width).toBeLessThan(2);
+    }
+  }
+});
