@@ -1,7 +1,6 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import Settings from '@/components/islands/Settings';
-import TutorSettings from '@/components/islands/TutorSettings';
 import { getCollection } from 'astro:content';
 
 const typedIds = (await getCollection('quizzes')).flatMap((q) => q.data.items.filter((i) => ['output', 'cloze', 'numeric'].includes(i.type)).map((i) => i.id));
@@ -9,5 +8,4 @@ const typedIds = (await getCollection('quizzes')).flatMap((q) => q.data.items.fi
 
 <StarlightPage frontmatter={{ title: 'Settings', overview: true, tableOfContents: false }}>
   <Settings client:only="react" typedIds={typedIds} />
-  <TutorSettings client:only="react" />
 </StarlightPage>

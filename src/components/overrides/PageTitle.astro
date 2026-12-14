@@ -1,8 +1,9 @@
 ---
 import Default from '@astrojs/starlight/components/PageTitle.astro';
 
-const { estMinutes, objectives, overview, description } = Astro.locals.starlightRoute.entry.data as {
+const { estMinutes, objectives, overview, description, hook } = Astro.locals.starlightRoute.entry.data as {
   estMinutes?: number;
+  hook?: string;
   objectives?: string[];
   overview?: boolean;
   description?: string;
@@ -10,6 +11,7 @@ const { estMinutes, objectives, overview, description } = Astro.locals.starlight
 ---
 
 <Default />
+{!overview && hook && <p class="air-hook">{hook}</p>}
 {overview && description && <p class="air-subtitle">{description}</p>}
 {
   !overview && objectives && (

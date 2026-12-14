@@ -178,7 +178,7 @@ test.describe('mastery check', () => {
     await answerAllRendered(page, true);
     const result = page.locator('[data-check-result]');
     await expect(result).toHaveAttribute('data-passed', 'true');
-    await expect(result.getByRole('heading', { name: /module mastered/i })).toBeVisible();
+    await expect(result.getByRole('heading', { name: /got this module/i })).toBeVisible();
     await expect.poll(async () => (await readState(page))?.mastery?.f0?.mastered).toBe(true);
     expect((await readState(page)).mastery.f0.attempts).toBe(1);
   });
@@ -218,7 +218,7 @@ test.describe('mastery check', () => {
 
   test('module overview links to the mastery check', async ({ page }) => {
     await page.goto('/foundations/f0/');
-    const link = page.getByRole('link', { name: /mastery check/i }).first();
+    const link = page.getByRole('link', { name: /test yourself/i }).first();
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute('href', /\/foundations\/f0\/check\/?$/);
   });

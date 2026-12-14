@@ -1,5 +1,6 @@
 ---
 title: "Text as numbers: tokens"
+hook: "Ask a chatbot how many r's are in \"strawberry\" and it may get it wrong. It never sees letters, only chunks. See them yourself below."
 module: f10
 order: 1
 estMinutes: 3
@@ -10,6 +11,7 @@ objectives:
 goDeeper: karpathy-gpt-tokenizer
 ---
 import Term from '@/components/Term.astro';
+import { Tokenizer } from '@/components/islands/Play';
 
 Models eat numbers, and text is not numbers. This module shows how text becomes numbers and how chat
 assistants are built from the pieces you met in [F9](/foundations/f9/the-neuron/). The first step: cut
@@ -62,6 +64,8 @@ hundred thousand.
 of a word, per token; code and other languages need more. LLM prices and limits are counted in tokens.
 And the model never sees letters, so counting the r's in "strawberry" depends on having memorised how
 each token is spelled.
+
+<Tokenizer client:only="react" />
 
 ## One-hot vectors, and why they are poor
 

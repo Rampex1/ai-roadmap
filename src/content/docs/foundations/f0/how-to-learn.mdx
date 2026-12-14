@@ -1,12 +1,12 @@
 ---
 title: How this course works
+hook: "You'll get through this course faster by guessing wrong early than by reading carefully and guessing late. Here's why."
 module: f0
 order: 1
 estMinutes: 3
 objectives:
   - "Explain why answering from memory beats rereading"
-  - "Describe how lesson quizzes and mastery checks work on this site"
-  - "Use the optional AI tutor without skipping the thinking"
+  - "Describe how quizzes, demos and the optional self-tests work on this site"
 goDeeper: augmenting-long-term-memory
 ---
 import Term from '@/components/Term.astro';
@@ -14,8 +14,8 @@ import Figure from '@/components/Figure.astro';
 import courseMap from '@/assets/diagrams/course-map.svg';
 
 This is a crash course in AI: the concepts, the intuition and the judgement to work with AI systems,
-not the mechanics of building them by hand. You read short lessons, answer quizzes from memory, and
-prove each module with a mastery check. There is no homework and no code to write.
+not the mechanics of building them by hand. You read short lessons, play with a few interactive demos,
+and guess your way through quick quizzes. There is no homework, no code to write and no exam.
 
 <Figure
   src={courseMap}
@@ -23,12 +23,13 @@ prove each module with a mastery check. There is no homework and no code to writ
   caption="Everyone starts with Foundations, then picks one or more of the three tracks."
 />
 
-Each lesson lists its objectives, explains a few ideas with one example each, and ends with a quiz.
+Each lesson opens with a story or puzzle, explains a few ideas with one example each, and ends with a few
+questions. Where an idea is easier to see than to read, there is a **Try it** box to play with.
 Maths appears where it helps, and every symbol is defined in words: $\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i$
 says "the mean $\bar{x}$ is the sum ($\sum$) of all $n$ values $x_i$, divided by $n$". The **Go deeper**
 link at the end of a lesson points to a longer source when you want more.
 
-## Why quizzes, not rereading
+## Why guess first
 
 Two findings from learning science shape the site:
 
@@ -38,17 +39,20 @@ Two findings from learning science shape the site:
 - <Term id="interleaving" cap />: mixing topics forces you to work out *which* idea a question needs,
   which is the skill real problems demand.
 
-Both feel harder than rereading. That effort is the point.
+Both feel a little harder than rereading, and that's why they work. A wrong guess is not a failure here:
+it's often the moment an idea clicks.
 
 ## How the site uses them
 
-**Lesson quizzes.** Each lesson has a pool of questions and shows **5 at random** on each visit. After
-answering you see why every option is right or wrong; read it even when you were right.
+**Lesson questions.** Each lesson shows **5 questions** picked at random from a pool. Guess, then read
+why every option is right or wrong. Nothing is scored or locked.
 
-**Mastery checks.** Each module ends with a <Term id="mastery-check" />: **12 questions** drawn from all
-its lessons, interleaved and weighted towards the ones you are weakest on. Score **80% or more** and the
-module is mastered; otherwise the result lists lessons to revisit. You can take the same check
-**before** the lessons to test out of a module you already know.
+**Finishing a module.** Mark each lesson complete as you go. When every lesson is done, the module is done
+and the roadmap moves you on.
+
+**Optional self-test.** Each module also has a <Term id="mastery-check" text="self-test" />: 12 mixed questions
+from all its lessons, leaning towards the ones you found hard. Use it to see what stuck, or take it
+**before** the lessons to skip a module you already know.
 
 **Progress lives in this browser.** There are no accounts. Clearing site data or switching browser
 starts you from zero, so use **Export progress** in **Settings** now and then, and **Import** to restore.
@@ -56,18 +60,11 @@ starts you from zero, so use **Export progress** in **Settings** now and then, a
 ## A routine you can keep
 
 Little and often beats long and rare. A good session: read one new lesson, take its quiz from memory,
-and stop while you still have energy. At the end of a module, take its mastery check.
-
-## Using the AI tutor
-
-Each lesson has an optional **Ask the tutor** button, off until you connect a model in **Settings**.
-Use it to learn, not to skip learning: say what you think first and ask for a hint, explain the idea
-back in your own words, and stay sceptical, because language models can be confidently wrong. Never
-paste passwords or API keys into a chat.
+and stop while you're still curious.
 
 ## Summary
 
-- Answering from memory and mixing topics make learning last, because they are effortful.
-- Lesson quizzes show 5 random questions, with an explanation for every option.
-- Mastery checks are 12 mixed questions with an 80% pass mark, and can be taken first to test out.
+- Guessing before you look and mixing topics make learning last; wrong guesses are part of it.
+- Each lesson shows 5 random questions with an explanation for every option, and nothing is scored.
+- A module is done when its lessons are done; the 12-question self-test is optional.
 - Progress is stored in your browser: export a backup from Settings.

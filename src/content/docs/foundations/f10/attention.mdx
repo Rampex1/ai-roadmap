@@ -1,5 +1,6 @@
 ---
 title: "Attention: letting tokens look at each other"
+hook: "In \"the animal didn't cross the street because it was too tired\", what does \"it\" mean? Change one word and the answer flips."
 module: f10
 order: 4
 estMinutes: 3
@@ -10,6 +11,7 @@ objectives:
 goDeeper: illustrated-transformer
 ---
 import Term from '@/components/Term.astro';
+import { Attention } from '@/components/islands/Play';
 import Figure from '@/components/Figure.astro';
 import attnImg from '@/assets/diagrams/f10-attention.svg';
 
@@ -62,6 +64,8 @@ If position $t$ could see later positions, it would just read the next token ins
 $-\infty$ before the softmax, giving those positions weight exactly 0. The first token sees only itself,
 so its output is its own value. The mask also lets one pass train every next-token prediction in a
 sequence at once.
+
+<Attention client:only="react" />
 
 ## Multi-head attention
 

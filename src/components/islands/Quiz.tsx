@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { grade, type Response } from '@/lib/grading';
 import { onAnswer, overrideAnswer } from '@/lib/answers';
-import { askTutor } from '@/lib/ask-tutor';
 import { saveErrorText } from './saveError';
 import type { PreparedItem } from '@/lib/quiz-data';
 
@@ -17,7 +16,7 @@ function shuffle<T>(xs: T[]): T[] {
   return a;
 }
 
-export default function Quiz({ items, title = 'Check your understanding' }: { items: PreparedItem[]; title?: string }) {
+export default function Quiz({ items, title = 'Try these' }: { items: PreparedItem[]; title?: string }) {
   const shown = useMemo(() => {
     const all = new URLSearchParams(location.search).get('quiz') === 'all';
     return all ? items : shuffle(items).slice(0, SHOWN);
@@ -26,16 +25,15 @@ export default function Quiz({ items, title = 'Check your understanding' }: { it
   return (
     <section className="air-quiz not-content" aria-labelledby={titleId}>
       <h2 id={titleId}>{title}</h2>
-      <p className="air-quiz-sub">Answer from memory first — retrieval is what makes it stick.</p>
+      <p className="air-quiz-sub">Guess before you peek. Wrong guesses are fine: they're often where it clicks.</p>
       {shown.map((it, n) => (
-        <QuizItemCard key={it.id} item={it} n={n + 1} explain />
+        <QuizItemCard key={it.id} item={it} n={n + 1} />
       ))}
     </section>
   );
 }
 
-/** `explain` shows the tutor button; only lesson pages mount the tutor. */
-export function QuizItemCard({ item, n, onGraded, explain = false }: { item: PreparedItem; n: number; onGraded?: (correct: boolean) => void; explain?: boolean }) {
+export function QuizItemCard({ item, n, onGraded }: { item: PreparedItem; n: number; onGraded?: (correct: boolean) => void }) {
   const [resp, setResp] = useState<Response | null>(() => initial(item));
   const [result, setResult] = useState<boolean | null>(null);
   const [live, setLive] = useState('');
@@ -51,7 +49,7 @@ export function QuizItemCard({ item, n, onGraded, explain = false }: { item: Pre
     if (!resp) return;
     const ok = grade(item, resp);
     setResult(ok);
-    setLive(ok ? 'Correct.' : 'Not quite.');
+    setLive(ok ? 'Yes, that\'s it.' : 'Not quite.');
     onAnswer(item.id, ok)
       .then((r) => setSaveErr(saveErrorText(r)))
       .catch(() => setSaveErr('Could not update your review schedule.'));
@@ -80,11 +78,11 @@ export function QuizItemCard({ item, n, onGraded, explain = false }: { item: Pre
       <Input item={item} resp={resp} setResp={setResp} disabled={answered} announce={setLive} />
       {!answered ? (
         <button type="button" className="air-btn air-btn-primary" onClick={check} disabled={!isAnswerable(resp)}>
-          Check answer
+          Check my guess
         </button>
       ) : (
         <div className={`air-feedback ${result ? 'is-correct' : 'is-wrong'}`} data-feedback data-correct={String(result)} tabIndex={-1} ref={feedbackRef}>
-          <p className="air-feedback-head">{result ? (overruled ? 'Counted as correct.' : 'Correct!') : 'Not quite.'}</p>
+          <p className="air-feedback-head">{result ? (overruled ? 'Counted as correct.' : 'Yes, that\'s it!') : 'Not quite. Here\'s what\'s going on:'}</p>
           {item.optionsHtml &&
             selected.map((i) => (
               <p key={i} className="air-feedback-why">
@@ -99,9 +97,6 @@ export function QuizItemCard({ item, n, onGraded, explain = false }: { item: Pre
           )}
           <div className="air-feedback-explain" dangerouslySetInnerHTML={html(item.explanationHtml)} />
           {saveErr && <p role="alert" className="air-callout air-callout-error">{saveErr}</p>}
-          {explain && <button type="button" className="air-btn air-btn-ghost" onClick={() => askTutor({ question: item.prompt, prompt: `Can you explain this question? "${item.prompt}"` })}>
-            Explain this with the tutor
-          </button>}
         </div>
       )}
     </fieldset>

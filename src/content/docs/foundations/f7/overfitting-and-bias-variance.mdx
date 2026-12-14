@@ -1,5 +1,6 @@
 ---
 title: "Train, validation and test sets; overfitting and regularisation"
+hook: "A student who memorises last year's exam aces the practice test and fails the real one. Models do exactly the same."
 module: f7
 order: 3
 estMinutes: 5
@@ -11,6 +12,7 @@ objectives:
 goDeeper: islp
 ---
 import Term from '@/components/Term.astro';
+import { Overfit } from '@/components/islands/Play';
 import Figure from '@/components/Figure.astro';
 import bvImg from '@/assets/diagrams/f7-bias-variance.svg';
 
@@ -103,6 +105,8 @@ degree 15  train MSE 0.036  validation MSE 23.622
 | High training error, validation error about the same | Underfitting (high bias) | A more flexible model, better features, a weaker penalty |
 | Low training error, much higher validation error | Overfitting (high variance) | More data, a simpler model, regularisation, fewer features |
 | Both low and close | About right | Stop tuning; check the test set once |
+
+<Overfit client:only="react" />
 
 ## The bias–variance trade-off
 

@@ -37,7 +37,7 @@ export default function Settings({ typedIds }: { typedIds: string[] }) {
 
   const doReset = () => {
     if (!window.confirm('Reset all progress? Export a backup first if you might want it back.')) return;
-    const r = store.corrupt ? store.resetCorrupt() : store.update((s) => ({ ...emptyState(), settings: { tutor: s.settings.tutor } }));
+    const r = store.corrupt ? store.resetCorrupt() : store.update(() => emptyState());
     setMessage(r.ok ? { kind: 'ok', text: 'Progress reset.' } : { kind: 'error', text: saveErrorText(r)! });
   };
 
@@ -80,7 +80,7 @@ export default function Settings({ typedIds }: { typedIds: string[] }) {
       </section>
       <section className="air-card">
         <h2>Reset</h2>
-        <p>Remove all lesson, quiz and mastery records. Tutor settings are kept.</p>
+        <p>Remove all lesson, quiz and mastery records.</p>
         <button type="button" className="air-btn air-btn-danger" onClick={doReset}>Reset progress</button>
       </section>
       {message && (

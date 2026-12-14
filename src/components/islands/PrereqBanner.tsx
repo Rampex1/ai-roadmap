@@ -7,14 +7,14 @@ export default function PrereqBanner({ moduleId, course, prereqs }: { moduleId: 
   return (
     <div className="air-callout air-callout-info not-content" data-prereq-banner>
       <p>
-        <strong>Suggested first:</strong>{' '}
+        <strong>Builds on:</strong>{' '}
         {missing.map((p, i) => (
           <span key={p.id}>
             {i > 0 && ', '}
             <a href={`/${p.course}/${p.id}/`}>{p.id.toUpperCase()} {p.title}</a>
           </span>
         ))}
-        . Already know this? <a href={`/${course}/${moduleId}/check/`}>Test out</a> with the mastery check.
+        . Already know it? <a href={`/${course}/${moduleId}/check/`}>Test out</a> with a quick self-test, or just dive in.
       </p>
     </div>
   );

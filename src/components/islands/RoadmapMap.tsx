@@ -3,14 +3,30 @@ import { layers, moduleStatus } from '@/lib/roadmap';
 import type { SiteLesson, SiteModule } from '@/lib/site-data';
 import { useProgress } from './useProgress';
 
-const LABEL = { mastered: 'Mastered', 'in-progress': 'In progress', available: 'Ready to start', 'prereqs-missing': 'Prerequisites first' } as const;
+const LABEL = { mastered: 'Done', 'in-progress': 'In progress', available: 'Up next', 'prereqs-missing': 'Later' } as const;
 
 export default function RoadmapMap({ modules, lessons }: { modules: SiteModule[]; lessons: SiteLesson[] }) {
   const [state] = useProgress();
   const layer = layers(modules);
   const byId = new Map(modules.map((m) => [m.id, m]));
+  const statusOf = (m: SiteModule) => {
+    const ls = lessons.filter((l) => l.module === m.id);
+    return moduleStatus(m, state, ls.length, ls.filter((l) => state.lessons[l.id]).length);
+  };
+  const doneCount = modules.filter((m) => statusOf(m) === 'mastered').length;
+  const ordered = Object.keys(COURSE_NAMES).flatMap((c) => modules.filter((m) => m.course === c).sort((a, b) => a.order - b.order));
+  const next = ordered.find((m) => statusOf(m) === 'in-progress') ?? ordered.find((m) => statusOf(m) === 'available');
   return (
     <div className="air-roadmap not-content">
+      <div className="air-journey" data-journey>
+        <p className="air-journey-count">{doneCount} of {modules.length} modules done</p>
+        {next && (
+          <p className="air-journey-next">
+            Next stop: <a href={`/${next.course}/${next.id}/`}>{next.id.toUpperCase()} {next.title}</a>
+            {next.goal && <span>, where you'll learn to {next.goal.charAt(0).toLowerCase() + next.goal.slice(1)}.</span>}
+          </p>
+        )}
+      </div>
       <ul className="air-legend" aria-label="Legend">
         {Object.entries(LABEL).map(([k, v]) => (
           <li key={k}><span className={`air-dot is-${k}`} aria-hidden="true" />{v}</li>
@@ -35,14 +51,14 @@ export default function RoadmapMap({ modules, lessons }: { modules: SiteModule[]
                   <ul>
                     {ms.map((m) => {
                       const ls = lessons.filter((l) => l.module === m.id);
-                      const status = moduleStatus(m, state, ls.length, ls.filter((l) => state.lessons[l.id]).length);
+                      const status = statusOf(m);
                       return (
                         <li key={m.id}>
-                          <a className={`air-node is-${status}`} href={`/${course}/${m.id}/`} data-module-node={m.id} data-status={status}
+                          <a className={`air-node is-${status}${m === next ? ' is-next' : ''}`} href={`/${course}/${m.id}/`} data-module-node={m.id} data-status={status}
                              aria-label={`${m.id.toUpperCase()} ${m.title}: ${LABEL[status]}`}>
                             <span className="air-node-id">{m.id.toUpperCase()}</span>
                             <span className="air-node-title">{m.title}</span>
-                            <span className="air-node-status">{LABEL[status]}{ls.length ? '' : ' · soon'}</span>
+                            <span className="air-node-status">{m === next ? 'You are here' : LABEL[status]}{ls.length ? '' : ' · soon'}</span>
                           </a>
                         </li>
                       );

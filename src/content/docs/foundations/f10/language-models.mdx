@@ -1,5 +1,6 @@
 ---
 title: "Language modelling: predicting the next token"
+hook: "A model that only ever guesses the next word can still write essays, code and poems. And you can set how adventurous its guesses are."
 module: f10
 order: 3
 estMinutes: 3
@@ -10,6 +11,7 @@ objectives:
 goDeeper: karpathy-zero-to-hero
 ---
 import Term from '@/components/Term.astro';
+import { NextToken } from '@/components/islands/Play';
 
 What should a model *do* with token vectors? Every GPT-style model does one simple thing: **predict
 the next token**.
@@ -85,6 +87,8 @@ $T = 1$ leaves the distribution unchanged. $T < 1$ sharpens it; as $T \to 0$ sam
 variety, more mistakes. **Top-k sampling** keeps only the $k$ most likely tokens and renormalises;
 **top-p** (nucleus) sampling keeps the smallest set whose probabilities add up to at least $p$. Both stop
 the long tail of unlikely tokens being picked.
+
+<NextToken client:only="react" />
 
 ## Summary
 

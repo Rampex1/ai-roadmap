@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { emptyState } from '@/lib/progress';
-import { CHECK_SIZE, PASS_MARK, pickCheckItems, scoreCheck, recordCheck } from '@/lib/mastery';
+import { CHECK_SIZE, PASS_MARK, pickCheckItems, scoreCheck, recordCheck, markLessonsDone, finishModuleIfDone } from '@/lib/mastery';
 
 const POOL = [
   { id: 'a1', lesson: 'A' },
@@ -146,5 +146,16 @@ describe('recordCheck', () => {
     const snap = structuredClone(st);
     recordCheck(st, 'm1', ['b'], 1, t2);
     expect(st).toEqual(snap);
+  });
+});
+
+describe('finishModuleIfDone', () => {
+  const now = new Date('2026-06-01T00:00:00Z');
+  it('marks the module done only once every lesson is done', () => {
+    const one = markLessonsDone(emptyState(), ['a'], now);
+    expect(finishModuleIfDone(one, 'm', ['a', 'b'], now).mastery.m).toBeUndefined();
+    const both = markLessonsDone(one, ['b'], now);
+    expect(finishModuleIfDone(both, 'm', ['a', 'b'], now).mastery.m?.mastered).toBe(true);
+    expect(finishModuleIfDone(both, 'm', [], now).mastery.m).toBeUndefined();
   });
 });

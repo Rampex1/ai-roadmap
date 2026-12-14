@@ -17,12 +17,6 @@ export interface Review {
   grade: 'Again' | 'Good';
   at: Iso;
 }
-export interface TutorSettings {
-  provider: string;
-  baseURL: string;
-  model: string;
-  apiKey?: string;
-}
 export interface State {
   schemaVersion: 1;
   lessons: Record<string, { done: true; completedAt: Iso; updatedAt: Iso }>;
@@ -31,7 +25,7 @@ export interface State {
   reviews: Review[];
   mastery: Record<string, { best: number; mastered: boolean; attempts: number; lastItems: string[]; updatedAt: Iso }>;
   projects: Record<string, { rubricChecked: boolean[]; passed: boolean; updatedAt: Iso }>;
-  settings: { tutor?: TutorSettings; lastExportAt?: Iso; lastCourse?: string };
+  settings: { lastExportAt?: Iso; lastCourse?: string };
 }
 export interface StorageLike {
   getItem(k: string): string | null;
@@ -65,7 +59,8 @@ export function migrate(raw: unknown): State {
   for (const k of RECORDS)
     if (isObj(raw[k])) (s as any)[k] = Object.fromEntries(Object.entries(raw[k]).filter(([, v]) => VALID[k](v)));
   if (Array.isArray(raw.reviews)) s.reviews = raw.reviews.filter((r: any) => isObj(r) && typeof r.itemId === 'string' && isIso(r.at) && (r.grade === 'Again' || r.grade === 'Good'));
-  if (isObj(raw.settings)) s.settings = { ...raw.settings };
+  // Drops the old AI-tutor settings (and any API key stored with them).
+  if (isObj(raw.settings)) s.settings = (({ tutor, ...rest }) => rest)(raw.settings);
   return s;
 }
 
@@ -126,8 +121,7 @@ export function markLessonDone(state: State, lessonId: string, now: Date): State
 }
 
 export function exportState(state: State, now: Date): string {
-  const tutor = state.settings.tutor ? (({ apiKey, ...rest }) => rest)(state.settings.tutor) : undefined;
-  return JSON.stringify({ ...state, settings: { ...state.settings, tutor }, exportedAt: now.toISOString() }, null, 2);
+  return JSON.stringify({ ...state, exportedAt: now.toISOString() }, null, 2);
 }
 
 export function parseImport(text: string): State {

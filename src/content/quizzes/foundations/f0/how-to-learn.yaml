@@ -15,9 +15,9 @@ items:
         why: Rereading makes the text feel familiar, but you never practise recalling it.
   - id: f0-how-to-learn-03
     type: numeric
-    prompt: "A mastery check has 12 questions and the pass mark is 80%. What is the smallest number of correct answers that passes?"
-    explanation: "80% of 12 is 9.6. You can't get 0.6 of a question, so you need 10 (10/12 ≈ 83%). 9/12 = 75% is not enough."
-    answer: 10
+    prompt: "You take a module's 12-question self-test and get 9 right. What percentage is that?"
+    explanation: "9 / 12 = 0.75, so 75%. The self-test is optional; it just shows you what stuck."
+    answer: 75
   - id: f0-how-to-learn-05
     type: cloze
     prompt: "Mixing different topics in one practice session, so you must work out which idea each question needs, is called ____."
@@ -26,26 +26,26 @@ items:
   - id: f0-how-to-learn-09
     type: order
     prompt: "Put the steps of the suggested way through a module in order."
-    explanation: "Read a lesson, answer its quiz from memory before looking back, then read the explanations, which matter even when you were right. Once every lesson is done, the mastery check confirms the module."
+    explanation: "Read a lesson, answer its quiz from memory before looking back, then read the explanations, which matter even when you were right. Marking the lesson complete comes last."
     items:
       - Read one new lesson
       - Answer its quiz from memory
       - Read the explanation for each answer
-      - Take the module's mastery check
+      - Mark the lesson complete
   - id: f0-how-to-learn-07
     type: mcq
-    prompt: "You are confused by a quiz explanation. Which way of using the AI tutor helps you learn most?"
-    explanation: "Committing to your own reasoning first, then asking for a targeted correction, keeps the thinking (and the retrieval) with you."
+    prompt: "A lesson question asks something you're not sure about. What's the best move?"
+    explanation: "Committing to a guess, then reading the explanation, is retrieval practice: even a wrong guess makes the right answer stick better than looking it up first."
     options:
-      - text: Ask the tutor to explain the whole topic again from scratch, then reread it
-        why: A long explanation you only read is rereading again; you skip the retrieval that makes the idea stick.
-      - text: Say what you think the answer is and why, then ask where your reasoning goes wrong
+      - text: Scroll back up, find the answer, then pick it
+        why: That turns the question into rereading, and you skip the recall that makes it stick.
+      - text: Make your best guess, then read the explanation
         correct: true
-        why: The tutor can target your misunderstanding, and you still do the thinking.
-      - text: Ask the tutor to grade your progress and mark the lesson complete
-        why: The tutor cannot change your progress; it only answers questions.
-      - text: Avoid the tutor entirely and keep guessing for an hour
-        why: Struggle is useful up to a point; long unproductive guessing wastes time a hint would save.
+        why: The guess makes your brain commit, so the explanation lands harder, whether you were right or wrong.
+      - text: Skip the question so you don't get it wrong
+        why: Nothing is scored here, and a wrong guess followed by the answer still helps you learn.
+      - text: Reread the whole lesson before answering anything
+        why: Rereading mostly builds a feeling of familiarity rather than memory.
   - id: f0-how-to-learn-08
     type: multi
     prompt: "Your progress on this site is stored in your browser. Which of these could lose it?"

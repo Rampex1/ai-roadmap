@@ -72,3 +72,11 @@ export function recordCheck(state: State, moduleId: string, items: string[], cor
     },
   };
 }
+
+/** Finishing every lesson of a module counts as finishing the module; no test needed. */
+export function finishModuleIfDone(state: State, moduleId: string, lessonIds: string[], now: Date): State {
+  const prev = state.mastery[moduleId];
+  if (prev?.mastered || !lessonIds.length || !lessonIds.every((id) => state.lessons[id])) return state;
+  const done = { best: prev?.best ?? 0, mastered: true, attempts: prev?.attempts ?? 0, lastItems: prev?.lastItems ?? [], updatedAt: now.toISOString() };
+  return { ...state, mastery: { ...state.mastery, [moduleId]: done } };
+}

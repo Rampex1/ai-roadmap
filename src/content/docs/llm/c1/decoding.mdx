@@ -1,5 +1,6 @@
 ---
 title: "Decoding in practice: sampling settings, stops and logprobs"
+hook: "Same prompt, different answer every time. That's not a bug: it's a dial, and you control it."
 module: c1
 order: 2
 estMinutes: 8
@@ -11,6 +12,7 @@ objectives:
 goDeeper: nucleus-sampling-paper
 ---
 import Term from '@/components/Term.astro';
+import { NextToken } from '@/components/islands/Play';
 
 [Lesson 1](/llm/c1/llm-as-a-function/) split generation into a model that produces logits and a loop
 that picks tokens. This lesson is about the loop, the **sampler**, whose settings every LLM API exposes. You met
@@ -97,6 +99,8 @@ T = 1.5, no top-p       "不妨哦—ỏi>[ Bread Lovers‏ yüzeyine/debossﺍf
 
 At temperature 1.5 the tail is fattened *and* nothing trims it, so tokens from other scripts get drawn
 and the text never recovers.
+
+<NextToken client:only="react" />
 
 ## Repetition, frequency and presence penalties
 

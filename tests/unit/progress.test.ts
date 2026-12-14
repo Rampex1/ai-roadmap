@@ -48,7 +48,7 @@ function sample(): State {
   s.reviews.push({ itemId: 'f0-q1', grade: 'Good', at: ago(2) });
   s.mastery['f0'] = { best: 0.8, mastered: false, attempts: 1, lastItems: ['f0-q1'], updatedAt: ago(1) };
   s.projects['p1'] = { rubricChecked: [true, false], passed: false, updatedAt: ago(1) };
-  s.settings.tutor = { provider: 'openai', baseURL: 'https://api.example.com/v1', model: 'gpt-x', apiKey: 'sk-secret' };
+  s.settings.lastCourse = 'foundations';
   return s;
 }
 
@@ -160,18 +160,10 @@ describe('markLessonDone', () => {
 });
 
 describe('exportState / parseImport', () => {
-  it('strips the tutor apiKey but keeps provider, baseURL and model', () => {
-    const text = exportState(sample(), NOW);
-    expect(text).not.toContain('sk-secret');
-    const json = JSON.parse(text);
-    expect(json.settings.tutor).toEqual({ provider: 'openai', baseURL: 'https://api.example.com/v1', model: 'gpt-x' });
-    expect(json.exportedAt).toBe(NOW.toISOString());
-  });
-
-  it('does not mutate the source state when stripping apiKey', () => {
-    const s = sample();
-    exportState(s, NOW);
-    expect(s.settings.tutor?.apiKey).toBe('sk-secret');
+  it('stamps exportedAt and drops legacy tutor settings on import', () => {
+    expect(JSON.parse(exportState(sample(), NOW)).exportedAt).toBe(NOW.toISOString());
+    const legacy = JSON.stringify({ ...emptyState(), settings: { tutor: { apiKey: 'sk-secret' }, lastCourse: 'llm' } });
+    expect(parseImport(legacy).settings).toEqual({ lastCourse: 'llm' });
   });
 
   it('produces output that parseImport accepts, with dates revived', () => {
@@ -250,9 +242,9 @@ describe('mergeImport', () => {
 
   it('keeps current settings and ignores incoming ones', () => {
     const current = emptyState();
-    current.settings = { tutor: { provider: 'local', baseURL: 'http://localhost:11434', model: 'llama', apiKey: 'k' }, lastCourse: 'llm' };
+    current.settings = { lastCourse: 'llm' };
     const incoming = emptyState();
-    incoming.settings = { tutor: { provider: 'openai', baseURL: 'https://x', model: 'y' }, lastCourse: 'mle' };
+    incoming.settings = { lastCourse: 'mle' };
     expect(mergeImport(current, incoming).settings).toEqual(current.settings);
   });
 });

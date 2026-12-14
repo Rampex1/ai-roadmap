@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { markLessonDone } from '@/lib/progress';
+import { finishModuleIfDone } from '@/lib/mastery';
 import { useProgress } from './useProgress';
 import { saveErrorText } from './saveError';
 
-export default function LessonComplete({ lessonId, course }: { lessonId: string; course: string }) {
+export default function LessonComplete({ lessonId, course, moduleId, moduleLessons }: { lessonId: string; course: string; moduleId: string; moduleLessons: string[] }) {
   const [state, store] = useProgress();
   const [error, setError] = useState<string | null>(store.corrupt ? saveErrorText({ ok: false, error: 'corrupt' }) : null);
   const [justDone, setJustDone] = useState(false);
@@ -14,7 +15,8 @@ export default function LessonComplete({ lessonId, course }: { lessonId: string;
   }, [justDone]);
   const complete = () => {
     const r = store.update((s) => {
-      const next = markLessonDone(s, lessonId, new Date());
+      const now = new Date();
+      const next = finishModuleIfDone(markLessonDone(s, lessonId, now), moduleId, moduleLessons, now);
       return { ...next, settings: { ...next.settings, lastCourse: course } };
     });
     setError(saveErrorText(r));

@@ -24,7 +24,6 @@ export default function Dashboard({ modules, lessons }: { modules: SiteModule[];
             <p className="air-dash-next-meta">{COURSE_NAMES[nextL.course]} · Module {nextL.module.toUpperCase()}</p>
             <div className="air-row">
               <a className="air-btn air-btn-primary" href={`/${nextL.id}/`}>Continue →</a>
-              {!started && <a className="air-btn" href="/settings/">Set up the optional AI tutor</a>}
             </div>
           </>
         ) : (
@@ -35,7 +34,7 @@ export default function Dashboard({ modules, lessons }: { modules: SiteModule[];
       <div className="air-dash-grid">
         <a className="air-dash-tile" href="/roadmap/">
           <span className="air-dash-num">{Object.values(state.mastery).filter((m) => m.mastered).length}</span>
-          <span className="air-dash-tile-label">modules mastered of {modules.length}</span>
+          <span className="air-dash-tile-label">modules done of {modules.length}</span>
         </a>
       </div>
 

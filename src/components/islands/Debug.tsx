@@ -5,7 +5,6 @@ export default function Debug({ build }: { build: string }) {
   let pretty = raw;
   try {
     const s = JSON.parse(raw);
-    if (s?.settings?.tutor?.apiKey) s.settings.tutor.apiKey = '••••';
     pretty = JSON.stringify(s, null, 2);
   } catch {}
   return (

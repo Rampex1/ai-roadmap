@@ -24,7 +24,7 @@ function plain(md: string): string {
   return pieces.reduce((a, b) => (b.length > a.length ? b : a), '');
 }
 
-const quiz = (page: Page) => page.locator('section[aria-labelledby]').filter({ hasText: /check your understanding/i });
+const quiz = (page: Page) => page.locator('section[aria-labelledby]').filter({ has: page.getByRole('heading', { name: /try these/i }) });
 const fieldset = (page: Page, item: Item) => page.locator(`fieldset[data-item-id="${item.id}"]`);
 const checkButton = (fs: Locator) => fs.getByRole('button', { name: /^check\b/i });
 const feedback = (fs: Locator) => fs.locator('[data-feedback]');
@@ -115,7 +115,7 @@ for (const { lesson: LESSON, items } of FIXTURES) {
     test('quiz section renders with its heading at the end of the lesson', async ({ page }) => {
       await page.goto(ALL);
       await expect(quiz(page)).toBeVisible();
-      await expect(quiz(page).getByRole('heading', { name: /check your understanding/i })).toBeVisible();
+      await expect(quiz(page).getByRole('heading', { name: /try these/i })).toBeVisible();
     });
 
     test('?quiz=all renders every item with its id and type', async ({ page }) => {
@@ -190,7 +190,7 @@ for (const { lesson: LESSON, items } of FIXTURES) {
           const fb = feedback(fs);
           await expect(fb).toBeVisible();
           await expect(fb).toHaveAttribute('data-correct', String(correct));
-          await expect(fb).toContainText(correct ? /correct/i : /not quite|incorrect/i);
+          await expect(fb).toContainText(correct ? /that's it/i : /not quite/i);
           await expect(fb).toContainText(plain(item.explanation));
           if (item.type === 'mcq' || item.type === 'multi')
             for (const i of chosen) await expect(fb).toContainText(plain(item.options[i].why));

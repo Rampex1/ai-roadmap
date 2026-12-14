@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getScheduler, retrievability, type Scheduler } from '@/lib/srs';
-import { pickCheckItems, recordCheck, scoreCheck, PASS_MARK } from '@/lib/mastery';
+import { pickCheckItems, recordCheck, scoreCheck } from '@/lib/mastery';
 import type { PoolItem } from '@/lib/pool';
 import { QuizItemCard } from './Quiz';
 import { useProgress } from './useProgress';
@@ -48,8 +48,8 @@ export default function MasteryCheck({ moduleId, moduleTitle, items, lessonIds }
   return (
     <div className="not-content" data-mastery-check={moduleId}>
       <p className="air-quiz-sub">
-        {picked.length} questions drawn from across {moduleTitle}. Score {Math.round(PASS_MARK * 100)}% or more to master the module.
-        {best ? ` Attempts so far: ${best.attempts}; best ${Math.round(best.best * 100)}%.` : ''}
+        Optional. {picked.length} questions mixed from across {moduleTitle}, just to see what stuck. Nothing is locked behind this.
+        {best?.attempts ? ` Best so far: ${Math.round(best.best * 100)}%.` : ''}
       </p>
       <p className="air-check-progress" aria-live="polite">{answered} of {picked.length} answered</p>
       {picked.map((it, n) => (
@@ -57,18 +57,18 @@ export default function MasteryCheck({ moduleId, moduleTitle, items, lessonIds }
       ))}
       {done && (
         <div ref={resultRef} tabIndex={-1} className={`air-card air-check-result ${passed ? 'is-pass' : 'is-fail'}`} data-check-result data-passed={String(passed)}>
-          <h2>{passed ? 'Module mastered' : 'Not yet — keep going'}</h2>
+          <h2>{passed ? "You've got this module" : 'Not yet, and that\'s fine'}</h2>
           <p>
-            You scored {correct} / {picked.length} ({Math.round(score * 100)}%).{' '}
-            {passed ? 'This module now counts as mastered, and its lessons are marked complete.' : `You need ${Math.round(PASS_MARK * 100)}% to pass.`}
+            {correct} of {picked.length} right ({Math.round(score * 100)}%).{' '}
+            {passed ? 'The module and its lessons are marked done.' : 'The lessons below are worth a second look.'}
           </p>
           {!passed && weak.length > 0 && (
             <>
-              <p>Revisit these lessons, then try again:</p>
+              <p>Worth a second look:</p>
               <ul>{weak.map((w) => <li key={w.lesson}><a href={`/${w.lesson}/`}>{w.lessonTitle}</a></li>)}</ul>
             </>
           )}
-          <button type="button" className="air-btn" onClick={() => location.reload()}>Take a new check</button>
+          <button type="button" className="air-btn" onClick={() => location.reload()}>Try a new set</button>
           {error && <p role="alert" className="air-callout air-callout-error">{error}</p>}
         </div>
       )}

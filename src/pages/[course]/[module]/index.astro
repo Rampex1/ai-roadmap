@@ -72,11 +72,11 @@ const prereqInfo = prereqs.map((p) => ({ id: p, course: byId.get(p)?.course ?? '
 
     {lessons.length > 0 && (
       <section aria-labelledby="mod-practice">
-        <h2 id="mod-practice">Practice</h2>
+        <h2 id="mod-practice">Optional</h2>
         <div class="mod-actions">
           <a class="mod-action" href={`/${mod.data.course}/${id}/check/`} data-track-check={id}>
-            <span class="mod-action-title">Mastery check <span class="mod-done">✓ Done</span></span>
-            <span class="mod-muted">12 mixed questions · pass at 80% · or use it to test out</span>
+            <span class="mod-action-title">Test yourself <span class="mod-done">✓ Done</span></span>
+            <span class="mod-muted">Optional · 12 mixed questions to see what stuck</span>
           </a>
         </div>
       </section>
@@ -86,7 +86,7 @@ const prereqInfo = prereqs.map((p) => ({ id: p, course: byId.get(p)?.course ?? '
 
 <script>
   import { progress, type State } from '@/lib/progress';
-  import { markLessonsDone } from '@/lib/mastery';
+  import { finishModuleIfDone, markLessonsDone } from '@/lib/mastery';
   // Static page: show ✓ on lessons and the mastery check from the learner's saved progress.
   const paint = (s: State) => {
     for (const el of document.querySelectorAll<HTMLElement>('[data-track-lesson],[data-track-check]')) {
@@ -103,6 +103,9 @@ const prereqInfo = prereqs.map((p) => ({ id: p, course: byId.get(p)?.course ?? '
   const s = store.get();
   if (moduleId && s.mastery[moduleId]?.mastered && lessonIds.some((id) => !s.lessons[id]))
     store.update((fresh) => (fresh.mastery[moduleId]?.mastered ? markLessonsDone(fresh, lessonIds, new Date()) : fresh));
+  // Lessons finished before this rule existed: count the module as done.
+  else if (moduleId && !s.mastery[moduleId]?.mastered && lessonIds.length && lessonIds.every((id) => s.lessons[id]))
+    store.update((fresh) => finishModuleIfDone(fresh, moduleId, lessonIds, new Date()));
 </script>
 
 <style>

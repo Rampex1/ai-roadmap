@@ -1,5 +1,6 @@
 ---
 title: "Gradient descent and the learning rate"
+hook: "Take steps too small and you'll be walking all week. Too big and you'll leap clean over the valley. Try it below."
 module: f6
 order: 2
 estMinutes: 4
@@ -10,6 +11,7 @@ objectives:
 goDeeper: ruder-gradient-descent
 ---
 import Term from '@/components/Term.astro';
+import { GradientDescent } from '@/components/islands/Play';
 import Figure from '@/components/Figure.astro';
 import lrImg from '@/assets/diagrams/f6-learning-rates.svg';
 import zigzagImg from '@/assets/diagrams/f6-zigzag.svg';
@@ -80,6 +82,8 @@ bowl, so this explains a lot of real training behaviour.
 A loss that suddenly shoots up, then turns into `inf` and `nan`, almost always means the learning rate
 is too large.
 :::
+
+<GradientDescent client:only="react" />
 
 ## One learning rate, two curvatures
 

@@ -1,12 +1,12 @@
 // Build-time snapshot of the course structure, passed to client islands as props.
 import { getCollection } from 'astro:content';
 
-export type SiteModule = { id: string; course: string; order: number; prereqs: string[]; title: string };
+export type SiteModule = { id: string; course: string; order: number; prereqs: string[]; title: string; goal?: string };
 export type SiteLesson = { id: string; module: string; order: number; title: string; course: string };
 
 export async function siteData(): Promise<{ modules: SiteModule[]; lessons: SiteLesson[] }> {
   const [mods, docs] = await Promise.all([getCollection('modules'), getCollection('docs')]);
-  const modules = mods.map(({ data: m }) => ({ id: m.id, course: m.course, order: m.order, prereqs: m.prereqs, title: m.title }));
+  const modules = mods.map(({ data: m }) => ({ id: m.id, course: m.course, order: m.order, prereqs: m.prereqs, title: m.title, goal: m.objectives[0] }));
   const courseOf = new Map(modules.map((m) => [m.id, m.course]));
   const lessons = docs
     .filter((d) => (d.data as any).module && !(d.data as any).overview && d.data.template !== 'splash')

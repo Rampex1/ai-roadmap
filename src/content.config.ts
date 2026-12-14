@@ -19,6 +19,7 @@ const docs = defineCollection({
         module: id.optional(),
         order: z.number().optional(),
         estMinutes: z.number().int().positive().optional(),
+        hook: z.string().min(1).optional(), // one-line story or puzzle that opens the lesson
         objectives: z.array(z.string().min(1)).min(1).optional(),
         goDeeper: id.optional(),
         overview: z.boolean().optional(), // set by StarlightPage overview pages, which are not lessons
