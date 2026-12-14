@@ -170,3 +170,19 @@ test.describe('prerequisite banner', () => {
     await expect(banner(page)).toHaveCount(0);
   });
 });
+
+test('roadmap connects prerequisite paths and recenters a selected track', async ({ page }) => {
+  await fresh(page, '/roadmap/');
+  const map = page.locator('.atlas');
+  await expect(map.locator('svg path')).toHaveCount(57);
+  await map.locator('[data-module-node="f7"]').focus();
+  await expect(map.locator('[data-highlight]')).toHaveCount(8);
+  await expect(map.locator('path.lit')).toHaveCount(8);
+  await page.getByLabel('Filter roadmap').selectOption('llm');
+  await expect(map.locator('[data-module-node]')).toHaveCount(12);
+  await expect(map.locator('svg path')).toHaveCount(11);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByLabel('Filter roadmap').selectOption('');
+  await expect(map.locator('svg path')).toHaveCount(57);
+  expect(await map.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});

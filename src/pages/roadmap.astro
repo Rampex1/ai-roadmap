@@ -5,6 +5,6 @@ import { siteData } from '@/lib/site-data';
 const { modules, lessons } = await siteData();
 ---
 
-<StarlightPage frontmatter={{ title: 'Roadmap', description: 'Foundations first, then any of the three tracks. Columns follow prerequisites, left to right.', overview: true, tableOfContents: false }}>
+<StarlightPage frontmatter={{ title: 'Roadmap', description: 'Follow the paths down from Foundations. Hover or focus a stop to trace its prerequisites.', overview: true, tableOfContents: false }}>
   <RoadmapMap client:only="react" modules={modules} lessons={lessons} />
 </StarlightPage>
