@@ -1,9 +1,0 @@
-id: x4
-course: crash
-title: "Neural networks"
-order: 4
-prereqs: ["x3"]
-objectives:
-  - "Describe a neural network as stacked layers of weighted sums and activations"
-  - "Explain how gradient descent and backpropagation train a network"
-  - "Name the usual remedies for overfitting a network"

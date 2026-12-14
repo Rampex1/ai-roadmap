@@ -1,9 +1,0 @@
-id: x12
-course: crash
-title: "Shipping safely"
-order: 12
-prereqs: ["x11"]
-objectives:
-  - "Name the main LLM security risks, including prompt injection, and their mitigations"
-  - "Plan logging, cost limits and monitoring for an LLM feature"
-  - "Identify bias, privacy and safety risks before launch, including for images and audio"

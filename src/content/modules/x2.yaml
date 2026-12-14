@@ -1,9 +1,0 @@
-id: x2
-course: crash
-title: "Just enough maths"
-order: 2
-prereqs: ["x1"]
-objectives:
-  - "Read vectors and matrices as lists and tables of numbers, and use the dot product and cosine similarity as measures of similarity"
-  - "Describe a gradient as the direction that increases a function fastest"
-  - "Turn scores into probabilities with softmax and read a probability distribution"

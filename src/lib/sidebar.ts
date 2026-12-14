@@ -1,5 +1,4 @@
 export const COURSE_NAMES: Record<string, string> = {
-  crash: 'Crash course',
   foundations: 'Foundations',
   mle: 'ML Engineering',
   research: 'Research',

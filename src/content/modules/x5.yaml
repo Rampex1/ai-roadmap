@@ -1,9 +1,0 @@
-id: x5
-course: crash
-title: "Embeddings and transformers"
-order: 5
-prereqs: ["x4"]
-objectives:
-  - "Explain tokens and embeddings, and why similar meanings get nearby vectors"
-  - "Describe attention as each token mixing in information from others"
-  - "Outline how an LLM goes from pretraining to an assistant through fine-tuning and preference tuning"

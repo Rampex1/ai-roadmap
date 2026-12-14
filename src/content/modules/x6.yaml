@@ -1,9 +1,0 @@
-id: x6
-course: crash
-title: "Using LLMs"
-order: 6
-prereqs: ["x5"]
-objectives:
-  - "Read an LLM API request and reply, including messages, roles and decoding settings"
-  - "Estimate the cost and latency of a workload from its token counts"
-  - "Choose between a hosted and an open-weight model for a use case"

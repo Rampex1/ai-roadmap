@@ -1,9 +1,0 @@
-id: x7
-course: crash
-title: "Prompt and context engineering"
-order: 7
-prereqs: ["x6"]
-objectives:
-  - "Write a prompt that states the task, gives examples and says what to do when unsure"
-  - "Decide what goes into the context window within a token budget"
-  - "Validate model output against a schema"

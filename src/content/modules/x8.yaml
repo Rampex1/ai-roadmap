@@ -1,9 +1,0 @@
-id: x8
-course: crash
-title: "Search and RAG"
-order: 8
-prereqs: ["x7"]
-objectives:
-  - "Compare keyword search with embedding search and explain why hybrid search helps"
-  - "Describe the parts of a RAG pipeline: chunking, retrieval, context assembly and generation"
-  - "Diagnose a bad RAG answer as a retrieval or a generation failure"
