@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
 const MIN_ITEMS = 8;
+const CRASH_MIN_ITEMS = 6; // crash course: shorter lessons, fewer quiz items, no homework
 const yamls = (dir) => (existsSync(dir) ? readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).map((f) => parse(readFileSync(join(dir, f), 'utf8')) ?? {}) : []);
 
 export function checkCoverage(root, { strict = false, publicDir = resolve(root, '../../public') } = {}) {
@@ -30,10 +31,11 @@ export function checkCoverage(root, { strict = false, publicDir = resolve(root, 
       for (const l of mine) {
         const q = join(root, 'quizzes', `${l.id}.yaml`);
         const n = existsSync(q) ? (parse(readFileSync(q, 'utf8'))?.items ?? []).length : 0;
-        if (n < MIN_ITEMS) errors.push(`lesson ${l.id}: ${n} quiz items (need at least ${MIN_ITEMS})`);
+        const min = m.course === 'crash' ? CRASH_MIN_ITEMS : MIN_ITEMS;
+        if (n < min) errors.push(`lesson ${l.id}: ${n} quiz items (need at least ${min})`);
       }
       const hw = homework.filter((h) => h.module === m.id && h.kind === 'homework');
-      if (!hw.length) errors.push(`module ${m.id}: no homework`);
+      if (!hw.length && m.course !== 'crash') errors.push(`module ${m.id}: no homework`);
       for (const h of hw) if (!existsSync(join(publicDir, h.notebook ?? ''))) errors.push(`module ${m.id}: homework ${h.id} notebook ${h.notebook} is missing`);
     }
     if (m.capstone && (strict || mine.length)) {

@@ -1,0 +1,9 @@
+id: x11
+course: crash
+title: "Fine-tuning"
+order: 11
+prereqs: ["x10"]
+objectives:
+  - "Decide whether a problem needs prompting, RAG or fine-tuning"
+  - "Explain what LoRA changes in a model and why it is cheap"
+  - "Describe how preference tuning such as DPO uses pairs of answers"

@@ -1,0 +1,133 @@
+---
+title: "How models learn: parameters, loss and gradient descent"
+module: x1
+order: 2
+estMinutes: 9
+objectives:
+  - "Explain a model as a function with adjustable parameters"
+  - "Explain a loss as a single number measuring how wrong the predictions are"
+  - "Describe gradient descent and the effect of the learning rate"
+  - "Tell parameters from hyperparameters, and training from inference"
+goDeeper: google-ml-crash-course
+---
+import Term from '@/components/Term.astro';
+
+Lesson 1 said a model is a function that turns features into a guess at the label. This lesson shows
+how a model gets good at that. The core loop is the same for a one-line model of rent prices and for
+an LLM with hundreds of billions of numbers inside.
+
+## A model is a function with knobs
+
+Suppose you want to predict a flat's monthly rent from its floor area. A very simple model is:
+
+$$
+\text{predicted rent} = w \times \text{area}
+$$
+
+Here $w$ is a **parameter**: a number the model learns, in this case "pounds per square metre". Change
+$w$ and you change every prediction. Training means finding the value of $w$ that makes the
+predictions match the real rents best.
+
+Real models have many more parameters. A model of rent might have one per feature (area, rooms,
+distance to the station). A neural network has millions; a large LLM has hundreds of billions. But
+each one is just a number the training process adjusts, and *the parameters are the model*. When people
+say a model is "70B", they mean it has 70 billion parameters.
+
+## The loss: one number for "how wrong"
+
+To improve the predictions you first need to measure them. A <Term id="loss-function" /> turns all the
+model's errors into one number: lower is better. For predicting numbers, a common loss is the **mean
+squared error**: for each example, take prediction minus truth, square it, then average.
+
+| area (m²) | real rent (£) | prediction with $w = 20$ | error | squared error |
+|---|---|---|---|---|
+| 30 | 950 | 600 | −350 | 122,500 |
+| 50 | 1,450 | 1,000 | −450 | 202,500 |
+
+Squaring makes every error positive and punishes big misses much more than small ones. Classification
+uses a different loss (cross-entropy, module 2), but the idea is the same: one number, lower is better.
+
+## Gradient descent: walk downhill
+
+Now picture the loss as a landscape: every possible value of $w$ is a position, and the loss at that
+position is the height. Training is looking for the lowest point.
+
+<Term id="gradient-descent" text="Gradient descent" /> does it by taking small steps downhill:
+
+1. Start with any value of $w$, even a bad one.
+2. Work out which direction makes the loss go down, and how steeply. This is the **gradient**.
+3. Move $w$ a small step in that direction.
+4. Repeat until the loss stops falling.
+
+The size of each step is set by the <Term id="learning-rate" />. Here is the whole thing in a few lines
+of Python. You don't need to follow the gradient formula, just watch $w$ and the loss:
+
+```python
+areas = [30, 50, 70, 90]          # floor area in m²
+rents = [950, 1450, 1900, 2500]   # monthly rent in £
+
+w = 0.0      # the one parameter: £ per m². Start from a bad guess.
+lr = 0.0001  # learning rate: how big a step to take
+
+for step in range(6):
+    preds = [w * a for a in areas]
+    loss = sum((p - r) ** 2 for p, r in zip(preds, rents)) / len(rents)
+    grad = sum(2 * (p - r) * a for p, r, a in zip(preds, rents, areas)) / len(rents)
+    print(f"step {step}: w = {w:5.2f}   loss = {loss:9.0f}")
+    w = w - lr * grad
+```
+
+```text title="Output"
+step 0: w =  0.00   loss =   3216250
+step 1: w = 22.95   loss =    108705
+step 2: w = 27.08   loss =      8021
+step 3: w = 27.82   loss =      4759
+step 4: w = 27.96   loss =      4653
+step 5: w = 27.98   loss =      4650
+```
+
+In five steps the model has learned that rent is about £28 per square metre, and the loss has dropped
+from over three million to 4,650. It never reaches zero, because real rents don't sit exactly on a
+straight line. Training finds the *best* fit, not a perfect one.
+
+:::tip[The learning rate is a balancing act]
+Too small and training crawls, needing thousands of steps. Too large and each step overshoots the
+bottom, so the loss bounces around or even grows. When a training run "blows up", a learning rate that
+is too high is the first suspect.
+:::
+
+Training a neural network or an LLM is this same loop with far more parameters. The gradient is
+computed for all of them at once by an algorithm called backpropagation (module 4), and each step uses a
+batch of examples instead of all of them. It's still: predict, measure the loss, step every parameter
+a little downhill, repeat.
+
+## Parameters versus hyperparameters
+
+Two kinds of numbers control a model, and people mix them up:
+
+- **Parameters** are learned from data during training: $w$ above, or the billions of weights in an LLM.
+- <Term id="hyperparameter" text="Hyperparameters" /> are chosen by a person *before* training: the
+  learning rate, how many steps to train for, how big the model is.
+
+You tune hyperparameters by trying a few settings and keeping the one that does best on data the model
+didn't train on (lesson 3 explains why that last part matters).
+
+## Training versus inference
+
+Once training finishes, the parameters are frozen. Using the model to make predictions is called
+**inference**: features go in, a prediction comes out, and nothing is learned. Training is slow and
+expensive and happens once (or occasionally); inference is fast and happens every time someone uses the
+model.
+
+This is why a chatbot doesn't learn as you talk to it. Talking to Claude is inference: its parameters
+don't change. Anything it "remembers", within a chat or from a memory feature, is text placed in its
+input, not a change to the model.
+
+## Summary
+
+- A model is a function with parameters: numbers that set what it predicts. The parameters are the model.
+- A loss turns all the errors into one number. Mean squared error is common for predicting numbers.
+- Gradient descent lowers the loss by repeatedly stepping each parameter downhill; the learning rate sets
+  the step size. Too big overshoots, too small crawls.
+- Parameters are learned; hyperparameters are chosen by you before training.
+- Training adjusts parameters; inference uses frozen parameters to predict.

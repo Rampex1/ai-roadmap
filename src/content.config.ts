@@ -4,7 +4,7 @@ import { glob } from 'astro/loaders';
 import { docsLoader } from '@astrojs/starlight/loaders';
 import { docsSchema } from '@astrojs/starlight/schema';
 
-export const COURSES = ['foundations', 'mle', 'research', 'llm'] as const;
+export const COURSES = ['crash', 'foundations', 'mle', 'research', 'llm'] as const;
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, 'ids are lowercase kebab-case');
 const md = z.string().min(1); // markdown string

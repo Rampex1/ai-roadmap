@@ -1,0 +1,9 @@
+id: x10
+course: crash
+title: "Evals"
+order: 10
+prereqs: ["x9"]
+objectives:
+  - "Turn requirements into a labelled eval set and a rubric"
+  - "Compare two prompt or model variants on the same cases"
+  - "Say when an LLM judge can be trusted"

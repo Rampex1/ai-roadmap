@@ -1,0 +1,10 @@
+id: x1
+course: crash
+title: "How machine learning works"
+order: 1
+prereqs: []
+objectives:
+  - "Say when a problem suits machine learning rather than hand-written rules, and which kind of learning it needs"
+  - "Explain training as adjusting parameters to shrink a loss"
+  - "Spot overfitting, data leakage and a missing baseline in a described project"
+  - "Read short Python ML code and say what each step does"

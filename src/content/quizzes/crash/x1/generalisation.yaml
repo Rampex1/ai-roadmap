@@ -1,0 +1,79 @@
+items:
+  - id: x1-generalisation-01
+    type: mcq
+    prompt: "A model has a training error of 0.01 and a test error of 0.40. Another has 0.30 and 0.32. What is happening with the first model?"
+    explanation: "Very low training error with much higher test error is the signature of overfitting: the model memorised its training data."
+    options:
+      - text: It is overfitting
+        correct: true
+        why: It fits training data far better than unseen data.
+      - text: It is underfitting
+        why: Underfitting shows high error on both sets.
+      - text: It is the better model because its training error is lower
+        why: Only error on unseen data tells you which is better; the second model generalises better.
+      - text: The test set must be broken
+        why: A gap like this is the classic sign of overfitting, not a broken test set.
+  - id: x1-generalisation-02
+    type: mcq
+    prompt: "What is the test set for?"
+    explanation: "The test set is used once at the end to estimate real-world performance. Using it to make choices would make its score optimistic."
+    options:
+      - text: A final, honest estimate of how the chosen model will do on new data
+        correct: true
+        why: It influences no decisions, so its score is not tuned to.
+      - text: Choosing between models and hyperparameters
+        why: That is the validation set's job.
+      - text: Training the model
+        why: That is the training set.
+      - text: Making the training set bigger at the end
+        why: Its value is that the model never learns from it.
+  - id: x1-generalisation-03
+    type: multi
+    prompt: "Which of these are data leakage? Select all that apply."
+    explanation: "Leakage is information in training that will not be available at prediction time, or test examples that the model has effectively already seen."
+    options:
+      - text: Predicting whether a customer will cancel using the date of their refund, which is only issued after cancelling
+        correct: true
+        why: The feature only exists after the outcome.
+      - text: Predicting next week's sales with a random split, so training includes days after some test days
+        correct: true
+        why: The future helps predict the past; split by time instead.
+      - text: Several scans of the same patient appearing in both the training and test sets
+        correct: true
+        why: The model can recognise the patient; split by patient.
+      - text: Holding out 20% of customers, chosen at random, who never appear in training
+        why: That is a correct split, assuming each customer has one row.
+  - id: x1-generalisation-04
+    type: numeric
+    prompt: "In a fraud dataset, 97% of transactions are legitimate. What accuracy, in percent, does a baseline that always predicts *legitimate* get?"
+    explanation: "Always predicting the most common class is right on every legitimate transaction, so it scores 97%, while catching no fraud at all. A model must beat this to be useful."
+    answer: 97
+    tol: 0
+  - id: x1-generalisation-05
+    type: mcq
+    prompt: "A colleague's model scores 99.5% on a problem that experts find hard. What should you suspect first?"
+    explanation: "A result that looks too good is more often leakage than brilliance. Check that every feature is known at prediction time and that the split is right."
+    options:
+      - text: Data leakage
+        correct: true
+        why: Leakage is the usual cause of results that are too good to be true.
+      - text: Underfitting
+        why: Underfitting gives poor scores, not excellent ones.
+      - text: A learning rate that is too high
+        why: That makes training unstable, not suspiciously accurate.
+      - text: Nothing; the model is simply excellent
+        why: Possible, but leakage is far more likely and must be ruled out first.
+  - id: x1-generalisation-06
+    type: mcq
+    prompt: "A demand model that worked well last year is getting steadily worse, though nobody has changed it. What is the most likely cause?"
+    explanation: "When the world changes after training, the data in use no longer looks like the training data: distribution shift. The fix is monitoring and retraining on recent data."
+    options:
+      - text: Distribution shift; the data it sees no longer matches the data it learned from
+        correct: true
+        why: Behaviour and prices change over time.
+      - text: Its parameters have slowly changed during use
+        why: Parameters are frozen during inference.
+      - text: Overfitting that began after deployment
+        why: Overfitting is fixed at training time; the model has not been retrained.
+      - text: The test set was too small
+        why: That affects how sure you are of the original score, not a gradual decline.

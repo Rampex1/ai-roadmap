@@ -1,0 +1,9 @@
+id: x9
+course: crash
+title: "Tools, agents and MCP"
+order: 9
+prereqs: ["x8"]
+objectives:
+  - "Trace a tool call from the model's request to the result it reads back"
+  - "Choose between a single call, a fixed workflow and an agent"
+  - "Explain what MCP standardises between hosts and servers"

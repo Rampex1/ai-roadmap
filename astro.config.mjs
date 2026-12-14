@@ -7,6 +7,7 @@ import rehypeKatex from 'rehype-katex';
 import { unified } from '@astrojs/markdown-remark';
 
 const courses = [
+  ['Crash course', 'crash'],
   ['Foundations', 'foundations'],
   ['ML Engineering', 'mle'],
   ['Research', 'research'],

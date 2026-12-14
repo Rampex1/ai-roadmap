@@ -1,0 +1,9 @@
+id: x3
+course: crash
+title: "Classical ML in one sitting"
+order: 3
+prereqs: ["x2"]
+objectives:
+  - "Choose among linear models, trees, ensembles and clustering for a tabular problem"
+  - "Read a confusion matrix and choose between accuracy, precision and recall"
+  - "Explain why gradient-boosted trees are the default for tabular data"

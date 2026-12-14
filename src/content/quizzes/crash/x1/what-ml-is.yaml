@@ -1,0 +1,80 @@
+items:
+  - id: x1-what-ml-is-01
+    type: mcq
+    prompt: "What is the core difference between machine learning and ordinary programming?"
+    explanation: "In ML you supply examples and an algorithm finds the rules, stored as numbers. In ordinary programming a person writes the rules."
+    options:
+      - text: In ML the rules are learned from examples instead of written by a person
+        correct: true
+        why: That is the defining swap, examples instead of rules.
+      - text: ML programs always run faster than hand-written rules
+        why: ML is often slower and more expensive than a simple rule.
+      - text: ML programs never make mistakes once trained
+        why: Every model is wrong some of the time; that is why you measure it.
+      - text: ML only works on images and text
+        why: ML works on tables, time series, images, text and more.
+  - id: x1-what-ml-is-02
+    type: mcq
+    prompt: "A bank wants to predict the amount a customer will spend next month from their past transactions. What kind of problem is this?"
+    explanation: "There is a column to predict (amount spent) that is known for past customers, so it is supervised; the label is a number, so it is regression."
+    options:
+      - text: Supervised learning, regression
+        correct: true
+        why: The label is known for past customers and it is a number.
+      - text: Supervised learning, classification
+        why: Classification predicts a category; an amount of money is a number.
+      - text: Unsupervised learning
+        why: There is a label to predict, so it is supervised.
+      - text: Reinforcement learning
+        why: Nothing here takes actions and receives rewards.
+  - id: x1-what-ml-is-03
+    type: multi
+    prompt: "In a table used to predict whether a customer will cancel their subscription, which of these columns are features? Select all that apply."
+    explanation: "Features are the inputs known about each customer; the label is the thing to predict, here whether they cancelled."
+    options:
+      - text: Months since sign-up
+        correct: true
+        why: An input known about the customer.
+      - text: Number of support tickets
+        correct: true
+        why: An input known about the customer.
+      - text: Monthly price paid
+        correct: true
+        why: An input known about the customer.
+      - text: Whether the customer cancelled
+        why: This is the label, the thing the model predicts.
+  - id: x1-what-ml-is-04
+    type: mcq
+    prompt: "A retailer has a table of customers with no outcome column and wants to find groups of customers who behave alike. Which kind of learning fits?"
+    explanation: "With no label to predict, the task is to find structure in the features: clustering, a form of unsupervised learning."
+    options:
+      - text: Unsupervised learning, clustering
+        correct: true
+        why: No labels, and the goal is to find groups.
+      - text: Supervised learning, classification
+        why: Classification needs a known category for past examples, and there is none.
+      - text: Supervised learning, regression
+        why: There is no number to predict.
+      - text: Reinforcement learning
+        why: There are no actions or rewards.
+  - id: x1-what-ml-is-05
+    type: cloze
+    prompt: "LLMs learn by predicting the next token of text. Because the text itself supplies the labels, this is called ____-supervised learning."
+    explanation: "Every next token is the label for the tokens before it, so the data labels itself: self-supervised learning."
+    accept: ["self", "self-supervised"]
+  - id: x1-what-ml-is-06
+    type: multi
+    prompt: "Which of these are good reasons NOT to build a custom ML model? Select all that apply."
+    explanation: "Use ML when rules will not do, there is labelled data, errors are tolerable and it beats a baseline. Today, also check whether prompting an existing LLM is enough."
+    options:
+      - text: A simple rule such as flagging orders over a fixed amount already does the job
+        correct: true
+        why: A rule is cheaper, exact and easy to explain.
+      - text: There are no past examples with known outcomes
+        correct: true
+        why: Supervised learning needs labelled examples.
+      - text: Prompting an existing LLM already handles the task well
+        correct: true
+        why: Then training a custom model adds cost for no gain.
+      - text: The rules are too many and too fuzzy to write by hand
+        why: This is exactly the case where ML helps.
